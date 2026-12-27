@@ -10,7 +10,7 @@ export function makeSim(D){
  // sections: port side bottom to top, then starboard top to bottom
  const sec=S.map(s=>{const p=s.p,n=p.length,x=new Float64Array(2*n),y=new Float64Array(2*n);p.forEach(([a,b],i)=>{x[i]=a;y[i]=b;x[2*n-1-i]=-a;y[2*n-1-i]=b});return{z:s.z-zc,x,y,low:p[0][1]-yc,n:2*n}});
  const Zm=sec.reduce((a,q)=>a+q.z*Math.max(0,.5-yc-q.low),0)/sec.reduce((a,q)=>a+Math.max(0,.5-yc-q.low),0);
- const s={mode:'sail',sea:'bay',kn:14,from:225,gusty:1,psi:300,phi:0,dphi:0,th:0,dth:0,hy:yc,dhy:0,u:2,v:0,r:0,x:0,z:0,t:0,rud:0,wheel:0,auto:true,want:300,trim:true,throttle:0,aws:0,awa:0,tws:0,twd:225,helm:'level',ha:0,dha:0,leeway:0,Hs:0,slam:0,power:0,gust:0,sails:{},dbg:{}};
+ const s={mode:'sail',sea:'bay',kn:14,from:225,gusty:1,psi:300,phi:0,dphi:0,th:0,dth:0,hy:yc,dhy:0,u:2,v:0,r:0,x:0,z:0,t:0,rud:0,wheel:0,auto:true,want:300,trim:true,throttle:0,aws:0,awa:0,tws:0,twd:225,helm:'level',ha:0,dha:0,leeway:0,Hs:0,slam:0,power:0,gust:0,floor:null,tide:0,ground:0,depth:99,sails:{},dbg:{}};
  // ---- sails
  const V=(a,b)=>[b[0]-a[0],b[1]-a[1],b[2]-a[2]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],len=a=>Math.hypot(...a),nrm=a=>{const l=len(a);return[a[0]/l,a[1]/l,a[2]/l]};
  const rot=(p,k,a)=>{const c=Math.cos(a),q=Math.sin(a),x=cr(k,p),d=dot(k,p)*(1-c);return[p[0]*c+x[0]*q+k[0]*d,p[1]*c+x[1]*q+k[1]*d,p[2]*c+x[2]*q+k[2]*d]};
@@ -34,6 +34,8 @@ export function makeSim(D){
   const f=SEAS[seaNow].map(L=>Math.sqrt(G/(2*Math.PI*L))),E=f.map((q,i)=>{const lo=i?Math.sqrt(q*f[i-1]):q*.85,hi=i<7?Math.sqrt(q*f[i+1]):q*1.25,x=Math.pow(q,-5)*Math.exp(-1.25*Math.pow(q/fp,-4))*Math.pow(3.3,Math.exp(-((q/fp-1)**2)/.0128))*(hi-lo);e+=x;return x});
   const to=(s.from+180)*D2;wv.forEach((w,i)=>{w.L=SEAS[seaNow][i];w.k=2*Math.PI/w.L;w.w=Math.sqrt(G*w.k);w.a=Math.sqrt(2*(s.Hs/4)**2*E[i]/(e||1))*fade;const q=to+DR[i]*D2;w.kx=-Math.sin(q)*w.k;w.kz=Math.cos(q)*w.k;w.ph=(w.ph-w.w*dt)%(2*Math.PI);w.p=(w.ph+w.kx*s.x+w.kz*s.z)%(2*Math.PI);w.d=Math.exp(-w.k*.65)})}
  s.height=(x,z)=>{let y=0;for(const w of wv)y+=w.a*Math.sin(w.kx*x+w.kz*z+w.p);return y+.5};
+ // points that can touch the bottom: the keel, and the turn of the bilge on each side, at every other section
+ const FEET=[];sec.forEach((q,i)=>{if(i%2||q.low>-.6-yc+.5)return;let b=0;for(let j=1;j<q.n/2;j++)if(q.x[j]-q.y[j]>q.x[b]-q.y[b])b=j;FEET.push([0,q.low,q.z],[q.x[b],q.y[b]-yc,q.z],[-q.x[b],q.y[b]-yc,q.z])});
  const bh=new Float64Array(80),bX=new Float64Array(80),bY=new Float64Array(80);
  function step(dt){
   s.t+=dt;sea(dt);const cs=Math.cos(s.psi*D2),sn=Math.sin(s.psi*D2),cp=Math.cos(s.phi),sp=Math.sin(s.phi),ct=Math.cos(s.th),st=Math.sin(s.th);
@@ -56,6 +58,12 @@ export function makeSim(D){
   // ---- propeller and rudder
   let wash=0;if(s.throttle){const Pw=30e3*Math.abs(s.throttle),T=Math.min(7800*Math.abs(s.throttle),.5*Pw/Math.max(.4,Math.abs(s.u)))*Math.sign(s.throttle)*(s.throttle<0?.6:1);X+=T;s.power=Pw/1000;if(T>0)wash=T/(RHO*.35)}else s.power=0;
   {const Zr=-8.7-zc,ur=.92*s.u,vr=(s.v-s.r*Zr)*.75,q=ur*Math.abs(ur)+wash*.7,ga=Math.atan2(vr,Math.max(.25,Math.abs(ur)+Math.sqrt(wash)*.4)),al=(s.rud*D2*(ur<-.1?-1:1)-ga),aa=Math.abs(al)/D2,c=(aa<24?2.55*aa*D2:lerp(aa,[24,34,60,90],[1.07,.92,.85,0]))*Math.sign(al),f=.5*RHO*1.75*Math.abs(q)*c,dr=.5*RHO*1.75*Math.abs(q)*(.012+c*c/6.5+Math.max(0,Math.sin(al))*Math.abs(Math.sin(al))*(aa>24?.9:0));P+=f;N-=f*Zr;K-=f*(-.45-s.hy);X-=dr*Math.sign(s.u||1);s.dbg.rud=f}
+  // ---- the bottom, when there is a map. A soft bottom: it gives under her weight and drags on her. Stiffness and friction are estimates
+  s.ground=0;if(s.floor){const lvl=.5-s.tide,at=(a,b)=>s.floor(s.x+cs*a-sn*b,s.z+sn*a+cs*b);s.depth=s.tide-at(0,0);
+   for(const[x,y,z]of FEET){const a=cp*x-sp*y,b=sp*x+cp*y,yy=b*ct+z*st,zz=z*ct-b*st;if(s.hy+yy>lvl+12)continue;const f0=at(a,zz),pen=lvl+f0-s.hy-yy;if(pen<=0)continue;
+    const vy=s.dhy+zz*s.dth+a*s.dphi,F=cl_(1.2e5*pen-4e4*vy,0,3e5),vx=s.v-s.r*zz-s.dphi*yy,vz=s.u+s.r*a+s.dth*yy,q=.45*F/(Math.hypot(vx,vz)+.15);
+    const gx=cl_((at(a+2,zz)-at(a-2,zz))/4,-.6,.6),gz=cl_((at(a,zz+2)-at(a,zz-2))/4,-.6,.6),fx=-q*vx-gx*F,fz=-q*vz-gz*F;
+    Y+=F;P+=fx;X+=fz;K+=F*a-fx*yy;M+=F*zz-fz*yy;N+=fz*a-fx*zz;s.ground+=F/(m*G)}}
   // ---- wind, with gusts and shifts, stronger aloft
   const g1=Math.sin(s.t*.19)*.5+Math.sin(s.t*.43+2)*.3+Math.sin(s.t*1.07+1)*.2;s.gust=g1;const V10=s.kn*KN*(1+.13*g1*s.gusty);s.twd=(s.from+s.gusty*(4*Math.sin(s.t*.051)+2.5*Math.sin(s.t*.13+1))+360)%360;s.tws=V10;
   const wd=(s.twd+180)*D2,wfx=-Math.sin(wd),wfz=Math.cos(wd),wF=wfx*-sn+wfz*cs,wP=wfx*cs+wfz*sn; // air moves this way: forward, to port

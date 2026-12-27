@@ -5,3 +5,5 @@ model*.json
 sky.f32
 *.pyc
 tests/out/
+.venv/
+charts/.map.npy
