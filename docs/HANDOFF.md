@@ -16,7 +16,7 @@ Working and live: walking with collisions, doors, sitting at the helm, full rig,
 
 **The map.** Real shoreline, depths, buoys, beacons, lights and rocks from Riverhead to Gardiners Island, and along Long Island Sound west to 73.17 W, just past Port Jefferson, with the real houses, trees, docks, breakwaters and bridges along the shore, grounding on the keel, a chart on screen (C) and on the helm's right display. See "The map" below for what is real and what is invented.
 
-**Docking.** Port Jefferson harbor in detail, a start tied up alongside a wharf there (`#dock` at the end of the address opens it), bow thruster, throttle, propeller walk, current, tide level, docklines, fenders. See "Docking" below.
+**Docking.** Port Jefferson harbor in detail, where she starts, tied up alongside a wharf, bow thruster, throttle, propeller walk, current, tide level, docklines, fenders. See "Docking" below.
 
 ## Decisions already made
 
@@ -67,7 +67,8 @@ Three scripts, run in this order (they need numpy, scipy, shapely, pyproj, raste
 
 `site/bay.js` reads both and has no graphics. `site/shore.js` draws ground, buoys and landmarks, `site/town.js` draws houses, trees, docks and bridges near the boat (distances in `REACH`), `site/harbor.js` draws boats, the ferry, barges, tanks and stacks. The page still sails, with the painted shore, if `map.bin` is missing, and with bare land if `town.bin` is.
 
-- She starts off New Suffolk toward Mattituck, at 40.9700 N 72.4850 W: 5.2 m deep, 1.3 km from the shore, 2.8 km from the slips by Legends, with 3 m or more for 450 m around. Justine asked for room to sail (27 December 2026); before that she started close to the slips. `bay.starts[0]` is the default.
+- She starts tied up at the wharf in Port Jefferson (Justine, 27 December 2026); the page puts that first in `bay.starts`. While `town.bin` loads she lies there at anchor. If it does not load, she starts off New Suffolk.
+- The New Suffolk start is toward Mattituck, at 40.9700 N 72.4850 W: 5.2 m deep, 1.3 km from the shore, 2.8 km from the slips by Legends, with 3 m or more for 450 m around. Justine asked for room to sail (27 December 2026); before that she started close to the slips.
 - World origin: 40.935 N, 72.500 W, the middle of Great Peconic Bay. `bay.lonlat(x,z)` and `bay.xz(lon,lat)` convert.
 - **From the chart:** shoreline (to about one grid step), depths (half of the soundings match within 0.01 m, 90% within 0.13 m), positions, colors and shapes of buoys and beacons, light color, rhythm, height and sectors.
 - **From other real data:** ground heights (USGS 3DEP, 10 m), woods and single trees with their heights (Meta and WRI canopy height), fields, marsh and beach (ESA WorldCover), footprints of buildings, docks, breakwaters, sea walls, bridges, water towers and windmills (OpenStreetMap, with NOAA's charts for shoreline structures).
@@ -82,7 +83,7 @@ Three scripts, run in this order (they need numpy, scipy, shapely, pyproj, raste
 - **Throttle:** power goes with the cube of the lever, thrust with its square, so half a lever is 15 kW. Going astern walks the stern to port; 13% of the thrust goes sideways, an estimate.
 - **Current** is one uniform stream, speed and direction from the Dock menu, none to start with. `sim.u`, `sim.v` are through the water, `sim.ug`, `sim.vg` over the ground. **Tide** is a fixed level, not a cycle: the land, docks and marks are drawn lower as the water rises; floats, boats and buoys stay on it.
 - **Contact:** fenders all round her, against boxes and round piles. Stiffness, damping and friction (`FEND`) are estimates. `sim.bump` is the speed of the last touch.
-- **Lines:** `sim.tie()` puts out bow and stern lines and two springs when she lies within about 2 m of a dock and is nearly still. Cleat positions are made up.
+- **Lines:** `sim.tie()` puts out a bow line, a stern line and two springs when she lies within about 2 m of a dock and is nearly still; `sim.put(key)` puts out one. The bow spring leads aft from the bow, the stern spring forward from the stern. They act like 16 mm nylon: they only pull, stretch more the harder they are pulled, and part at about 6 tonnes. The motor and thruster work while she is tied up, so she can swing on a spring (`tests/lines.mjs`). Each line can be cast off, eased or hauled in; hauling stops at about 600 kg. When the tide setting changes, the lines are tended. Line size, stretch and where they lead from on deck are estimates.
 - **What the tests show** (`tests/docking.mjs`): from rest the thruster turns her 24 degrees in 10 s and 64 in 20 s. With 20 knots on the beam it still brings her bow up into the wind, which is stronger than the "roughly holds" in `BOAT_DATA.md`; in 25 knots it only just does.
 - **Port Jefferson, what is real:** shoreline and depths (NOAA), wharves, floats and slips (traced from a public USGS aerial photograph), charted rows of piles, about 160 moored boats and 125 in slips where the photograph shows them, the ferry and barges at their berths in it, buildings and roads (OpenStreetMap), the two 425 ft stacks and the tanks (positions and stack height from OpenStreetMap). **Invented:** which boats are sailboats, how all of them look, the ferry's details, dock heights, which docks float, tank heights, the number and width of the stripes. The chart draws wharves as land; `build_map.py` turns them back into water there (`WHARVES`).
 
@@ -125,6 +126,7 @@ node tests/physics.mjs 14        floats at 1.068, righting arms, period, speeds
 node tests/handling.mjs          tacks, gybe, backed jib, strong wind
 node tests/docking.mjs           thruster, propeller walk, current, lines, coming alongside
 node tests/course.mjs            depth and room along the buoy course, and running it
+node tests/lines.mjs             pushing against the docklines, swinging on a spring
 node tests/map.mjs               grid against the soundings, starting places, running aground
 python3 tests/map_view.py        pictures from around the bay; look at tests/out/map_*
 npm install && python3 tests/browser.py     desktop and simulated headset; look at tests/out
