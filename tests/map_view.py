@@ -13,9 +13,9 @@ with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path=os.environ.get('CHROME','/usr/bin/google-chrome'),args=G+['--no-sandbox'])
     p=b.new_page(viewport=dict(width=1280,height=800)); p.set_default_timeout(120000); p.on('pageerror',lambda e:ok('page error: '+str(e),False)); p.on('console',lambda m:m.type in('error','warning') and print('  ',m.type,m.text[:600]))
     p.goto(URL); p.wait_for_function("!document.getElementById('go').disabled"); p.click('#go'); ok('map loaded',p.evaluate("!!vr.shore")); print(p.evaluate("(()=>{const g=vr.R.getContext(),e=g.getExtension('WEBGL_debug_renderer_info');return g.getParameter(e.UNMASKED_RENDERER_WEBGL)})()"))
-    def shot(n,js,k=20): p.evaluate(js); p.evaluate(STEP,k); p.screenshot(path=f'{O}/map_{n}.png'); print(n,p.evaluate("[vr.shore.tiles(),vr.shore.tris,vr.R.info.render.calls,vr.R.info.render.triangles,vr.sim.depth.toFixed(1)]"))
+    def shot(n,js,k=20): p.evaluate(js); p.evaluate(STEP,k); p.screenshot(path=f'{O}/map_{n}.png'); print(n,p.evaluate("[vr.shore.tiles(),vr.shore.tris,vr.R.info.render.calls,vr.R.info.render.triangles,vr.sim.depth.toFixed(1),JSON.stringify(vr.town.stat)]"))
     at=lambda lon,lat,psi,extra='':f"(()=>{{const s=vr.sim;vr.moveTo(['',...vr.bay.xz({lon},{lat})]);s.psi=s.want={psi};{extra}}})()"
-    p.evaluate("vr.chase()"); p.evaluate(STEP,30*300); ok('five minutes at anchor off New Suffolk without touching',p.evaluate('vr.sim.ground')==0); ok('named first on the map menu',p.evaluate("vr.bay.starts[0][0]")=='New Suffolk'); shot('new_suffolk','vr.ui.orb.a=1.2;vr.ui.orb.d=45;vr.ui.orb.e=.2')
+    p.wait_for_function("!!vr.town",timeout=60000); p.evaluate("vr.chase()"); p.evaluate(STEP,30*300); ok('five minutes at anchor off New Suffolk without touching',p.evaluate('vr.sim.ground')==0); ok('named first on the map menu',p.evaluate("vr.bay.starts[0][0]")=='New Suffolk'); shot('new_suffolk','vr.ui.orb.a=1.2;vr.ui.orb.d=45;vr.ui.orb.e=.2')
     p.evaluate("()=>{vr.start('sail');for(let i=0;i<30*240;i++)vr.float(1/30)}"); ok(f"sets sail from there and stays afloat four minutes, heading {p.evaluate('vr.sim.psi'):.0f}, {p.evaluate('Math.hypot(vr.sim.x-vr.bay.starts[0][1],vr.sim.z-vr.bay.starts[0][2])'):.0f} m off",p.evaluate('vr.sim.ground')==0)
     p.evaluate("vr.moveTo(vr.bay.starts[1]);vr.ui.orb=null")
     shot('start',"vr.start('sail');vr.chase()",60)

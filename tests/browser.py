@@ -19,6 +19,13 @@ with sync_playwright() as pw:
     p=page(viewport=dict(width=1280,height=800)); p.goto(URL); p.wait_for_function("!document.getElementById('go').disabled"); J=lambda n=1:p.evaluate(STEP,n)
     p.click('#go'); J(); p.screenshot(path=O+'/below.png'); p.click('#go2 >> text=Set sail'); J(900); v=p.evaluate("vr.sim.u/.5144"); ok(f'sails, {v:.1f} kn',v>2.5)
     p.click('#go2 >> text=Outside'); J(3); p.screenshot(path=O+'/outside.png'); p.click('#go2 >> text=At the helm'); J(3); ok('seated',p.evaluate("!!vr.atHelm")); p.screenshot(path=O+'/helm.png')
+    # the seated eye comes from seafolk.json's helmEye, or from the page when the file has none
+    import json; D=json.load(open(os.path.join(R,'site','seafolk.json'))); EYE="(()=>{const w=vr.cam.getWorldPosition(vr.cam.position.clone());if(vr.mv.helm)w.applyMatrix4(vr.mv.helm.g.matrix.clone().invert());return w.toArray()})()"
+    for name,e in(('helmEye in seafolk.json',[-.6,3.0,-1.2]),('no helmEye, the page has its own',None)):
+        d={k:v for k,v in D.items() if k!='helmEye'}
+        if e: d['helmEye']=e
+        q=page(viewport=dict(width=1280,height=800)); q.route('**/seafolk.json*',lambda r,_,d=d:r.fulfill(json=d)); q.goto(URL); q.wait_for_function("!document.getElementById('go').disabled"); q.click('#go'); q.evaluate(STEP,1); q.click('#go2 >> text=At the helm'); q.evaluate(STEP,3)
+        g=q.evaluate(EYE); w=e or [-.919,3.19,-1.66]; ok(f'{name}: eyes at '+', '.join(f'{v:.2f}' for v in g),max(abs(a-b) for a,b in zip(g,w))<.03); q.close()
     p.click('#go2 >> text=On deck'); J(3); p.screenshot(path=O+'/deck.png')
     c=p.evaluate("(()=>{for(let y=100;y<700;y+=8)for(let x=60;x<930;x+=8){const h=vr.under(x,y);if(h?.k==='sheet')return[x,y,h.o.q.k,h.o.i]}return null})()"); ok('finds a sheet under the pointer',c)
     if c:

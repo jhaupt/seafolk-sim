@@ -14,7 +14,7 @@ It is meant to show the design to people who have never seen it, so a link that 
 
 Working and live: walking with collisions, doors, sitting at the helm, full rig, real buoyancy, six-direction boat motion, five sails with stall and luffing, swinging booms, sheets that can be hauled by hand, a crew that trims, tacks, gybes and reefs, wind and waves for the bay or open ocean, wind and water sound, mouse, keyboard, touch and headset controls.
 
-**The map, early version.** Real shoreline, depths, buoys, beacons, lights and rocks from Riverhead to Gardiners Island, grounding on the keel, a chart on screen (C) and on the helm's right display. See "The map" below for what is real and what is invented. No tide or current yet: the water stands at charted low water.
+**The map, early version.** Real shoreline, depths, buoys, beacons, lights and rocks from Riverhead to Gardiners Island, the real houses, trees, docks, breakwaters and bridges along the shore, grounding on the keel, a chart on screen (C) and on the helm's right display. See "The map" below for what is real and what is invented. No tide or current yet: the water stands at charted low water.
 
 ## Decisions already made
 
@@ -36,7 +36,7 @@ The design sends two files, and nothing else is shared:
 
 `model.json` is the design model's built export (about 57 MB). It is not here. Ask for new versions of the two files from the design chat.
 
-When the helm changes, check `HELM_EYE` near the top of the page's script.
+The seated eye position comes from `helmEye: [x, y, z]` in `seafolk.json` (meters, boat axes). If it is missing, the page uses `HELM_EYE` near the top of its script. The design chat pushes new versions of both files straight to `main`, so pull `main` in and rerun the checks before merging other work.
 
 ## Layout of the code
 
@@ -57,15 +57,23 @@ Gzip. Then `SEAV`, a 4-byte header length, a JSON header, and one block of typed
 
 ## The map
 
-`charts/build_map.py` turns `charts/data` into `site/map.bin` (2 MB): a 20 m grid of heights in tenths of a meter above mean lower low water, 2733 by 1721, with buoys, lights, rocks and names in the header. On land an odd number means woods. `site/bay.js` reads it and has no graphics; `site/shore.js` draws it. The page still sails, with the painted shore, if `map.bin` is missing.
+Three scripts, run in this order (they need numpy, scipy, shapely, pyproj, rasterio and pillow):
+
+1. `charts/fetch_land.py` downloads the land data, about 130 MB, into `charts/.cache`, which is not in the repository.
+2. `charts/build_map.py` makes `site/map.bin` (2.7 MB): a 20 m grid, 2733 by 1721, of heights in tenths of a meter above mean lower low water and of the kind of ground, with buoys, lights, rocks, landmarks and names in the header. In woods the height is the tree tops.
+3. `charts/build_town.py` makes `site/town.bin` (2.9 MB): 46,556 buildings within 700 m of the water as 62,808 boxes, 454,607 trees, 1,388 docks, 135 breakwaters, 2,560 walls and 60 bridges.
+
+`site/bay.js` reads both and has no graphics. `site/shore.js` draws ground, buoys and landmarks, `site/town.js` draws houses, trees, docks and bridges near the boat (distances in `REACH`). The page still sails, with the painted shore, if `map.bin` is missing, and with bare land if `town.bin` is.
 
 - She starts off New Suffolk, 3.2 m deep and about 130 m from the slips by Legends, as Justine asked. `bay.starts[0]` is the default.
 - World origin: 40.935 N, 72.500 W, the middle of Great Peconic Bay. `bay.lonlat(x,z)` and `bay.xz(lon,lat)` convert.
 - **From the chart:** shoreline (to about one grid step), depths (half of the soundings match within 0.03 m, 90% within 0.20 m), positions, colors and shapes of buoys and beacons, light color, rhythm, height and sectors.
-- **Invented:** everything above high water (beach slope, hills, woods, from the distance to the shore), buoy sizes, the tops of rocks with no charted depth, light range where the chart gives none (4 miles), high water at 0.8 m, the two corners with no chart, the look of the lighthouses.
+- **From other real data:** ground heights (USGS 3DEP, 10 m), woods and single trees with their heights (Meta and WRI canopy height), fields, marsh and beach (ESA WorldCover), footprints of buildings, docks, breakwaters, sea walls, bridges, water towers and windmills (OpenStreetMap, with NOAA's charts for shoreline structures).
+- **Estimates and inventions:** the 0.5 m between the land's zero (NAVD88) and the chart's; most building heights, and all roof shapes, colors and windows; the exact place of each tree within its patch, and its species; dock heights and piles; heights of bridges the chart does not give; buoy sizes; the tops of rocks with no charted depth; light range where the chart gives none (4 miles); high water at 0.8 m; the two corners with no chart; the look of the lighthouses.
 - **Grounding** is in `sim.js`: 10 or so sections, keel and both bilges, on a soft bottom. Stiffness and friction are estimates. `sim.floor` is the ground height, `sim.tide` the water level above chart zero (0 for now), `sim.ground` the share of her weight on the bottom.
-- Buoys, piers and bridges do not stop the boat. Bridges and docks are not drawn.
-- Land is a quadtree of 64 by 64 tiles, about 80,000 to 190,000 triangles. Not measured on the headset.
+- Docks, breakwaters and walls stop the boat, as steep ground (`bay.addLines`). Buoys, buildings and bridges do not, and the masts pass through bridges.
+- Flats that dry at low water show as wide sand in the creeks and basins, because there is no tide yet.
+- Land is a quadtree of 64 by 64 tiles. Land, houses and trees together are about 80,000 to 240,000 triangles. The Map menu has "Houses and trees: full, less, none", and the headset drops to "less" by itself after 5 seconds under 50 frames a second. Not measured on the headset.
 
 ## Physics, and how far to trust it
 
@@ -87,7 +95,7 @@ Gzip. Then `SEAV`, a 4-byte header length, a JSON header, and one block of typed
 - Tacks are slow in 8 knots. The crew's stall recovery sometimes takes over and she ends up reaching.
 - Sails do not affect each other apart from a simple blanketing factor.
 - The wake and bow wave are drawn by a formula. They do not spread, cross or reflect.
-- The heaviest views draw about 780,000 triangles. Frame rate has not been measured on the 3S since the rig and exterior were restored. The menu shows it.
+- The heaviest views draw about 1.0 to 1.15 million triangles, up from 780,000 before the map. Frame rate has not been measured on the 3S since the rig and exterior were restored. The menu shows it.
 - `boat-vr.bin` still carries flat sails that the page hides. Dropping them saves a little.
 
 ## Checks
@@ -114,9 +122,9 @@ Finer data that this workspace could download when checked:
 
 ## Suggested order of work
 
-1. **The map.** *Early version done; left: lidar for real beaches and hills, a finer grid by the shore and in the creeks, numbers on the buoys, frame rate on the headset.* A local flat projection centered on the bay. A seabed grid from soundings, contours and depth areas (about 20 m in the open bays, finer by the shore), blended with lidar. Shoreline and low terrain in tiles with several levels of detail. Real buoys and beacons with the right shape, color, light rhythm and bobbing. Grounding on the keel, which is 2.1 m deep. A chart on the helm's display with her position. Start her off New Suffolk.
+1. **The map.** *Early version done; left: a finer grid by the shore and in the creeks, numbers on the buoys, frame rate on the headset.* A local flat projection centered on the bay. A seabed grid from soundings, contours and depth areas (about 20 m in the open bays, finer by the shore), blended with lidar. Shoreline and low terrain in tiles with several levels of detail. Real buoys and beacons with the right shape, color, light rhythm and bobbing. Grounding on the keel, which is 2.1 m deep. A chart on the helm's display with her position. Start her off New Suffolk.
 2. **Water that knows where it is.** Tide height and current, strongest around Shelter Island and Plum Gut. Waves from fetch, shelter and depth in place of one setting. A small height-field simulation on the graphics chip around the boat for wakes. Color by depth and bottom.
-3. **Shores worth looking at.** Trees, houses, docks, bridges, bluffs, Robins Island, the ferries at Shelter Island.
+3. **Shores worth looking at.** *Trees, houses, docks, bridges and real hills are in; left: the ferries at Shelter Island, moored boats, roads, better waterfront buildings at New Suffolk, Greenport and Sag Harbor.*
 4. **Life.** Ospreys, gulls, eelgrass, bay scallops, horseshoe crabs, bluefish and menhaden schools, jellyfish. Seasons.
 5. **A game.** Destinations, weather, day and night sailing by the lights, a guided first sail for people who do not sail.
 

@@ -31,12 +31,12 @@ button{font:inherit;font-weight:600;width:100%;min-height:56px;border:0;border-r
 <div id="go2" class="ui" hidden></div>
 <div id="open" class="ui" hidden><button>Menu</button></div>
 <div id="panel" class="ui" hidden><div id="tabs"></div><div id="list"></div><label id="fovl">Field of view <input id="fov" type="range" min="35" max="105" value="70"><output id="fovo">70°</output></label><div id="keys"><b>Drag</b> look &nbsp;<b>W A S D</b> walk or steer &nbsp;<b>Shift</b> faster<br><b>Click</b> open a door or walk to a spot<br><b>Drag a sheet</b> down to haul, up to ease<br><span id="wh"><b>Drag the wheel</b> to steer<br></span><b>H</b> helm &nbsp;<b>O</b> outside &nbsp;<b>T</b> tack or gybe &nbsp;<b>C</b> chart &nbsp;<b>[ ]</b> wind<br><b>M</b> this menu &nbsp;<b>F</b> full screen</div></div>
-<div id="chart" class="ui" hidden><canvas id="cc" aria-label="Chart of the bays"></canvas><div id="cb"><button data-k="in" aria-label="Zoom in">+</button><button data-k="out" aria-label="Zoom out">−</button><button data-k="me">Find her</button><button data-k="x">Close</button></div><div id="cp" hidden><span></span><button>Move her here</button></div><p>Soundings in meters at low water. Not for navigation.</p></div><div id="hint" class="ui" hidden></div><div id="stick" hidden><i></i></div>
+<div id="chart" class="ui" hidden><canvas id="cc" aria-label="Chart of the bays"></canvas><div id="cb"><button data-k="in" aria-label="Zoom in">+</button><button data-k="out" aria-label="Zoom out">−</button><button data-k="me">Find her</button><button data-k="x">Close</button></div><div id="cp" hidden><span></span><button>Move her here</button></div><p>Soundings in meters at low water. Not for navigation. Chart: NOAA. Buildings and docks: © OpenStreetMap contributors. Trees: Meta and WRI. Land cover: ESA WorldCover. Ground: USGS.</p></div><div id="hint" class="ui" hidden></div><div id="stick" hidden><i></i></div>
 <script type="module">
 import * as T from 'three';
 import {MeshBVH} from 'three-mesh-bvh';
 import {makeSim,wrap,D2} from './sim.js';
-import {makeBay,unpack} from './bay.js';import {makeShore} from './shore.js';
+import {makeBay,makeTown,unpack} from './bay.js';import {makeShore} from './shore.js';import {drawTown} from './town.js';
 const $=i=>document.getElementById(i),V3=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),clamp=T.MathUtils.clamp;
 // name, feet x y z in meters, facing in degrees (0 forward, 90 to port)
 const PLACES=[['Saloon',[.7,.6,-1.4],0],['Saloon, aft',[.6,.6,.6],180],['Port berth',[.62,.6,3.2],70],['Vanity',[-.62,.6,2.9],90],['Closets',[0,.8,5],0],['Forward head',[0,.9,6.4],0],['Galley sink',[1.35,.5,-3.35],0],['Aft head',[-.8,.5,-3.9],0],['Machine room',[-.55,.5,-5.9],170],['Pilothouse',[0,2.35,-2.8],0],['Cockpit',[0,2.3,-4.6],0],['Foredeck',[0,3.1,6.3],180],['From the water',[13,.5,-9],300,1]];
@@ -44,7 +44,7 @@ const PLACES=[['Saloon',[.7,.6,-1.4],0],['Saloon, aft',[.6,.6,.6],180],['Port be
 const OUTSIDE={image:'bay.jpg',  // your own 360 photo: a full 2:1 panorama, or just the half above the horizon (4:1)
  north:0},                       // compass bearing, in degrees, at the left edge of the image
  WATER=[.022,.062,.058],         // color of the water when you look straight down into it
- HELM_EYE=[-.919,3.19,-1.66],    // where your eyes are when seated at the helm
+ HELM_EYE=[-.919,3.19,-1.66],    // where your eyes are when seated at the helm, unless seafolk.json has its own helmEye
  ALONGSIDE=[17,-6];              // meters to port and forward, for the view from the water
 // ------------------------------------------------------------------------------------
 const cv=$('view'),R=new T.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});
@@ -90,7 +90,7 @@ function geo(m){const g=new T.BufferGeometry(),q=arr(m.p),k=H.s/1000,p=new Float
 g.setAttribute('position',new T.BufferAttribute(p,3));let ix=arr(m.i);if(p.length/3<65536)ix=new Uint16Array(ix);g.setIndex(new T.BufferAttribute(ix,1));
 if(m.n){g.setAttribute('normal',new T.BufferAttribute(arr(m.n),4,true));g.setAttribute('col',new T.BufferAttribute(arr(m.c),4,true));g.setAttribute('lit',new T.BufferAttribute(arr(m.a),4,true));g.setAttribute('uv',new T.BufferAttribute(arr(m.u),2));g.computeBoundingSphere()}return g}
 const shape=m=>{const o=new T.Mesh(geo(m),M[m.t]);o.renderOrder=m.t===5?9:0;return o};
-let bay=null,shore=null;const mapFile=fetch('map.bin').then(r=>{if(!r.ok)throw Error('no map');return r.blob()}).then(unpack).catch(e=>{console.warn('sailing without a map',e);return null});
+let bay=null,shore=null,town=null;const mapFile=fetch('map.bin').then(r=>{if(!r.ok)throw Error('no map');return r.blob()}).then(unpack).catch(e=>{console.warn('sailing without a map',e);return null});
 async function load(){
  const dj=await fetch('seafolk.json');if(!dj.ok)throw Error('no sailing data');setup(await dj.json());
  const r=await fetch('boat-vr.bin');if(!r.ok)throw Error('no boat file');const rd=r.body.getReader(),parts=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;$('go').textContent=`Loading the boat, ${(n/1e6).toFixed(0)} MB`}
@@ -104,7 +104,9 @@ async function load(){
  if(H.hull){const h=H.hull,a=arr(h.t),t=new T.DataTexture(new Uint8Array(a),h.nz,h.ny,T.RedFormat);t.minFilter=t.magFilter=T.LinearFilter;t.unpackAlignment=1;t.needsUpdate=true;sea.material.uniforms.hull.value=t}
  (H.screens||[]).forEach((q,i)=>{const c=document.createElement('canvas');c.width=512;c.height=Math.round(512*q.h/q.w);const t=new T.CanvasTexture(c);t.generateMipmaps=false;t.minFilter=T.LinearFilter;const o=new T.Mesh(new T.PlaneGeometry(q.w*.94/1000,q.h*.92/1000),new T.MeshBasicMaterial({map:t,toneMapped:false})),n=V3(...q.n),u=V3(...q.u);o.matrixAutoUpdate=false;o.matrix.makeBasis(u.clone().cross(n),u,n).setPosition(V3(...q.c).divideScalar(1000));(mv.helm?mv.helm.g:scene).add(o);screens.push({c,t,x:c.getContext('2d'),i})});
  for(const n in mv)if(n.startsWith('sail '))mv[n].g.visible=false;if(mv.helm)sim.helmLim=mv.helm.lim.map(v=>v*D2);
- const mb=await mapFile;if(mb){bay=makeBay(mb);LIFT.value=.0048;shore=makeShore({PIC,bay,U,sea:sea.material,sun:SUN,out});sim.floor=bay.floor;moveTo(bay.starts[0])}
+ const mb=await mapFile;if(mb){bay=makeBay(mb);LIFT.value=.0048;shore=makeShore({PIC,bay,U,sea:sea.material,sun:SUN,out});sim.floor=bay.floor;moveTo(bay.starts[0]);
+  // buildings and trees come after she is ready to walk, so that they do not hold up the start
+  setTimeout(()=>fetch('town.bin').then(r=>{if(!r.ok)throw Error('no town');return r.blob()}).then(unpack).then(b=>{const t=makeTown(b);bay.addLines(t.lines);shore.lines=t.lines;town=drawTown({PIC,U,town:t,shore,out,sun:SUN})}).catch(e=>console.warn('bare shores',e)),50)}
  ready=true;go(PLACES[0]);if(/still/.test(location.hash))sim.motion='still';$('go').disabled=false;offer();
 }
 // ---- body and collisions. The rig is the floor under the headset; the head moves freely above it.
@@ -148,7 +150,7 @@ const DRAFT=2.05;let shoal=0;
 function fair(){const s=sim,f=(s.from+75)%360;if(!bay)return f;let best=f,b=-1;for(let o=60;o<=300;o+=15){const h=(s.from+o)%360,off=o>180?360-o:o,run=bay.ahead(s.x,s.z,-Math.sin(h*D2),Math.cos(h*D2),1500,DRAFT+.25)||1500,v=run-Math.max(0,off-110)*2+(o===75?30:0);if(v>b){b=v;best=h}}return best}
 function moveTo(q){const s=sim;s.reset();s.u=s.mode==='anchor'?0:1.5;[s.x,s.z]=[q[1],q[2]];s.ground=0;s.irons=0;if(s.mode==='sail'){s.psi=s.want=fair();s.hold=''}}
 const refloat=()=>{const[x,z]=bay.deep(sim.x,sim.z);moveTo(['',x,z])};
-const P3=()=>bay?[...bay.starts.map(q=>[q[0],()=>moveTo(q),0,Math.hypot(sim.x-q[1],sim.z-q[2])<400]),['Put her back in deep water',refloat,1,sim.ground>.01,1],[`Depth ${sim.depth.toFixed(1)} m, ${Math.max(0,sim.depth-DRAFT).toFixed(1)} m under the keel`,()=>{},2,0,1]]:[['The map did not load',()=>{},2,0,1]];
+const P3=()=>bay?[...bay.starts.map(q=>[q[0],()=>moveTo(q),0,Math.hypot(sim.x-q[1],sim.z-q[2])<400]),['Put her back in deep water',refloat,1,sim.ground>.01,1],...(town?[['Houses and trees: '+(town.detail>.9?'full':town.detail>0?'less':'none'),()=>{town.detail=town.detail>.9?.5:town.detail>0?0:1;town.set=1},1,0,1]]:[]),[`Depth ${sim.depth.toFixed(1)} m, ${Math.max(0,sim.depth-DRAFT).toFixed(1)} m under the keel`,()=>{},2,0,1]]:[['The map did not load',()=>{},2,0,1]];
 const watch=()=>{const s=sim;if(!bay)return;const c=Math.cos(s.psi*D2),n=Math.sin(s.psi*D2),v=Math.hypot(s.u,s.v);shoal=v>.5?bay.ahead(s.x,s.z,-n*s.u+c*s.v,c*s.u+n*s.v,Math.max(80,v*90),DRAFT+.5):0};
 const note=()=>{const s=sim;return !bay?'':s.ground>.01?'Aground':!bay.inside(s.x,s.z)?'Off the edge of the map':shoal&&s.depth>DRAFT+.5?`Shoal ahead, ${shoal.toFixed(0)} m`:s.depth<DRAFT+.5&&s.mode!=='anchor'?'Very shallow':''};
 function lay(){const L=page===3?P3():page===2?P2():page?P1():P0();let y=182,x=20,out=[['Go to',()=>{page=0},0,!page],['Sailing',()=>{page=1},0,page===1],['Sails',()=>{page=2},0,page===2],['Map',()=>{page=3},0,page===3]].map((q,i)=>({t:q[0],f:q[1],x:20+i*152.5,y:104,w:142.5,h:54,on:q[3]}));for(const q of L){const n=q[4]||2,w=(600-10*(n-1))/n;if(x+w>625){x=20;y+=62}out.push({t:q[0],f:q[1],x,y,w,h:54,ex:q[2],on:q[3]});x+=w+10}BT=out}
@@ -220,7 +222,8 @@ const BOOM={main:'boom Main',main_staysail:'boom Main staysail',inner_staysail:'
 const CU={...U,sun:{value:V3(0,1,0)}};
 const CM=new T.ShaderMaterial({uniforms:CU,side:T.DoubleSide,vertexShader:'varying vec3 n,p;varying vec2 q;void main(){q=uv;n=normalize(mat3(modelMatrix)*normal);vec4 w=modelMatrix*vec4(position,1.);p=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',fragmentShader:SKY+'uniform vec3 sun;varying vec3 n,p;varying vec2 q;void main(){vec3 m=normalize(n);float a=dot(m,sun);if(dot(m,p-cameraPosition)>0.)a=-a;float l=.60+(a>0.?.50*a:.42*-a);vec3 c=vec3(.95,.925,.87)*(a>0.?vec3(1.):vec3(1.,.96,.87));float s=abs(fract(q.y)-.5);c*=1.-.10*smoothstep(.485,.497,s);c*=1.-.08*step(.985,q.x);gl_FragColor=vec4(clamp(c*l*(day*.93+.05),0.,1.),1.);}'});
 const RM=new T.ShaderMaterial({uniforms:CU,vertexShader:'attribute vec3 tint;varying vec3 n,k;void main(){k=tint;n=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.);}',fragmentShader:SKY+'uniform vec3 sun;varying vec3 n,k;void main(){float l=.5+.5*max(0.,dot(normalize(n),sun));gl_FragColor=vec4(k*l*(day*.9+.08),1.);}'});
-function setup(D){sim=makeSim(D);DT_=D;Object.assign(sim,{motion:'true',mode:'anchor',kn:8,psi:230,want:230,u:0});for(const q of Object.values(sim.sails)){q.want=0;q.set=0}
+let helmEye=HELM_EYE;
+function setup(D){sim=makeSim(D);DT_=D;if(D.helmEye?.length===3&&D.helmEye.every(Number.isFinite))helmEye=D.helmEye;Object.assign(sim,{motion:'true',mode:'anchor',kn:8,psi:230,want:230,u:0});for(const q of Object.values(sim.sails)){q.want=0;q.set=0}
  c0.makeTranslation(0,-sim.yc,-sim.zc);
  for(const q of Object.values(sim.sails)){const nu=12,nv=18,g=new T.BufferGeometry(),ix=[],uv=[];for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++)uv.push(i/nu,j/nv*q.luff/.92);for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const a=j*(nu+1)+i;ix.push(a,a+1,a+nu+1,a+1,a+nu+2,a+nu+1)}
   g.setAttribute('position',new T.BufferAttribute(new Float32Array((nu+1)*(nv+1)*3),3));g.setAttribute('normal',new T.BufferAttribute(new Float32Array((nu+1)*(nv+1)*3),3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);const o=new T.Mesh(g,CM);o.frustumCulled=false;scene.add(o);
@@ -263,10 +266,10 @@ function float(dt){const s=sim;acc=Math.min(acc+dt,.1);while(acc>=1/120){s.step(
  for(const k in BOOM)if(mv[BOOM[k]])spin(mv[BOOM[k]],s.sails[k].b);
  gear(s.t);wet(dt);if(mv.helm)mv.helm.g.updateMatrixWorld(true);
  pose();
- if(atHelm){const e=V3(...HELM_EYE);if(mv.helm)e.applyMatrix4(mv.helm.g.matrix);const a=atHelm.clone().applyMatrix4(rig.matrixWorld);rig.position.add(e.sub(a));rig.updateMatrixWorld()}
+ if(atHelm){const e=V3(...helmEye);if(mv.helm)e.applyMatrix4(mv.helm.g.matrix);const a=atHelm.clone().applyMatrix4(rig.matrixWorld);rig.position.add(e.sub(a));rig.updateMatrixWorld()}
  else if(off){const p=V3(off.x,0,off.z).applyAxisAngle(UP,-s.psi*D2);p.y=.5;p.applyMatrix4(Bi);where();rig.position.add(p.sub(feet));rig.updateMatrixWorld()}
  if(ui.orb){const o=ui.orb,E=V3(o.d*Math.sin(o.a)*Math.cos(o.e),5+o.d*Math.sin(o.e),o.d*Math.cos(o.a)*Math.cos(o.e)).applyAxisAngle(UP,-s.psi*D2);E.y=Math.max(E.y,s.height(E.x,E.z)+.8);E.applyMatrix4(Bi);const Q=V3(0,5,0).applyMatrix4(Bi).sub(E).applyQuaternion(cq.copy(rig.quaternion).invert()).normalize();cam.rotation.set(Math.asin(clamp(Q.y,-1,1)),Math.atan2(-Q.x,-Q.z),0,'YXZ');rig.position.copy(E).sub(r4.copy(cam.position).applyQuaternion(rig.quaternion));rig.updateMatrixWorld()}
- if(shore)shore.update(s,cam.getWorldPosition(tv).applyMatrix4(B),U.day.value);if(++sc%14===0)for(const q of screens)dash(q);noise()}
+ if(shore)shore.update(s,cam.getWorldPosition(tv).applyMatrix4(B),U.day.value);if(town)town.update(s);if(++sc%14===0)for(const q of screens)dash(q);noise()}
 let sc=0;
 function sit(){if(atHelm){atHelm=null;go(PLACES.find(p=>p[0]==='Pilothouse'));return}off=null;where();yawR-=Math.atan2(dir.x,dir.z);pose();where();atHelm=loc.clone();expo(1)}
 // hold the rim and turn it
@@ -287,8 +290,8 @@ function dash(q){const{c,x,i}=q,W=c.width,h=c.height,s=sim,f=(t,px,y,sz,co='#eef
 // ---- wind and water
 let au=null;function sound(){if(au){au.on=!au.on;return}const A=new(window.AudioContext||window.webkitAudioContext)(),b=A.createBuffer(1,A.sampleRate*4,A.sampleRate),d=b.getChannelData(0);let l=0;for(let i=0;i<d.length;i++){const w=Math.random()*2-1;l=l*.96+w*.04;d[i]=w*.35+l*2.2}for(let i=0;i<4000;i++)d[i]=d[i]*(i/4000)+d[d.length-4000+i]*(1-i/4000);const ch=(ty,fr,Q)=>{const n=A.createBufferSource(),f=A.createBiquadFilter(),g=A.createGain();n.buffer=b;n.loop=true;n.loopEnd=(d.length-4000)/A.sampleRate;f.type=ty;f.frequency.value=fr;f.Q.value=Q;g.gain.value=0;n.connect(f).connect(g).connect(A.destination);n.start(0,Math.random()*3);return{f,g}};au={A,on:true,wind:ch('bandpass',500,.8),hiss:ch('bandpass',1500,.6),low:ch('lowpass',240,.4),flap:ch('bandpass',170,1.2)}}
 let inside=1;function noise(){if(!au)return;const s=sim,o=au.on?1:0,t=au.A.currentTime,b=inside;let fg=0;for(const k in s.sails){const q=s.sails[k];fg+=q.set*(1-q.fill)*q.area0/40*clamp(q.vv/9,0,1.4)}au.flap.g.gain.setTargetAtTime(o*(b?.10:.42)*Math.min(1.5,fg)*(.55+.45*Math.sin(s.t*31))*(s.mode==='anchor'?0:1),t,.02);if(s.slam>1.2){au.low.g.gain.setTargetAtTime(o*.9,t,.01);s.slam=0}au.wind.g.gain.setTargetAtTime(o*(b?.035:.16)*clamp(s.aws/14,.05,1.4),t,.4);au.wind.f.frequency.setTargetAtTime((b?260:430)+s.aws*26+70*s.gust,t,.5);au.hiss.g.gain.setTargetAtTime(o*(b?.012:.09)*clamp(.12+s.u/4+Math.abs(s.dhy)*.5,0,1.3),t,.25);au.low.g.gain.setTargetAtTime(o*.30*clamp(.10+s.u/6+Math.abs(s.dhy)*.7+Math.abs(s.dphi)*.4,0,1.2),t,.2)}
-let last=0,tick=0;
-function frame(t){if(!ready||!sim)return;const dt=Math.min(.05,Math.max(.001,(t-last)/1000));last=t;frames++;ft+=dt;if(ft>1){fps=Math.round(frames/ft);frames=ft=0;if(panel.visible){reads();paint()}}
+let last=0,tick=0,slow=0; // five slow seconds in the headset and the shore gets simpler, unless the menu was used to choose
+function frame(t){if(!ready||!sim)return;const dt=Math.min(.05,Math.max(.001,(t-last)/1000));last=t;frames++;ft+=dt;if(ft>1){fps=Math.round(frames/ft);frames=ft=0;slow=R.xr.isPresenting&&fps<50?slow+1:0;if(slow>4&&town&&!town.set&&town.detail>.9){town.detail=.5;slow=0}if(panel.visible){reads();paint()}}
  for(const d of doors)if(d.t!==d.to){d.t=clamp(d.t+Math.sign(d.to-d.t)*dt*1.3,0,1);setDoor(d)}
  if(R.xr.isPresenting)drive(dt);else{cam.position.set(0,1.6,0);if(!ui.orb)cam.rotation.set(pitch,yaw,0,'YXZ');const w=innerWidth,h=innerHeight;if(cam.aspect!==w/h||cam.fov!==ui.fov||ui.w!==w){cam.aspect=w/h;cam.fov=ui.fov;ui.w=w;cam.updateProjectionMatrix();R.setSize(w,h,false)}const K=keys,f=clamp((K.KeyW||K.ArrowUp?1:0)-(K.KeyS||K.ArrowDown?1:0)+ui.jy,-1,1),s=clamp((K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0)+ui.jx,-1,1);if(f||s){rig.updateMatrixWorld();if(atHelm||ui.orb){if(s){sim.auto=false;sim.wheel=clamp(sim.wheel+s*200*dt,-350,350)}}else if(off){where();const F=V3(dir.x,0,dir.z).normalize();off.addScaledVector(F,f*5*dt).addScaledVector(V3(-F.z,0,F.x),s*5*dt)}else walk(s,f,K.ShiftLeft||K.ShiftRight?2.8:1.45,dt)}}
  rig.updateMatrixWorld();if(!atHelm&&!off&&!ui.orb)settle(dt);rig.updateMatrixWorld();float(dt);if(++tick%8===0){expo(.25);if(panel.visible&&page&&tick%40===0)paint()}if(!R.xr.isPresenting)screenUi(dt);R.render(scene,cam)}
@@ -299,6 +302,6 @@ async function offer(){let ok=false;try{ok=await navigator.xr?.isSessionSupporte
  $('here').onclick=()=>{sound();begin()};
  $('go').onclick=async()=>{sound();if(!ok){begin();return}try{const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});await R.xr.setSession(s);if(s.supportedFrameRates?.length&&s.updateTargetFrameRate)s.updateTargetFrameRate(72).catch(()=>{});yaw=pitch=0;cam.position.set(0,0,0);cam.rotation.set(0,0,0);let first=2;const w=()=>{if(--first>0){s.requestAnimationFrame(w);return}setTimeout(()=>go(PLACES[0]),250)};s.requestAnimationFrame(w)}catch(e){$('msg').textContent='VR did not start: '+e.message}}}
 R.setAnimationLoop(frame);
-window.vr={openChart,moveTo,refloat,note,cv_,get bay(){return bay},get shore(){return shore},ui,under,chase,begin,get aim(){return aim},get sim(){return sim},ropes,cloth,yarns,grab,haul,sheetAt,mv,screens,sit,start,tack,float,sea,dome,out,up,get off(){return off},get atHelm(){return atHelm},get BT(){return BT},set page(v){page=v},PLACES,go,frame,cam,rig,R,scene,doors,setDoor,hands,panel,paint,reads,U,walk,where,feet,head,set yaw(v){yaw=v},set pitch(v){pitch=v},get info(){return info},pull,get spot(){return spot}};
+window.vr={openChart,moveTo,refloat,note,cv_,get bay(){return bay},get shore(){return shore},get town(){return town},ui,under,chase,begin,get aim(){return aim},get sim(){return sim},ropes,cloth,yarns,grab,haul,sheetAt,mv,screens,sit,start,tack,float,sea,dome,out,up,get off(){return off},get atHelm(){return atHelm},get BT(){return BT},set page(v){page=v},PLACES,go,frame,cam,rig,R,scene,doors,setDoor,hands,panel,paint,reads,U,walk,where,feet,head,set yaw(v){yaw=v},set pitch(v){pitch=v},get info(){return info},pull,get spot(){return spot}};
 load().catch(e=>{$('go').textContent='The boat did not load. Reload the page to try again.';console.error(e)});
 </script></body></html>
