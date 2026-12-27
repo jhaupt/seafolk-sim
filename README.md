@@ -6,7 +6,7 @@ Walk through and sail *Seafolk*, a staysail schooner being designed by Justine H
 
 ![Chart data for the Peconic bays](charts/peconic.png)
 
-The boat floats, heels and sails from her own 3D model. She sails in the real Peconic Bay, from Riverhead to Gardiners Island, on depths and buoys from NOAA's charts, past the real houses, trees and docks (early version).
+The boat floats, heels and sails from her own 3D model. She sails in the real Peconic Bay, from Riverhead to Gardiners Island, and in Long Island Sound west to Port Jefferson, where you can practice docking, on depths and buoys from NOAA's charts, past the real houses, trees and docks (early version).
 
 Run it locally: `cd site && python3 -m http.server`, then open http://localhost:8000
 
@@ -18,7 +18,7 @@ Run it locally: `cd site && python3 -m http.server`, then open http://localhost:
 | `tests/` | physics, handling and browser checks |
 | `docs/HANDOFF.md` | how it all works, and what is next |
 
-Chart data: NOAA Office of Coast Survey, Electronic Navigational Charts, public domain. **Not for navigation.**
+Chart data: NOAA Office of Coast Survey, Electronic Navigational Charts, public domain. Docks and boats in Port Jefferson were traced from USGS aerial imagery, public domain. **Not for navigation.**
 Buildings, docks and bridges: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, [ODbL](https://opendatacommons.org/licenses/odbl/1-0/); `site/town.bin` and the landmarks in `site/map.bin` are derived from it and are available under the same license.
 Tree heights: Meta and World Resources Institute, CC BY 4.0. Land cover: © ESA WorldCover project 2021, contains modified Copernicus Sentinel data, CC BY 4.0. Ground heights: USGS 3D Elevation Program, public domain.
 Uses [three.js](https://threejs.org) and [three-mesh-bvh](https://github.com/gkjohnson/three-mesh-bvh), both MIT.

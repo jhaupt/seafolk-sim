@@ -14,34 +14,49 @@ from scipy.spatial import cKDTree
 from shapely.geometry import shape
 H=os.path.dirname(os.path.abspath(__file__)); D=os.path.join(H,'data'); OUT=os.path.join(H,'..','site','map.bin')
 CELL=20; SUB=4                       # grid spacing in meters; the shoreline is measured on a mask this many times finer
-W_,S_,E_,N_=-72.67,40.87,-72.02,41.18  # same box as extract.py
+W_,S_,E_,N_=-73.17,40.87,-72.02,41.18  # same box as extract.py
 LON0,LAT0=-72.500,40.935             # the origin of the world: the middle of Great Peconic Bay
 KZ=111132.95-559.85*np.cos(2*np.radians(41.02))+1.17*np.cos(4*np.radians(41.02))        # meters per degree at the middle of the map
 KX=111412.88*np.cos(np.radians(41.02))-93.5*np.cos(3*np.radians(41.02))+.12*np.cos(5*np.radians(41.02))
-MHW=.8                               # high water above the chart's zero, roughly right for the whole area (estimate)
+# high water above the chart's zero, and that zero below NAVD88, the zero of the ground heights. Long Island Sound, north of the
+# line NECK, follows NOAA's tide stations at Port Jefferson, Mattituck Inlet and Plum Gut; the Peconics get one value (estimate)
+NECK=[(-73.3,40.905),(-72.67,40.935),(-72.60,40.960),(-72.52,41.000),(-72.45,41.030),(-72.40,41.060),(-72.36,41.113),(-72.30,41.145),(-72.235,41.162),(-72.15,41.180),(-71.9,41.200)]
+TIDE=[(-73.077,2.08,1.13),(-72.562,1.61,.87),(-72.205,.85,.59)]; BAY=(.85,.5)
+WHARVES=[(-73.0840,40.9535),(-73.0665,40.9455)]   # north-west and south-east corners
+def tidal(lon,lat,k): lon=np.asarray(lon); t=np.array(TIDE).T; return np.where(np.asarray(lat)>np.interp(lon,*zip(*NECK)),np.interp(lon,t[0],t[k]),BAY[k-1]).astype('f4')
 def fc(n): return json.load(open(os.path.join(D,n+'.geojson')))['features']
 def xy(lon,lat): return -(np.asarray(lon)-LON0)*KX,(np.asarray(lat)-LAT0)*KZ   # world: x west, z north
 nx=int((E_-W_)*KX/CELL); nz=int((N_-S_)*KZ/CELL); X0,Z0=[float(v) for v in xy(W_,N_)]; X0-=CELL/2; Z0-=CELL/2   # centre of the north-west cell
-def px(c,s): c=np.asarray(c)[:,:2]; return list(map(tuple,np.c_[(c[:,0]-W_)*KX/CELL*s-.5,(N_-c[:,1])*KZ/CELL*s-.5]))
+
 def polys(g): g=shape(g) if isinstance(g,dict) else g; return [g] if g.geom_type=='Polygon' else [p for p in getattr(g,'geoms',[]) if p.geom_type=='Polygon']
-def fill(im,g,v):
-    d=ImageDraw.Draw(im)
-    for p in polys(g):
-        if not p.interiors: d.polygon(px(p.exterior.coords,SUB),fill=v); continue
-        m=Image.new('1',im.size); e=ImageDraw.Draw(m); e.polygon(px(p.exterior.coords,SUB),fill=1)
-        for q in p.interiors: e.polygon(px(q.coords,SUB),fill=0)
-        im.paste(v,(0,0),m)
-print('grid',nx,nz)
-# ---- which depth area, or land, covers each point
-A=fc('depth_areas'); L=fc('land'); lab=Image.new('I',(nx*SUB,nz*SUB),0)
-A.sort(key=lambda f:f['properties'].get('kind')=='DRGARE')   # dredged channels go on top
+A=fc('depth_areas'); L=fc('land'); A.sort(key=lambda f:f['properties'].get('kind')=='DRGARE')   # dredged channels go on top
 lo,hi=[0,0],[0,0]
-for f in A:
-    a,b=f['properties'].get('DRVAL1'),f['properties'].get('DRVAL2'); a=float(a or 0); lo.append(a); hi.append(float(b) if b is not None else a+.6); fill(lab,f['geometry'],len(lo)-1)
-for f in L: fill(lab,f['geometry'],1)
-lab=np.asarray(lab).astype(np.int32); ix=ND.distance_transform_edt(lab==0,return_distances=False,return_indices=True); lab=lab[tuple(ix)]; del ix   # seams between charts and the two corners with no chart
-land=lab==1; sd=(ND.distance_transform_edt(land)-ND.distance_transform_edt(~land)).astype('f4')*CELL/SUB
-c=SUB//2; lab=lab[c::SUB,c::SUB]; sd=sd.reshape(nz,SUB,nx,SUB).mean((1,3)); land=sd>0; lo,hi=np.array(lo)[lab],np.array(hi)[lab]
+for f in A: a,b=f['properties'].get('DRVAL1'),f['properties'].get('DRVAL2'); a=float(a or 0); lo.append(a); hi.append(float(b) if b is not None else a+.6)
+LO,HI=np.array(lo),np.array(hi)
+def cover(x0,z0,nx,nz,cell,sub):
+    """which depth area, or land, covers each point of a grid, and the distance to the shoreline, + on land"""
+    k=sub/cell; w,h=nx*sub,nz*sub; lab=Image.new('I',(w,h),0)
+    def px(c): x,z=xy(*np.asarray(c)[:,:2].T); return list(map(tuple,np.c_[(x0+cell/2-x)*k-.5,(z0+cell/2-z)*k-.5]))
+    def fill(g,v):
+        d=ImageDraw.Draw(lab)
+        for p in polys(g):
+            if p.is_empty: continue
+            q=np.array(px(p.exterior.coords)); a=np.floor(q.min(0)).astype(int)-1; b=np.ceil(q.max(0)).astype(int)+2; a=np.maximum(a,0); b=np.minimum(b,[w,h])
+            if (b<=a).any(): continue
+            if not p.interiors: d.polygon(list(map(tuple,q)),fill=v); continue
+            m=Image.new('1',tuple(int(e) for e in b-a)); e=ImageDraw.Draw(m); e.polygon(list(map(tuple,q-a)),fill=1)
+            for t in p.interiors: e.polygon(list(map(tuple,np.array(px(t.coords))-a)),fill=0)
+            lab.paste(v,(int(a[0]),int(a[1])),m)
+    for n,f in enumerate(A): fill(f['geometry'],n+2)
+    for f in L: fill(f['geometry'],1)
+    lab=np.asarray(lab).astype(np.int32); ix=ND.distance_transform_edt(lab==0,return_distances=False,return_indices=True); lab=lab[tuple(ix)]   # seams between charts, and where there is no chart
+    # the chart draws wharves as land. Around Port Jefferson, where harbor.py builds them, land narrower than 25 m becomes water again
+    px_=cell/sub; c=[px([q])[0] for q in WHARVES]; (i0,j0),(i1,j1)=[(int(np.clip(a,0,lab.shape[1])),int(np.clip(b,0,lab.shape[0]))) for a,b in c]
+    if i1-i0>9 and j1-j0>9:
+        q=lab[j0:j1,i0:i1].copy(); l=q==1; core=ND.distance_transform_edt(l)>12.5/px_; thin=l&(ND.distance_transform_edt(~core)>12.5/px_); ix=ND.distance_transform_edt(q<=1,return_distances=False,return_indices=True); q[thin]=q[tuple(ix)][thin]; lab=lab.copy(); lab[j0:j1,i0:i1]=q
+    land=lab==1; sd=(ND.distance_transform_edt(land).astype('f4')-ND.distance_transform_edt(~land).astype('f4'))*cell/sub
+    c=sub//2; lab=lab[c::sub,c::sub]; sd=sd.reshape(nz,sub,nx,sub).mean((1,3)); return sd>0,sd,LO[lab],HI[lab]
+print('grid',nx,nz)
 # ---- the bottom, from every sounding and every contour, kept inside the limits of its depth area
 P=[]; V=[]; S=list(csv.DictReader(open(D+'/soundings.csv'))); x,z=xy([float(r['lon']) for r in S],[float(r['lat']) for r in S]); SP=np.c_[x,z]; SV=np.array([float(r['depth_m']) for r in S]); P.append(SP); V.append(SV)
 def dens(g,v,st=25):
@@ -49,29 +64,57 @@ def dens(g,v,st=25):
     for l in getattr(g,'geoms',[g]):
         q=np.c_[xy(*np.array(l.coords)[:,:2].T)]; s=np.r_[0,np.cumsum(np.hypot(*np.diff(q,axis=0).T))]; t=np.linspace(0,s[-1],max(2,int(s[-1]/st)+1)); P.append(np.c_[np.interp(t,s,q[:,0]),np.interp(t,s,q[:,1])]); V.append(np.full(len(t),float(v)))
 for f in fc('depth_contours'): dens(f['geometry'],f['properties']['VALDCO'])
-for f in L: dens(f['geometry'],-MHW)
+# the natural shoreline is high water; at a bulkhead or wharf the water stays deep up to the wall
+hard=[shape(f['geometry']) for f in fc('shoreline') if f['properties']['kind']=='SLCONS' and str(f['properties'].get('CATSLC') or '0').split('.')[0] in('4','5','6','10','15','16')]
+from shapely import STRtree,points as pts_
+n0=len(P)
+for f in L: dens(f['geometry'],0)
+q=np.concatenate(P[n0:]); del P[n0:],V[n0:]; lon,lat=LON0-q[:,0]/KX,LAT0+q[:,1]/KZ; i,_=STRtree([g.buffer(5e-5) for g in hard]).query(pts_(lon,lat),predicate='within'); k=np.ones(len(q),bool); k[i]=0; P.append(q[k]); V.append(-tidal(lon,lat,1)[k])
 P=np.concatenate(P); V=np.concatenate(V); _,i=np.unique(np.round(P/2),axis=0,return_index=True); P=P[i]; V=V[i]; print('points for the bottom',len(P))
-gx,gz=np.meshgrid(X0-np.arange(nx)*CELL,Z0-np.arange(nz)*CELL); w=~land
-d=LinearNDInterpolator(P,V)(gx[w],gz[w]); b=np.isnan(d); d[b]=NearestNDInterpolator(P,V)(gx[w][b],gz[w][b])
-near=np.where((lo[w]<=0)&(hi[w]>0),0.05,lo[w]); d=np.clip(d,np.where(lo[w]<0,-MHW,near),np.maximum(hi[w],near))
-Y=np.zeros((nz,nx),'f4'); Y[w]=-d;
+LIN,NEAR=LinearNDInterpolator(P,V),NearestNDInterpolator(P,V)
 # ---- land: ground from USGS 3DEP, trees from Meta's canopy heights, cover from ESA WorldCover (all from fetch_land.py)
 from pyproj import Transformer
-lonG,latG=LON0-gx/KX,LAT0+gz/KZ; CA=os.path.join(H,'.cache')
-def grid(name,lon=lonG,lat=latG,order=1,blur=0):
+import glob
+CA=os.path.join(H,'.cache')
+def grid(name,lon,lat,order=1,blur=0):
     z=np.load(os.path.join(CA,name)); a=z['a'].astype('f4'); l,b,r,t=z['b']; a=np.where(a<-100,0,a); a=ND.uniform_filter(a,blur) if blur else a
     x,y=(lon,lat) if '3857' not in str(z['crs']) else Transformer.from_crs(4326,3857,always_xy=True).transform(lon,lat)
     return ND.map_coordinates(a,[(t-y)/(t-b)*a.shape[0]-.5,(x-l)/(r-l)*a.shape[1]-.5],order=order,mode='constant',cval=np.nan)
-def dem(lon,lat,blur=0): a,b=grid('dem41.npz',lon,lat,1,blur),grid('dem42.npz',lon,lat,1,blur); return np.where(np.isnan(a),np.nan_to_num(b),a)
-def trees(lon,lat,blur=0):
-    o=np.zeros(np.shape(lon),'f4')
-    for t in('032011000','032011001','030233222','030233223'): o=np.maximum(o,np.nan_to_num(grid(f'chm_{t}.npz',lon,lat,1,blur)))
-    return o
-DATUM=.5                             # from NAVD88, the zero of the ground heights, to mean lower low water. An estimate for the bays
-ground=np.maximum(dem(lonG,latG,2)+DATUM,MHW+.1); chm=trees(lonG,latG,2); wc=np.nan_to_num(grid('cover.npz',order=0)).astype(int)
-wood=land&(chm>=5.5)&(ND.minimum_filter(chm,footprint=ND.generate_binary_structure(2,1))>=3)
-KIND=np.select([~land,wood,land&(chm>=3),wc==40,wc==50,wc==60,(wc==90)|(wc==95),wc==20,(sd<30)&(ground<2.6)&(wc!=30)&(wc!=10)],[0,1,8,3,4,5,6,7,5],2).astype('u1')   # 1 woods 2 grass 3 crops 4 built up 5 sand 6 marsh 7 scrub 8 scattered trees
-Y=np.where(land,ground+np.where(wood,chm*.95,0),Y)
+def most(names,lon,lat,blur):
+    o=np.full(np.shape(lon),np.nan,'f4')
+    for f in sorted(glob.glob(os.path.join(CA,names))): o=np.fmax(o,grid(os.path.basename(f),lon,lat,1,blur))
+    return np.nan_to_num(o)
+def dem(lon,lat,blur=0): return most('dem4*.npz',lon,lat,blur)
+def trees(lon,lat,blur=0): return most('chm_0*.npz',lon,lat,blur)
+def surface(x0,z0,nx,nz,cell,sub,blur=2):
+    """heights and kinds of ground on one grid"""
+    land,sd,lo,hi=cover(x0,z0,nx,nz,cell,sub); gx,gz=np.meshgrid(x0-np.arange(nx)*cell,z0-np.arange(nz)*cell); w=~land; lon,lat=LON0-gx/KX,LAT0+gz/KZ; mh=tidal(lon,lat,1)
+    d=LIN(gx[w],gz[w]); b=np.isnan(d); d[b]=NEAR(gx[w][b],gz[w][b])
+    near=np.where((lo[w]<=0)&(hi[w]>0),0.05,lo[w]); d=np.clip(d,np.where(lo[w]<0,-mh[w],near),np.maximum(hi[w],near))
+    Y=np.zeros((nz,nx),'f4'); Y[w]=-d
+    ground=np.maximum(dem(lon,lat,blur)+tidal(lon,lat,2),mh+.1); chm=trees(lon,lat,blur); wc=np.nan_to_num(grid('cover.npz',lon,lat,order=0)).astype(int)
+    wood=land&(chm>=5.5)&(ND.minimum_filter(chm,footprint=ND.generate_binary_structure(2,1))>=3)
+    K=np.select([~land,wood,land&(chm>=3),wc==40,wc==50,wc==60,(wc==90)|(wc==95),wc==20,(sd<30)&(ground<mh+1.8)&(wc!=30)&(wc!=10)],[0,1,8,3,4,5,6,7,5],2).astype('u1')   # 1 woods 2 grass 3 crops 4 built up 5 sand 6 marsh 7 scrub 8 scattered trees 9 paved
+    return Y,K,ground,land,wood,sd,chm
+Y,KIND,ground,land,wood,sd,chm=surface(X0,Z0,nx,nz,CELL,SUB)
+Y=np.where(land,ground+np.where(wood,chm*.95,0),Y); far=land&(sd>1500); Y=np.where(far,np.round(ND.uniform_filter(Y,3)),Y)   # inland, whole meters are enough
+# ---- finer pieces, whole tiles of 64 cells so that the page can swap them in: Port Jefferson, 5 m
+FINE=[]
+def paved(x0,z0,nx,nz,cell):
+    im=Image.new('1',(nx,nz)); d=ImageDraw.Draw(im); px=lambda g:[tuple(float(v) for v in((x0-x)/cell,(z0-z)/cell)) for e in g if e for x,z in[xy(e['lon'],e['lat'])]]
+    W=dict(motorway=14,trunk=14,primary=12,secondary=11,tertiary=9,residential=7,unclassified=7,service=5)
+    for e in json.load(open(CA+'/osm/port.json'))['elements']:
+        t=e['tags']
+        if 'geometry' not in e or t.get('parking')=='underground': continue
+        q=px(e['geometry'])
+        if t.get('amenity')=='parking' and len(q)>3: d.polygon(q,fill=1)
+        elif t.get('highway') in W: d.line(q,fill=1,width=max(1,round(W[t['highway']]/cell)))
+    return np.asarray(im)
+for w,s_,e,n,cell in[(-73.102,40.945,-73.063,40.975,5)]:
+    (xa,za),(xb,zb)=xy(w,n),xy(e,s_); f=CELL//cell; i0,j0=[int(max(0,v)//64)*64 for v in((X0-xa)/CELL,(Z0-za)/CELL)]; ni,nj=[int(-(-(v-o)//64))*64 for v,o in(((X0-xb)/CELL,i0),((Z0-zb)/CELL,j0))]
+    fx,fz=X0+(CELL-cell)/2-i0*CELL,Z0+(CELL-cell)/2-j0*CELL; a=ni*f,nj*f
+    y,k,g_,l_,wd,_,c_=surface(fx,fz,*a,cell,2,0); g_=ND.gaussian_filter(g_,1.); k=np.where(l_&~wd&paved(fx,fz,*a,cell),9,k).astype('u1'); y=np.where(l_,g_+np.where(wd,c_*.95,0),y)
+    FINE.append((dict(i=i0,j=j0,nx=a[0],nz=a[1],cell=cell),y,k)); np.savez_compressed(CA+'/fine%d.npz'%(len(FINE)-1),ground=g_.astype('f4'),land=l_,wood=wd,x0=fx,z0=fz,cell=cell); print('finer piece',a,'cells of',cell,'m')
 # ---- how well does it match? every sounding against the grid
 def at(x,z,G=Y): return ND.map_coordinates(G,[(Z0-z)/CELL,(X0-x)/CELL],order=1,mode='nearest')
 ok=(np.abs((X0-SP[:,0])/CELL-nx/2)<nx/2-1)&(np.abs((Z0-SP[:,1])/CELL-nz/2)<nz/2-1); e=-at(SP[ok,0],SP[ok,1])-SV[ok]; sh=SV[ok]<6
@@ -102,7 +145,7 @@ MK=[];SEEN=[]
 def mark(kind,lon,lat,h,name=''):
     x,z=[float(v) for v in xy(lon,lat)]
     if any(k==kind and abs(x-a)+abs(z-c)<80 for k,a,c in SEEN) or not(abs((X0-x)/CELL-nx/2)<nx/2-2 and abs((Z0-z)/CELL-nz/2)<nz/2-2): return
-    SEEN.append((kind,x,z)); MK.append([kind,r1(x),r1(z),r1(max(MHW,at(np.array([x]),np.array([z]),ground.astype('f4'))[0])),h,name])
+    SEEN.append((kind,x,z)); MK.append([kind,r1(x),r1(z),r1(at(np.array([x]),np.array([z]),ground.astype('f4'))[0]),h,name])
 for e in json.load(open(CA+'/osm/structures.json'))['elements']:
     t=e['tags']; k=t.get('man_made'); b=e.get('bounds'); lon,lat=(e['lon'],e['lat']) if 'lon' in e else ((b['minlon']+b['maxlon'])/2,(b['minlat']+b['maxlat'])/2)
     try: hh=float(t.get('height',0))
@@ -123,9 +166,9 @@ for f in fc('place_names'):
     if n not in NM or a>NM[n][3]: x,z=xy(q.x,q.y); NM[n]=[n,int(x),int(z),round(a,2),int(f['properties']['kind']=='SEAARE')]
 NM=sorted(NM.values(),key=lambda q:-q[3])
 # ---- pack: tenths of a meter, each row as differences, high bytes then low bytes
-q=np.round(Y*10).astype('i2'); q=np.diff(q,axis=1,prepend=np.zeros((nz,1),'i2')).astype('<i2').tobytes(); raw=np.frombuffer(q,'u1').reshape(-1,2)
-h=json.dumps(dict(nx=nx,nz=nz,cell=CELL,x0=X0,z0=Z0,lon0=LON0,lat0=LAT0,kx=KX,kz=KZ,mhw=MHW,buoys=B,lights=LI,rocks=RK,names=NM,marks=MK),separators=(',',':')).encode(); h+=b' '*(-len(h)%4)
-o=gzip.compress(b'SEAM'+struct.pack('<I',len(h))+h+raw[:,1].tobytes()+raw[:,0].tobytes()+KIND.tobytes(),9,mtime=0); open(OUT,'wb').write(o)
+def planes(Y,K): q=np.round(Y*10).astype('i2'); q=np.diff(q,axis=1,prepend=np.zeros((len(q),1),'i2')).astype('<i2').tobytes(); raw=np.frombuffer(q,'u1').reshape(-1,2); return raw[:,1].tobytes()+raw[:,0].tobytes()+K.tobytes()
+h=json.dumps(dict(nx=nx,nz=nz,cell=CELL,x0=X0,z0=Z0,lon0=LON0,lat0=LAT0,kx=KX,kz=KZ,neck=[[int(v) for v in xy(*q)] for q in NECK],tide=[[int(xy(q[0],41)[0]),q[1]] for q in TIDE],bay=BAY[0],fine=[f[0] for f in FINE],buoys=B,lights=LI,rocks=RK,names=NM,marks=MK),separators=(',',':')).encode(); h+=b' '*(-len(h)%4)
+o=gzip.compress(b'SEAM'+struct.pack('<I',len(h))+h+planes(Y,KIND)+b''.join(planes(y,k) for _,y,k in FINE),9,mtime=0); open(OUT,'wb').write(o)
 print(len(B),'buoys and beacons',len(LI),'lights',len(RK),'rocks and wrecks',len(NM),'names;',round(len(o)/1e6,2),'MB, header',len(h))
 np.savez_compressed(CA+'/grids.npz',ground=ground.astype('f4'),land=land,wood=wood,Y=Y.astype('f4'))   # for build_town.py
 if '-v' in sys.argv: np.save(os.path.join(H,'.map.npy'),Y)

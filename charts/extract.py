@@ -1,7 +1,7 @@
-"""Pull the chart features for Riverhead to Gardiners Island out of NOAA's electronic charts.
+"""Pull the chart features for the Peconic bays and the Long Island Sound shore as far west as Stony Brook out of NOAA's electronic charts.
 
 pip install pyogrio geopandas matplotlib;  python3 charts/extract.py
-Downloads the New York charts (about 32 MB) into charts/.cache and writes charts/data and charts/peconic.png.
+Downloads the New York and Connecticut charts (about 41 MB) into charts/.cache and writes charts/data and charts/peconic.png.
 Source: NOAA Office of Coast Survey, NOAA ENC, public domain. Not for navigation.
 """
 import os,glob,io,zipfile,urllib.request,warnings,json,sys
@@ -10,10 +10,11 @@ import pyogrio,geopandas as gpd,pandas as pd,numpy as np
 from shapely.geometry import box
 H=os.path.dirname(os.path.abspath(__file__)); C=os.path.join(H,'.cache'); O=os.path.join(H,'data'); os.makedirs(O,exist_ok=True)
 if not glob.glob(C+'/**/*.000',recursive=True):
-    zipfile.ZipFile(io.BytesIO(urllib.request.urlopen('https://www.charts.noaa.gov/ENCs/NY_ENCs.zip').read())).extractall(C)
-B=(-72.67,40.87,-72.02,41.18)   # west, south, east, north
-# harbor charts, 1:22,000. The cells tile the area without overlap
-F=[f for f in sorted(glob.glob(C+'/**/US5NY*.000',recursive=True)) if os.path.basename(f)[5:7] in('2D','2E','2F','2G','2H','9F','9G','9H')]
+    for z in('NY','CT'): zipfile.ZipFile(io.BytesIO(urllib.request.urlopen(f'https://www.charts.noaa.gov/ENCs/{z}_ENCs.zip').read())).extractall(C)
+B=(-73.17,40.87,-72.02,41.18)   # west, south, east, north
+# harbor charts, 1:22,000, and 1:12,000 at Port Jefferson. The cells tile the area without overlap
+def covers(f): g=pyogrio.read_dataframe(f,layer='M_COVR'); return g[g['CATCOV']==1].intersects(box(*B)).any()
+F=[f for f in sorted(glob.glob(C+'/**/US5*.000',recursive=True)) if covers(f)]; print(len(F),'charts')
 KEEP=['OBJNAM','COLOUR','COLPAT','CATLAM','CATSPM','CATCAM','BOYSHP','BCNSHP','LITCHR','SIGGRP','SIGPER','HEIGHT','VALNMR','SECTR1','SECTR2','DRVAL1','DRVAL2','VALDCO','VALSOU','WATLEV','CATWRK','CATOBS','CATSLC','CATLMK','FUNCTN','VERCLR','VERCCL','VERCOP','CATBRG','INFORM']
 def lay(*names):
     o=[]

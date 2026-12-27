@@ -3,17 +3,31 @@
 const cl=(x,a,b)=>x<a?a:x>b?b:x;
 export async function unpack(blob){return new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()}
 export function makeBay(buf){
- const hl=new DataView(buf).getUint32(4,true),b=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,8,hl))),{nx,nz,cell,x0,z0}=b,n=nx*nz,hi=new Uint8Array(buf,8+hl,n),lo=new Uint8Array(buf,8+hl+n,n),kind=new Uint8Array(buf,8+hl+2*n,n),y=new Int16Array(n);
- for(let j=0,k=0;j<nz;j++){let v=0;for(let i=0;i<nx;i++,k++){v+=(hi[k]<<24>>16)|lo[k];y[k]=v}}
- b.y=y;b.kind=kind; // kind of ground: 0 water 1 woods (heights are the tree tops) 2 grass 3 crops 4 built up 5 sand 6 marsh 7 scrub 8 scattered trees
+ const hl=new DataView(buf).getUint32(4,true),b=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,8,hl))),{nx,nz,cell,x0,z0}=b,n=nx*nz;let at=8+hl;
+ const plane=(nx,nz)=>{const n=nx*nz,hi=new Uint8Array(buf,at,n),lo=new Uint8Array(buf,at+n,n),kind=new Uint8Array(buf,at+2*n,n),y=new Int16Array(n);at+=3*n;for(let j=0,k=0;j<nz;j++){let v=0;for(let i=0;i<nx;i++,k++){v+=(hi[k]<<24>>16)|lo[k];y[k]=v}}return{y,kind}},{y,kind}=plane(nx,nz);
+ // finer grids over some whole tiles, for harbors
+ b.fine=(b.fine||[]).map(f=>({...f,x0:x0+(cell-f.cell)/2-f.i*cell,z0:z0+(cell-f.cell)/2-f.j*cell,...plane(f.nx,f.nz)}));
+ b.y=y;b.kind=kind; // kind of ground: 0 water 1 woods (heights are the tree tops) 2 grass 3 crops 4 built up 5 sand 6 marsh 7 scrub 8 scattered trees 9 paved
  // height of the ground, between grid points
- b.height=(x,z)=>{const u=cl((x0-x)/cell,0,nx-1.001),v=cl((z0-z)/cell,0,nz-1.001),i=u|0,j=v|0,f=u-i,g=v-j,k=j*nx+i;return((y[k]*(1-f)+y[k+1]*f)*(1-g)+(y[k+nx]*(1-f)+y[k+nx+1]*f)*g)/10};
+ const fine=(f,x,z)=>{const u=(f.x0-x)/f.cell,v=(f.z0-z)/f.cell;if(!(u>=0&&v>=0&&u<f.nx-1&&v<f.nz-1))return null;const i=u|0,j=v|0,p=u-i,q=v-j,k=j*f.nx+i,y=f.y,n=f.nx;return((y[k]*(1-p)+y[k+1]*p)*(1-q)+(y[k+n]*(1-p)+y[k+n+1]*p)*q)/10};
+ b.height=(x,z)=>{for(const f of b.fine){const h=fine(f,x,z);if(h!==null)return h}const u=cl((x0-x)/cell,0,nx-1.001),v=cl((z0-z)/cell,0,nz-1.001),i=u|0,j=v|0,f=u-i,g=v-j,k=j*nx+i;return((y[k]*(1-f)+y[k+1]*f)*(1-g)+(y[k+nx]*(1-f)+y[k+nx+1]*f)*g)/10};
+ // mean high water above the chart's zero: Long Island Sound north of the line down the North Fork, one value for the Peconics
+ const along=(L,x)=>{let i=0;if(x>=L[0][0])return L[0][1];while(i<L.length-2&&x<L[i+1][0])i++;const[a,p]=L[i],[c,q]=L[i+1];return x<=c?q:p+(q-p)*(x-a)/(c-a)};
+ b.high=(x,z)=>z>along(b.neck,x)?along(b.tide,x):b.bay;
  b.inside=(x,z)=>{const u=(x0-x)/cell,v=(z0-z)/cell;return u>0&&v>0&&u<nx-1&&v<nz-1};
  // rocks and wrecks stand on the grid as steep mounds
- const R=new Map(),Q=40,key=(a,c)=>a*4096+c;b.rocks.forEach(r=>{const a=Math.floor(r[0]/Q),c=Math.floor(r[1]/Q);for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const k=key(a+i,c+j);R.has(k)?R.get(k).push(r):R.set(k,[r])}});
+ const R=new Map(),Q=40,key=(a,c)=>(a+8192)*16384+c+8192;b.rocks.forEach(r=>{const a=Math.floor(r[0]/Q),c=Math.floor(r[1]/Q);for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const k=key(a+i,c+j);R.has(k)?R.get(k).push(r):R.set(k,[r])}});
  b.floor=(x,z)=>{let h=b.height(x,z);const l=R.get(key(Math.floor(x/Q),Math.floor(z/Q)));if(l)for(const r of l){const d=Math.hypot(x-r[0],z-r[1]);if(d<12)h=Math.max(h,r[2]-Math.max(0,d-1)*.9)}const w=W.get(key(Math.floor(x/Q),Math.floor(z/Q)));if(w)for(const s of w){const dx=s[3]-s[1],dz=s[4]-s[2],t=cl(((x-s[1])*dx+(z-s[2])*dz)/(dx*dx+dz*dz||1),0,1),d=Math.hypot(x-s[1]-dx*t,z-s[2]-dz*t)-s[5]/2;if(d<3)h=Math.max(h,s[6]-Math.max(0,d)*1.8)}return h};
- // docks and breakwaters stand in the way too
- const W=new Map();b.addLines=L=>{for(const s of L){if(s[0]===3)continue;const l=Math.hypot(s[3]-s[1],s[4]-s[2]),n=Math.ceil(l/10)+1,seen=new Set();for(let i=0;i<=n;i++){const x=s[1]+(s[3]-s[1])*i/n,z=s[2]+(s[4]-s[2])*i/n;for(const a of[-6,6])for(const c of[-6,6])seen.add(key(Math.floor((x+a)/Q),Math.floor((z+c)/Q)))}for(const k of seen)W.has(k)?W.get(k).push(s):W.set(k,[s])}};
+ // breakwaters are part of the bottom. Docks, wharves, piles and other boats are things to come alongside: boxes and round piles, looked up by place
+ // kinds: 0 fixed dock 1 breakwater 2 wall or wharf 3 bridge 4 floating dock 5 pile 6 boat or barge
+ const W=new Map(),U=new Map(),cells=(x,z,X,Z,r,f)=>{const l=Math.hypot(X-x,Z-z),n=Math.ceil(l/10)+1,seen=new Set();for(let i=0;i<=n;i++){const a=x+(X-x)*i/n,c=z+(Z-z)*i/n;for(const p of[-r,r])for(const q of[-r,r])seen.add(key(Math.floor((a+p)/Q),Math.floor((c+q)/Q)))}for(const k of seen)f(k)},into=(M,k,v)=>M.has(k)?M.get(k).push(v):M.set(k,[v]);
+ b.addLines=L=>{for(const s of L){const[k,x,z,X,Z,w,top]=s;if(k===3)continue;if(k===1){cells(x,z,X,Z,6,c=>into(W,c,s));continue}if(k===5){const o={x,z,r:w/2,top};cells(x,z,x,z,1,c=>into(U,c,o));continue}
+  const l=Math.hypot(X-x,Z-z)||.01,o={x:(x+X)/2,z:(z+Z)/2,ux:(X-x)/l,uz:(Z-z)/l,l:l/2,w:w/2,top,float:k===4,tie:k!==6,k};cells(x,z,X,Z,w/2+1,c=>into(U,c,o))}};
+ // boats and barges, as harbor.py lists them: [x, z, length, beam, direction, kind]; kinds: 0 1 on a mooring, 2 3 in a slip, 4 barge, 5 ferry
+ b.boats=[];b.addBoats=L=>{for(const[x,z,len,beam,a,k]of L){const o={x,z,len,beam,k:k===2&&len>8&&(x*3|0)%3===0?3:k,ux:Math.cos(a),uz:Math.sin(a),l:len/2,w:beam/2,top:2,float:true,tie:false};b.boats.push(o);cells(x-len/2,z,x+len/2,z,len/2,c=>into(U,c,o))}return b.boats};
+ // how far the wind has blown over open water before it gets here
+ b.fetch=(x,z,from)=>{const a=from*Math.PI/180,ux=-Math.sin(a),uz=Math.cos(a);let d=60;while(d<4e4){const X=x+ux*d,Z=z+uz*d;if(!b.inside(X,Z)||b.height(X,Z)>.6)break;d+=d<2000?60:200}return Math.max(400,d)};
+ b.solids=(x,z,r)=>{const o=new Set(),a=Math.floor((x-r)/Q),A=Math.floor((x+r)/Q),c=Math.floor((z-r)/Q),C=Math.floor((z+r)/Q);for(let i=a;i<=A;i++)for(let j=c;j<=C;j++)for(const q of U.get(key(i,j))||[])o.add(q);return[...o]};
  b.lonlat=(x,z)=>[b.lon0-x/b.kx,b.lat0+z/b.kz];b.xz=(lon,lat)=>[-(lon-b.lon0)*b.kx,(lat-b.lat0)*b.kz];
  b.clear=(x,z,need)=>{if(!b.inside(x,z)||-b.floor(x,z)<need)return false;for(let a=0;a<8;a++)for(const r of[15,35])if(-b.floor(x+r*Math.sin(a*.785),z+r*Math.cos(a*.785))<need)return false;return true};
  // the closest place with room to float
@@ -21,11 +35,11 @@ export function makeBay(buf){
  // meters to the first water shallower than need, looking along a course
  b.ahead=(x,z,vx,vz,far,need)=>{const v=Math.hypot(vx,vz);if(v<.3)return 0;for(let d=15;d<far;d+=10)if(-b.floor(x+vx/v*d,z+vz/v*d)<need)return d;return 0};
  // the first one is where everybody begins: off New Suffolk toward Mattituck, 5.2 m deep, with at least 3 m of water for about 500 m around at charted low water
- b.starts=[['New Suffolk',...b.xz(-72.4850,40.9700)],...[['Great Peconic Bay',-72.5,40.935],['Flanders Bay entrance',-72.55,40.926],['Off Robins Island',-72.4475,40.955],['Little Peconic Bay',-72.405,40.985],['Noyack Bay',-72.335,41.018],['Sag Harbor',-72.297,41.014],['Greenport',-72.352,41.098],['Orient Harbor',-72.31,41.125],['Gardiners Bay',-72.19,41.09],['Plum Gut',-72.217,41.158]].map(([n,a,c])=>[n,...b.deep(...b.xz(a,c),4)])];
+ b.starts=[['New Suffolk',...b.xz(-72.4850,40.9700)],...[['Great Peconic Bay',-72.5,40.935],['Flanders Bay entrance',-72.55,40.926],['Off Robins Island',-72.4475,40.955],['Little Peconic Bay',-72.405,40.985],['Noyack Bay',-72.335,41.018],['Sag Harbor',-72.297,41.014],['Greenport',-72.352,41.098],['Orient Harbor',-72.31,41.125],['Gardiners Bay',-72.19,41.09],['Plum Gut',-72.217,41.158],['Off Mattituck Inlet',-72.563,41.035],['Port Jefferson entrance',-73.0955,40.978],['Port Jefferson Harbor',-73.0805,40.9585]].map(([n,a,c])=>[n,...b.deep(...b.xz(a,c),4)])];
  return b}
 // buildings, trees, docks and bridges, unpacked from town.bin (made by charts/build_town.py)
 export function makeTown(buf){const hl=new DataView(buf).getUint32(4,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,8,hl)));let o=8+hl;const col=(n,w)=>{const a=new Uint8Array(buf,o,n);o+=n;if(w<2)return a;const b=new Uint8Array(buf,o,n),r=new Uint16Array(n);o+=n;for(let i=0;i<n;i++)r[i]=a[i]|b[i]<<8;return r};
  const B={x:col(h.nb,2),z:col(h.nb,2),w:col(h.nb,2),d:col(h.nb,2),a:col(h.nb,1),y:col(h.nb,2),h:col(h.nb,1),k:col(h.nb,1)},t={x:col(h.nt,2),z:col(h.nt,2),y:col(h.nt,2),h:col(h.nt,1)};
- return{size:h.size,houses:B,trees:t,houseSquares:h.b,treeSquares:h.t,lines:h.lines}}
+ return{size:h.size,houses:B,trees:t,houseSquares:h.b,treeSquares:h.t,lines:h.lines,harbor:h.harbor}}
 // is a light showing at time t? codes as on NOAA's electronic charts
 export function lit(l,t){const T=l.t||(l.r===4?1:4);t=(t+(l.x*.37+l.z*.61)%60+120)%T;switch(l.r){case 1:return true;case 4:return t%1<.35;case 7:return t<T/2;case 8:return t>T*.25;case 12:return t<.4||(t>.9&&t<2.1);default:{const f=Math.min(.5,T*.3);if(l.g==='(2+1)')return t<.3||(t>.8&&t<1.1)||(t>2&&t<2.3);const m=/\((\d+)\)/.exec(l.g),n=m?+m[1]:1;for(let i=0;i<n;i++)if(t>=i*1.4&&t<i*1.4+f)return true;return false}}}

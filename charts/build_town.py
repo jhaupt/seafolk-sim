@@ -2,8 +2,10 @@
 
 Footprints, docks and bridges: OpenStreetMap contributors (ODbL), and NOAA's charts for docks and breakwaters. Where trees stand and how
 tall: Meta and WRI canopy height (CC BY 4.0), averaged over 10 m, so the exact trunk positions are not real.
+Port Jefferson also gets boats on its moorings and in its slips, read from a public USGS aerial photograph by harbor.py.
 Estimates: wall heights, roof shapes, dock widths and heights, bridge decks without a charted clearance.
 """
+import sys
 import json,glob,os,gzip,struct,collections,math
 import numpy as np
 from scipy import ndimage as ND
@@ -11,11 +13,17 @@ from shapely.geometry import Polygon,LineString,shape,box
 from shapely import affinity
 from shapely.strtree import STRtree
 import importlib.util
-H=os.path.dirname(os.path.abspath(__file__)); CA=os.path.join(H,'.cache'); D=os.path.join(H,'data')
-M=json.loads(gzip.decompress(open(os.path.join(H,'..','site','map.bin'),'rb').read())[8:].split(b'"buoys"')[0].rstrip(b',')+b'}')
-CELL,X0,Z0,LON0,LAT0,KX,KZ,MHW,nx,nz=[M[k] for k in('cell','x0','z0','lon0','lat0','kx','kz','mhw','nx','nz')]
+H=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,H); CA=os.path.join(H,'.cache'); D=os.path.join(H,'data')
+M=json.loads(gzip.decompress(open(os.path.join(H,'..','site','map.bin'),'rb').read())[8:].split(b'"neck"')[0].rstrip(b',')+b'}')
+CELL,X0,Z0,LON0,LAT0,KX,KZ,nx,nz=[M[k] for k in('cell','x0','z0','lon0','lat0','kx','kz','nx','nz')]
 g=np.load(CA+'/grids.npz'); ground,land,wood=g['ground'],g['land'],g['wood']
+spec=open(H+'/build_map.py').read(); part=lambda a,b:spec[spec.index(a):spec.index(b)]
+ns=dict(np=np,ND=ND,os=os,H=H); exec(part('NECK=[','def fc(')+'from pyproj import Transformer\n'+part('import glob\nCA=','def surface('),ns)
+def high(x,z): return float(ns['tidal'](LON0-x/KX,LAT0+z/KZ,1))      # mean high water there
 def xy(lon,lat): return -(np.asarray(lon)-LON0)*KX,(np.asarray(lat)-LAT0)*KZ
+FN=np.load(CA+'/fine0.npz'); FX,FZ,FC=[float(FN[k]) for k in('x0','z0','cell')]; FG=np.where(FN['land'],FN['ground'],3.3).astype('f4')   # Port Jefferson, finer
+def infine(x,z): return 0<(FX-x)/FC<FG.shape[1]-1 and 0<(FZ-z)/FC<FG.shape[0]-1
+def floor_(x,z): return float(ND.map_coordinates(FG,[[(FZ-z)/FC],[(FX-x)/FC]],order=1)[0]) if infine(x,z) else float(samp(gf,[x],[z])[0])
 def samp(G,x,z,o=1): return ND.map_coordinates(G,[(Z0-np.asarray(z))/CELL,(X0-np.asarray(x))/CELL],order=o,mode='nearest')
 l,n=ND.label(~land); sz=np.bincount(l.ravel()); sea=(l>0)&(sz[l]*CELL*CELL>2.5e5); dsea=ND.distance_transform_edt(~sea).astype('f4')*CELL; dland=ND.distance_transform_edt(~land).astype('f4')*CELL
 gf=np.where(land,ground,1.9).astype('f4'); landf=land.astype('f4')
@@ -49,7 +57,7 @@ for e in E_.values():
         p=Polygon(ring(r)).buffer(0); c=p.centroid
         if p.is_empty or p.area<9: continue
         ds=float(samp(dsea,[c.x],[c.y])[0])
-        if ds>SHORE or (ds==0 and float(samp(dland,[c.x],[c.y])[0])>120): continue
+        if ds>(1500 if infine(c.x,c.y) and c.y<FZ-1500 else SHORE) or (ds==0 and float(samp(dland,[c.x],[c.y])[0])>120): continue
         k=KN.get(b,0)
         if b in('yes','house','residential') and p.area<38: k=1
         if k==0 and p.area>650: k=2
@@ -60,7 +68,7 @@ for e in E_.values():
         big=max((w*d for _,_,w,d,_ in rr),default=0); two=(e['id']*2654435761>>7)%100<55
         for x,z,w,d,a in rr:
             wh=h or {0:(5.4 if two and big>70 else 3.1) if w*d>.5*big else 3.0,1:2.4,2:4.5 if p.area<900 else 6.5,3:2.6,4:4.2,5:6.}[k]
-            y=float(samp(gf,[x],[z])[0]); BL.append((x,z,w,d,a,max(y,1.9),wh,k))
+            y=floor_(x,z); BL.append((x,z,w,d,a,max(y,1.9),wh,k))
         FP.append(p.buffer(2.0))
 print('buildings near the shore',len(FP),'boxes',len(BL),collections.Counter(b[7] for b in BL))
 # ---- docks, breakwaters and walls from the chart, then what OpenStreetMap adds
@@ -85,7 +93,7 @@ for f in json.load(open(D+'/shoreline.geojson'))['features']:
     v=p.get('CATSLC'); k=NO.get('' if v in(None,'') else str(int(float(v))))
     if k is None: continue
     for ln,w in lines(tr(f['geometry'])):
-        if ln.length>3: add(k,ln,w or{0:2.0,1:4.,2:.5}[k],{0:MHW+1.2,1:MHW+1.1,2:MHW+.7}[k]); NOAA.append(ln)
+        if ln.length>3: MHW=high(*ln.centroid.coords[0]); add(k,ln,w or{0:2.0,1:4.,2:.5}[k],{0:MHW+1.2,1:MHW+1.1,2:MHW+.7}[k]); NOAA.append(ln)
 T=STRtree(NOAA); near=lambda ln,r:sum(ln.interpolate(q,True).distance(NOAA[T.nearest(ln.interpolate(q,True))])<r for q in np.linspace(.1,.9,7))>3
 S=json.load(open(CA+'/osm/structures.json'))['elements']; add_=collections.Counter()
 for e in S:
@@ -96,7 +104,7 @@ for e in S:
         if ln.length<3 or near(ln,9): continue
         c=ln.centroid
         if float(samp(dsea,[c.x],[c.y])[0])>150: continue
-        add(k,ln,min(w,12) or{0:1.8,1:4.}[k],{0:MHW+1.2,1:MHW+1.1}[k]); add_[k]+=1
+        MHW=high(c.x,c.y); add(k,ln,min(w,12) or{0:1.8,1:4.}[k],{0:MHW+1.2,1:MHW+1.1}[k]); add_[k]+=1
 # bridges that cross water. A charted clearance is above high water
 CL=[(tr(f['geometry']).centroid,float(f['properties']['VERCLR'])) for f in json.load(open(D+'/bridges.geojson'))['features'] if f['properties'].get('VERCLR')]
 CB=[tr(f['geometry']) for f in json.load(open(D+'/bridges.geojson'))['features']]; nb=0
@@ -105,17 +113,20 @@ for e in S:
     if 'bridge' not in t or 'geometry' not in e: continue
     ln=LineString(ring([q for q in e['geometry'] if q])); q=[ln.interpolate(v,True) for v in np.linspace(0,1,9)]
     if min(c.distance(ln) for c in CB)>25 and not any(samp(landf,[p.x],[p.y])[0]<.5 for p in q): continue
-    c=ln.centroid; v=[b for a,b in CL if a.distance(c)<60]; ends=samp(gf,[q[0].x,q[-1].x],[q[0].y,q[-1].y]); hi=(v[0]+MHW+1.2) if v else max(3.0,ends.max()+.4)
+    c=ln.centroid; MHW=high(c.x,c.y); v=[b for a,b in CL if a.distance(c)<60]; ends=samp(gf,[q[0].x,q[-1].x],[q[0].y,q[-1].y]); hi=(v[0]+MHW+1.2) if v else max(3.0,ends.max()+.4)
     lanes=t.get('lanes','2'); add(3,ln,3.4*(int(lanes) if lanes.isdigit() else 2)+2.4 if 'highway' in t and t['highway'] not in('footway','path','cycleway') else 3.4,hi); nb+=1
 print('lines',collections.Counter(s[0] for s in SEG),'from OpenStreetMap',dict(add_),'bridges',nb)
 # ---- single trees: along the edge of the woods, and wherever trees stand apart
-spec=open(H+'/build_map.py').read(); i=spec.index("CA=os.path.join(H,'.cache')"); j=spec.index('DATUM='); ns=dict(np=np,ND=ND,os=os,H=H,lonG=None,latG=None); exec('from pyproj import Transformer\n'+spec[i:j],ns)
 ST=10; m,n=nz*2,nx*2; gx,gz=np.meshgrid(X0+CELL/4-np.arange(n)*ST,Z0+CELL/4-np.arange(m)*ST); chm=ns['trees'](LON0-gx/KX,LAT0+gz/KZ)
 up=lambda G:np.repeat(np.repeat(G,2,0),2,1); inner=ND.binary_erosion(wood,iterations=1); ds=up(dsea)
 C=(chm>=2.6)&up(land)&~up(inner)&(ds<450)&(ds>8); r=np.random.default_rng(7); C&=r.random(C.shape)<np.clip(1.25-ds/600,.35,1)
 jj,ii=np.nonzero(C); tx=gx[jj,ii]+r.uniform(-4.5,4.5,len(jj)); tz=gz[jj,ii]+r.uniform(-4.5,4.5,len(jj)); h=np.clip(chm[jj,ii]*1.2+1.5+r.normal(0,1,len(jj)),3,24)
 from shapely import points
-hit=np.unique(STRtree(FP).query(points(tx,tz),predicate='within')[0]); k=np.ones(len(tx),bool); k[hit]=0; tx,tz,h=tx[k],tz[k],h[k]; ty=samp(gf,tx,tz); print('trees',len(tx))
+hit=np.unique(STRtree(FP).query(points(tx,tz),predicate='within')[0]); k=np.ones(len(tx),bool); k[hit]=0; tx,tz,h=tx[k],tz[k],h[k]; ty=np.array([floor_(a,b) for a,b in zip(tx,tz)]); print('trees',len(tx))
+# ---- Port Jefferson: which docks float, piles, boats, the ferry, tanks and stacks
+from harbor import harbor
+HB=harbor(SEG,xy,M,FN,high)
+if '-v' in sys.argv: import pickle; pickle.dump((SEG,M,HB),open(CA+'/seg.pkl','wb'))
 # ---- pack in squares: sizes in the header, then columns, each split into bytes
 def pack(x,z,cols):
     cx,cz=np.floor(x/CH).astype(int),np.floor(z/CH).astype(int); o=np.lexsort((x,cz,cx)); cx,cz=cx[o],cz[o]; key=(cx+500)*1000+cz+500; u,s,c=np.unique(key,return_index=True,return_counts=True)
@@ -125,4 +136,4 @@ def pack(x,z,cols):
     return ch,b
 B=np.array(BL); bc,bb=pack(B[:,0],B[:,1],[(np.clip(B[:,2],0,600)*20).astype('<u2'),(np.clip(B[:,3],0,600)*20).astype('<u2'),(B[:,4]/math.pi*255).round().astype('u1'),(B[:,5]*20).round().astype('<u2'),(B[:,6]*10).round().astype('u1'),B[:,7].astype('u1')])
 tc,tb=pack(tx,tz,[(ty*20).round().astype('<u2'),(h*8).round().astype('u1')])
-hd=json.dumps(dict(size=CH,nb=len(B),nt=len(tx),b=bc,t=tc,lines=SEG),separators=(',',':')).encode(); hd+=b' '*(-len(hd)%4); o=gzip.compress(b'SEAT'+struct.pack('<I',len(hd))+hd+bb+tb,9,mtime=0); open(os.path.join(H,'..','site','town.bin'),'wb').write(o); print(round(len(o)/1e6,2),'MB, header',len(hd))
+hd=json.dumps(dict(size=CH,nb=len(B),nt=len(tx),b=bc,t=tc,lines=SEG,harbor=HB),separators=(',',':')).encode(); hd+=b' '*(-len(hd)%4); o=gzip.compress(b'SEAT'+struct.pack('<I',len(hd))+hd+bb+tb,9,mtime=0); open(os.path.join(H,'..','site','town.bin'),'wb').write(o); print(round(len(o)/1e6,2),'MB, header',len(hd))

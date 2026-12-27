@@ -1,5 +1,5 @@
 """Downloads what stands above the water into charts/.cache: buildings, docks, towers and bridges from OpenStreetMap,
-ground height from USGS 3DEP, land cover from ESA WorldCover, tree height from Meta and WRI. About 130 MB. Run before build_map.py.
+ground height from USGS 3DEP, land cover from ESA WorldCover, tree height from Meta and WRI. About 250 MB. Run before build_map.py.
 pip install rasterio shapely numpy;  python3 charts/fetch_land.py
 """
 import json,os,time,urllib.request,urllib.parse,sys
@@ -7,7 +7,7 @@ import numpy as np,rasterio
 from rasterio.windows import from_bounds
 from rasterio.enums import Resampling
 from rasterio.warp import transform_bounds
-C=os.path.join(os.path.dirname(os.path.abspath(__file__)),'.cache')+'/'; os.makedirs(C+'osm',exist_ok=True); W,Sx,E,N=-72.67,40.87,-72.02,41.18
+C=os.path.join(os.path.dirname(os.path.abspath(__file__)),'.cache')+'/'; os.makedirs(C+'osm',exist_ok=True); W,Sx,E,N=-73.17,40.87,-72.02,41.18
 def q(name,body):
     p=C+'osm/'+name+'.json'
     if os.path.exists(p): return
@@ -15,12 +15,15 @@ def q(name,body):
         try:
             r=urllib.request.Request('https://overpass-api.de/api/interpreter',data=urllib.parse.urlencode({'data':body}).encode(),headers={'User-Agent':'map-lookup/1.0'}); d=urllib.request.urlopen(r,timeout=200).read(); json.loads(d); open(p,'wb').write(d); print(name,len(d)/1e6); time.sleep(3); return
         except Exception as e: print(name,e); time.sleep(20*(t+1))
-xs=np.linspace(W,E,5); ys=np.linspace(Sx,N,4)
-for i in range(4):
+xs=np.linspace(W,E,8); ys=np.linspace(Sx,N,4)
+for i in range(7):
     for j in range(3): b=f'{ys[j]:.5f},{xs[i]:.5f},{ys[j+1]:.5f},{xs[i+1]:.5f}'; q(f'b{i}{j}',f'[out:json][timeout:180];(way[building]({b});relation[building]({b}););out tags geom;')
 b=f'{Sx},{W},{N},{E}'
-q('structures',f'[out:json][timeout:180];(nwr[man_made~"^(pier|breakwater|groyne|water_tower|windmill|tower|lighthouse|mast|silo|storage_tank)$"]({b});way[bridge][highway]({b});way[bridge][railway]({b});way[waterway=dam]({b}););out tags geom;')
+q('structures',f'[out:json][timeout:180];(nwr[man_made~"^(pier|breakwater|groyne|water_tower|windmill|tower|lighthouse|mast|silo|storage_tank|chimney)$"]({b});way[bridge][highway]({b});way[bridge][railway]({b});way[waterway=dam]({b}););out tags geom;')
 q('roads',f'[out:json][timeout:180];(way[highway~"^(motorway|trunk|primary|secondary|tertiary|residential|unclassified)$"]({b}););out tags geom;')
+# Port Jefferson, in more detail
+b='40.935,-73.115,40.985,-73.045'
+q('port',f'[out:json][timeout:180];(nwr[man_made]({b});nwr[amenity~"^(ferry_terminal|parking)$"]({b});nwr[leisure~"^(marina|slipway|park|pitch)$"]({b});nwr[landuse]({b});way[highway]({b});way[building][name]({b}););out tags geom;')
 os.environ['GDAL_DISABLE_READDIR_ON_OPEN']='EMPTY_DIR'; os.environ['CPL_VSIL_CURL_ALLOWED_EXTENSIONS']='.tif'
 def grab(url,out,res,rs):
     if os.path.exists(C+out): return
@@ -29,7 +32,8 @@ def grab(url,out,res,rs):
         if l>=r or b>=t: print('no overlap',out); return
         w=from_bounds(l,b,r,t,d.transform); k=max(1,res/abs(d.res[0]) if res else 1); s=(round(w.height/k),round(w.width/k)); a=d.read(1,window=w,out_shape=s,resampling=rs,boundless=False); np.savez_compressed(C+out,a=a,b=[l,b,r,t],crs=str(d.crs),nodata=-9999 if d.nodata is None else d.nodata); print(out,a.shape,a.min(),a.max(),d.crs,d.res)
 D='https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/13/TIFF/current/'
-grab(D+'n41w073/USGS_13_n41w073.tif','dem41.npz',0,Resampling.nearest); grab(D+'n42w073/USGS_13_n42w073.tif','dem42.npz',0,Resampling.nearest)
+for a in(41,42):
+    for o in(73,74): grab(D+f'n{a}w0{o}/USGS_13_n{a}w0{o}.tif',f'dem{a}_{o}.npz',0,Resampling.nearest)
 grab('https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_N39W075_Map.tif','cover.npz',0,Resampling.nearest)
 p=C+'chm_tiles.geojson'; B='https://dataforgood-fb-data.s3.amazonaws.com/forests/v1/alsgedi_global_v6_float/'
 if not os.path.exists(p): urllib.request.urlretrieve(B+'tiles.geojson',p)
