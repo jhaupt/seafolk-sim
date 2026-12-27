@@ -65,7 +65,7 @@ Three scripts, run in this order (they need numpy, scipy, shapely, pyproj, raste
 
 `site/bay.js` reads both and has no graphics. `site/shore.js` draws ground, buoys and landmarks, `site/town.js` draws houses, trees, docks and bridges near the boat (distances in `REACH`). The page still sails, with the painted shore, if `map.bin` is missing, and with bare land if `town.bin` is.
 
-- She starts off New Suffolk, 3.2 m deep and about 130 m from the slips by Legends, as Justine asked. `bay.starts[0]` is the default.
+- She starts off New Suffolk toward Mattituck, at 40.9700 N 72.4850 W: 5.2 m deep, 1.3 km from the shore, 2.8 km from the slips by Legends, with 3 m or more for 450 m around. Justine asked for room to sail (27 December 2026); before that she started close to the slips. `bay.starts[0]` is the default.
 - World origin: 40.935 N, 72.500 W, the middle of Great Peconic Bay. `bay.lonlat(x,z)` and `bay.xz(lon,lat)` convert.
 - **From the chart:** shoreline (to about one grid step), depths (half of the soundings match within 0.03 m, 90% within 0.20 m), positions, colors and shapes of buoys and beacons, light color, rhythm, height and sectors.
 - **From other real data:** ground heights (USGS 3DEP, 10 m), woods and single trees with their heights (Meta and WRI canopy height), fields, marsh and beach (ESA WorldCover), footprints of buildings, docks, breakwaters, sea walls, bridges, water towers and windmills (OpenStreetMap, with NOAA's charts for shoreline structures).

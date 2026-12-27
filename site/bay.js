@@ -20,8 +20,8 @@ export function makeBay(buf){
  b.deep=(x,z,need=3.5)=>{if(b.clear(x,z,need))return[x,z];for(let r=30;r<12000;r+=r<600?30:120)for(let a=0;a<32;a++){const p=x+r*Math.sin(a/32*6.2832),q=z+r*Math.cos(a/32*6.2832);if(b.clear(p,q,need))return[p,q]}return[0,0]};
  // meters to the first water shallower than need, looking along a course
  b.ahead=(x,z,vx,vz,far,need)=>{const v=Math.hypot(vx,vz);if(v<.3)return 0;for(let d=15;d<far;d+=10)if(-b.floor(x+vx/v*d,z+vz/v*d)<need)return d;return 0};
- // the first one is where everybody begins: the nearest water to the slips by Legends in New Suffolk that keeps .3 m under the keel for 18 m around, at charted low water
- b.starts=[['New Suffolk',...b.xz(-72.46911,40.99129)],...[['Great Peconic Bay',-72.5,40.935],['Flanders Bay entrance',-72.55,40.926],['Off Robins Island',-72.4475,40.955],['Little Peconic Bay',-72.405,40.985],['Noyack Bay',-72.335,41.018],['Sag Harbor',-72.297,41.014],['Greenport',-72.352,41.098],['Orient Harbor',-72.31,41.125],['Gardiners Bay',-72.19,41.09],['Plum Gut',-72.217,41.158]].map(([n,a,c])=>[n,...b.deep(...b.xz(a,c),4)])];
+ // the first one is where everybody begins: off New Suffolk toward Mattituck, 5.2 m deep, with at least 3 m of water for about 500 m around at charted low water
+ b.starts=[['New Suffolk',...b.xz(-72.4850,40.9700)],...[['Great Peconic Bay',-72.5,40.935],['Flanders Bay entrance',-72.55,40.926],['Off Robins Island',-72.4475,40.955],['Little Peconic Bay',-72.405,40.985],['Noyack Bay',-72.335,41.018],['Sag Harbor',-72.297,41.014],['Greenport',-72.352,41.098],['Orient Harbor',-72.31,41.125],['Gardiners Bay',-72.19,41.09],['Plum Gut',-72.217,41.158]].map(([n,a,c])=>[n,...b.deep(...b.xz(a,c),4)])];
  return b}
 // buildings, trees, docks and bridges, unpacked from town.bin (made by charts/build_town.py)
 export function makeTown(buf){const hl=new DataView(buf).getUint32(4,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,8,hl)));let o=8+hl;const col=(n,w)=>{const a=new Uint8Array(buf,o,n);o+=n;if(w<2)return a;const b=new Uint8Array(buf,o,n),r=new Uint16Array(n);o+=n;for(let i=0;i<n;i++)r[i]=a[i]|b[i]<<8;return r};
