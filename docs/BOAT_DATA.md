@@ -16,7 +16,7 @@ None of the machinery has been bought or chosen. Do not present these figures as
 | Bow thruster position | (0, -0.141, 7.019). The tube runs straight across the boat, 0.46 m bore, 0.64 m below the waterline, about 8.2 m ahead of the center of gravity | Model |
 | Bow thruster power and thrust | 10 kW electric, 1,800 N to either side | Provisional |
 | Propeller rotation | Right-handed: clockwise in forward, seen from astern | Model, but the propeller drawn is a stand-in |
-| Main motor power | 120 kW peak at the motor, electric | Provisional |
+| Main motor power | 120 kW peak at the motor, electric | Decided by Justine, 27 December 2026. The motor itself is not chosen |
 
 **Bow thruster.** Thrust is a sideways force at that point, so it also turns her and heels her slightly. 1,800 N is about what 10 kW gives in a tube this size. It should roughly hold her bow against 20 knots on the beam. Fade it out as she gathers way: full below 1 knot, about half at 3 knots, almost nothing above 5. It does nothing once the tube lifts out in waves.
 
