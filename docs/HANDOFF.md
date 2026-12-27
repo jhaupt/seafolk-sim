@@ -59,6 +59,7 @@ Gzip. Then `SEAV`, a 4-byte header length, a JSON header, and one block of typed
 
 `charts/build_map.py` turns `charts/data` into `site/map.bin` (2 MB): a 20 m grid of heights in tenths of a meter above mean lower low water, 2733 by 1721, with buoys, lights, rocks and names in the header. On land an odd number means woods. `site/bay.js` reads it and has no graphics; `site/shore.js` draws it. The page still sails, with the painted shore, if `map.bin` is missing.
 
+- She starts off New Suffolk, 3.2 m deep and about 130 m from the slips by Legends, as Justine asked. `bay.starts[0]` is the default.
 - World origin: 40.935 N, 72.500 W, the middle of Great Peconic Bay. `bay.lonlat(x,z)` and `bay.xz(lon,lat)` convert.
 - **From the chart:** shoreline (to about one grid step), depths (half of the soundings match within 0.03 m, 90% within 0.20 m), positions, colors and shapes of buoys and beacons, light color, rhythm, height and sectors.
 - **Invented:** everything above high water (beach slope, hills, woods, from the distance to the shore), buoy sizes, the tops of rocks with no charted depth, light range where the chart gives none (4 miles), high water at 0.8 m, the two corners with no chart, the look of the lighthouses.
@@ -113,7 +114,7 @@ Finer data that this workspace could download when checked:
 
 ## Suggested order of work
 
-1. **The map.** *Early version done; left: lidar for real beaches and hills, a finer grid by the shore and in the creeks, numbers on the buoys, frame rate on the headset.* A local flat projection centered on the bay. A seabed grid from soundings, contours and depth areas (about 20 m in the open bays, finer by the shore), blended with lidar. Shoreline and low terrain in tiles with several levels of detail. Real buoys and beacons with the right shape, color, light rhythm and bobbing. Grounding on the keel, which is 2.1 m deep. A chart on the helm's display with her position. Start her in Great Peconic Bay.
+1. **The map.** *Early version done; left: lidar for real beaches and hills, a finer grid by the shore and in the creeks, numbers on the buoys, frame rate on the headset.* A local flat projection centered on the bay. A seabed grid from soundings, contours and depth areas (about 20 m in the open bays, finer by the shore), blended with lidar. Shoreline and low terrain in tiles with several levels of detail. Real buoys and beacons with the right shape, color, light rhythm and bobbing. Grounding on the keel, which is 2.1 m deep. A chart on the helm's display with her position. Start her off New Suffolk.
 2. **Water that knows where it is.** Tide height and current, strongest around Shelter Island and Plum Gut. Waves from fetch, shelter and depth in place of one setting. A small height-field simulation on the graphics chip around the boat for wakes. Color by depth and bottom.
 3. **Shores worth looking at.** Trees, houses, docks, bridges, bluffs, Robins Island, the ferries at Shelter Island.
 4. **Life.** Ospreys, gulls, eelgrass, bay scallops, horseshoe crabs, bluefish and menhaden schools, jellyfish. Seasons.
