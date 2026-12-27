@@ -86,6 +86,16 @@ Three scripts, run in this order (they need numpy, scipy, shapely, pyproj, raste
 - **What the tests show** (`tests/docking.mjs`): from rest the thruster turns her 24 degrees in 10 s and 64 in 20 s. With 20 knots on the beam it still brings her bow up into the wind, which is stronger than the "roughly holds" in `BOAT_DATA.md`; in 25 knots it only just does.
 - **Port Jefferson, what is real:** shoreline and depths (NOAA), wharves, floats and slips (traced from a public USGS aerial photograph), charted rows of piles, about 160 moored boats and 125 in slips where the photograph shows them, the ferry and barges at their berths in it, buildings and roads (OpenStreetMap), the two 425 ft stacks and the tanks (positions and stack height from OpenStreetMap). **Invented:** which boats are sailboats, how all of them look, the ferry's details, dock heights, which docks float, tank heights, the number and width of the stripes. The chart draws wharves as land; `build_map.py` turns them back into water there (`WHARVES`).
 
+## The buoy course
+
+Justine's idea (27 December 2026), after the rings in Pilotwings: gates of two buoys to sail between, in a style that nobody takes for a real mark, on by default, with an obvious way from one to the next. Justine is still thinking about the mechanics, so this is a first version to react to.
+
+- `site/course.js` has the gates and the rules, no graphics. `COURSES` holds one course: eight gates, 4.5 km, from off the Port Jefferson wharf out between the breakwaters into the Sound. Add another list to add a course; the page only uses the first so far.
+- `site/gates.js` draws them: toy buoys with dark outlines, no haze or light, the next gate magenta and glowing with numbered pins, later ones violet, passed ones gray, and a trail of lights along the leg.
+- Gates count in order, sailed in the direction of the course. The clock starts at gate 1 and gate 1 always starts it over. The best time stays in the browser. Boats pass through the buoys.
+- The way to the next gate shows at the top of the screen, on the chart and on the helm's right display. The Map menu hides the course or starts it over.
+- `tests/course.mjs`: every leg has 3 m or more at low water and is clear of moored boats and marks. It takes 16 to 17 minutes at 12 knots of wind from the southwest or at 85% throttle.
+
 ## Physics, and how far to trust it
 
 **Checked against the design's own numbers**
@@ -114,6 +124,7 @@ Three scripts, run in this order (they need numpy, scipy, shapely, pyproj, raste
 node tests/physics.mjs 14        floats at 1.068, righting arms, period, speeds
 node tests/handling.mjs          tacks, gybe, backed jib, strong wind
 node tests/docking.mjs           thruster, propeller walk, current, lines, coming alongside
+node tests/course.mjs            depth and room along the buoy course, and running it
 node tests/map.mjs               grid against the soundings, starting places, running aground
 python3 tests/map_view.py        pictures from around the bay; look at tests/out/map_*
 npm install && python3 tests/browser.py     desktop and simulated headset; look at tests/out
@@ -137,7 +148,7 @@ Finer data that this workspace could download when checked:
 2. **Water that knows where it is.** *A uniform current and a fixed tide level are in, and waves already depend on the open water upwind.* Tide height and current that vary, strongest around Shelter Island and Plum Gut. Waves from fetch, shelter and depth in place of one setting. A small height-field simulation on the graphics chip around the boat for wakes. Color by depth and bottom.
 3. **Shores worth looking at.** *Trees, houses, docks, bridges and real hills are in; left: the ferries at Shelter Island, moored boats, roads, better waterfront buildings at New Suffolk, Greenport and Sag Harbor.*
 4. **Life.** Ospreys, gulls, eelgrass, bay scallops, horseshoe crabs, bluefish and menhaden schools, jellyfish. Seasons.
-5. **A game.** Destinations, weather, day and night sailing by the lights, a guided first sail for people who do not sail.
+5. **A game.** *A first buoy course is in.* Destinations, weather, day and night sailing by the lights, a guided first sail for people who do not sail.
 
 Measure the frame rate on the headset after each step. That is the real limit.
 
