@@ -20,7 +20,7 @@ None of the machinery has been bought or chosen. Do not present these figures as
 
 **Bow thruster.** Thrust is a sideways force at that point, so it also turns her and heels her slightly. 1,800 N is about what 10 kW gives in a tube this size. It should roughly hold her bow against 20 knots on the beam. Fade it out as she gathers way: full below 1 knot, about half at 3 knots, almost nothing above 5. It does nothing once the tube lifts out in waves.
 
-**Propeller.** One, on the centerline at (0, -0.338, -7.782), 0.65 m across, three quarters of a meter ahead of the rudder's middle. The shaft climbs 9.1 degrees going forward, so its thrust points along (0, 0.158, 0.987). Going astern, a right-handed propeller walks her stern to port. Ahead, the effect is weak, stern to starboard. She has a long keel and one propeller, so the walk astern should be easy to notice at low speed.
+**Propeller.** One, on the centerline at (0, -0.338, -7.782), 0.65 m across, about 1 m ahead of the middle of the rudder. The shaft climbs 9.1 degrees going forward, so its thrust points along (0, 0.158, 0.987). Going astern, a right-handed propeller walks her stern to port. Ahead, the effect is weak, stern to starboard. She has a long keel and one propeller, so the walk astern should be easy to notice at low speed.
 
 **Main motor.** The 30 kW in `sim.js` was my placeholder. Please replace it.
 - Direct drive from a battery, no gearbox. It reverses by turning the other way, and full torque is there at once. Ramp it over a second or two.
