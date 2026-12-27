@@ -123,4 +123,4 @@ Measure the frame rate on the headset after each step. That is the real limit.
 
 ## Publishing
 
-Copy `site/` over `seafolk-vr/` in `jhaupt/justine-haupt.com` and push to `main`; GitHub Pages does the rest. Leave `bay.jpg` alone if Justine has replaced it. That site's `publish.sh --go` moves `seafolk-vr` out of the site, so it must not be used.
+The live page is a running update: publish finished changes once the checks pass. Copy `site/` over `seafolk-vr/` in `jhaupt/justine-haupt.com` and push to `main`; GitHub Pages does the rest. Leave `bay.jpg` alone if Justine has replaced it. That site's `publish.sh --go` moves `seafolk-vr` out of the site, so it must not be used.
