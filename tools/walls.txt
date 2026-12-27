@@ -1,0 +1,6 @@
+partitions.partition_panels
+sleeping_cabin.berth_wall_port
+sleeping_cabin.berth_wall_stbd
+aft_head.vent_trunk
+sleeping_cabin.vanity_panel
+forward_cabin.closet_panel

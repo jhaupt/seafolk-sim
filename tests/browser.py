@@ -1,0 +1,32 @@
+"""Opens the page in Chrome as a desktop visitor and in a simulated Quest, and uses it.
+
+npm install;  pip install playwright;  python3 tests/browser.py
+CHROME can name the browser (default /usr/bin/google-chrome). Software drawing is slow, so the page is stepped by hand.
+Writes pictures to tests/out/ - look at them.
+"""
+import http.server,threading,functools,base64,os
+from playwright.sync_api import sync_playwright
+R=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..'); O=os.path.join(R,'tests','out'); os.makedirs(O,exist_ok=True); bad=[]
+class Q(http.server.SimpleHTTPRequestHandler):
+    def log_message(s,*a):pass
+srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Q,directory=os.path.join(R,'site'))); threading.Thread(target=srv.serve_forever,daemon=True).start(); URL=f'http://127.0.0.1:{srv.server_port}/'
+def ok(n,v): print('ok  ' if v else 'FAIL',n); v or bad.append(n)
+STEP="n=>{vr.R.setAnimationLoop(null);for(let i=0;i<n;i++)vr.float(1/30);for(let i=0;i<8;i++)vr.frame(performance.now()+i*30)}"
+with sync_playwright() as pw:
+    b=pw.chromium.launch(executable_path=os.environ.get('CHROME','/usr/bin/google-chrome'),args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox'])
+    def page(**k):
+        p=b.new_context(**k).new_page(); p.set_default_timeout(180000); p.on('pageerror',lambda e:ok('page error: '+str(e),False)); return p
+    p=page(viewport=dict(width=1280,height=800)); p.goto(URL); p.wait_for_function("!document.getElementById('go').disabled"); J=lambda n=1:p.evaluate(STEP,n)
+    p.click('#go'); J(); p.screenshot(path=O+'/below.png'); p.click('#go2 >> text=Set sail'); J(900); v=p.evaluate("vr.sim.u/.5144"); ok(f'sails, {v:.1f} kn',v>2.5)
+    p.click('#go2 >> text=Outside'); J(3); p.screenshot(path=O+'/outside.png'); p.click('#go2 >> text=At the helm'); J(3); ok('seated',p.evaluate("!!vr.atHelm")); p.screenshot(path=O+'/helm.png')
+    p.click('#go2 >> text=On deck'); J(3); p.screenshot(path=O+'/deck.png')
+    c=p.evaluate("(()=>{for(let y=100;y<700;y+=8)for(let x=60;x<930;x+=8){const h=vr.under(x,y);if(h?.k==='sheet')return[x,y,h.o.q.k,h.o.i]}return null})()"); ok('finds a sheet under the pointer',c)
+    if c:
+        g="n=>vr.sim.sails[n[0]].len[n[1]]"; a=p.evaluate(g,c[2:]); p.mouse.move(c[0],c[1]); p.mouse.down(); p.mouse.move(c[0],c[1]-60,steps=5); p.mouse.up(); ok('dragging eases it',p.evaluate(g,c[2:])>a+.2)
+    p.context.close()
+    p=page(viewport=dict(width=1000,height=640)); p.add_init_script(path=R+'/node_modules/iwer/build/iwer.min.js'); p.add_init_script("window.xrd=new IWER.XRDevice(IWER.metaQuest3);xrd.installRuntime({forceInstall:true})")
+    p.goto(URL); p.wait_for_function("!document.getElementById('go').disabled"); p.click('#go'); p.wait_for_timeout(12000); ok('enters VR',p.evaluate("vr.R.xr.isPresenting"))
+    r=p.evaluate("""async()=>{const z=ms=>new Promise(r=>setTimeout(r,ms)),s=vr.sim;s.kn=14;vr.start('sail');for(let k=0;k<900;k++)vr.float(1/30);
+      const c=vr.hands.find(h=>h.userData.side==='right'),q=xrd.controllers.right;vr.go(['a',[-1.9,2.75,-2.6],160]);await z(900);const r=vr.ropes.find(r=>r.q.k==='outer_jib'&&r.i===1),L=r.q.len[1];
+      const put=v=>{const l=v.clone().applyMatrix4(vr.rig.matrixWorld.clone().invert());q.position.set(l.x,l.y,l.z)},at=r.pts[15].clone(),aw=at.clone().sub(r.lead).normalize();put(at);await z(900);q.updateButtonValue('trigger',1);await z(900);const held=!!c.userData.line;for(let i=1;i<=6;i++){put(at.clone().addScaledVector(aw,i*.07));await z(500)}q.updateButtonValue('trigger',0);return[held,L-r.q.len[1]]}"""); ok('takes hold of the jib sheet',r[0]); ok(f'hauls it in {r[1]:.2f} m',r[1]>.1); p.screenshot(path=O+'/vr.png'); b.close()
+print('all good' if not bad else 'problems: '+', '.join(bad)); raise SystemExit(bool(bad))

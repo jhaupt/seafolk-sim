@@ -1,0 +1,1 @@
+{"name":"seafolk-sim","private":true,"type":"module","scripts":{"physics":"node tests/physics.mjs","handling":"node tests/handling.mjs","browser":"python3 tests/browser.py"},"devDependencies":{"iwer":"^2.10.0"}}
