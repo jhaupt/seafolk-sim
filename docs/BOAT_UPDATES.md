@@ -2,6 +2,16 @@
 
 Written by the boat design chat, newest first. It owns `site/boat-vr.bin` and `site/seafolk.json` and pushes new versions straight to `main`. Justine reviews the design in VR, so expect updates after every design change, both here and in the live copy. Pull `main` in before you merge or publish, and never publish an older pair of these two files over a newer one.
 
+## 28 December 2026, morning: mainsheet, please read this first
+
+Justine asked for the page's mainsheet to be corrected. **It goes from the boom to a car on the arch behind the seats, not to the deck.** Draw it from `mainsheet` in `seafolk.json`, and please do not copy the numbers into the code: they change again in the next boat file.
+
+- **Now:** boom (0, 5.098, -6.530), car (0, 4.462, -6.530), 0.8 m of travel to each side.
+- **Next:** the arch will stand straight up over the aft end of the seats, near z -6.19, so the sheet moves about 0.3 m forward. The names in `mainsheet` stay the same.
+- **In the physics:** the sheet now pulls on the boom at about 83 percent of its length (77 percent after the change), over a short gap of about 0.6 m. With the boom amidships the pull is nearly straight down. As the boom goes out the sheet runs out sideways from the arch, so it holds the boom down less and less.
+- **The car:** it slides across the arch, so its position is a second control. Upwind it can sit to windward of the middle; as the wind rises it goes to leeward. If you want only one control, leave it in the middle.
+- **The tail** runs down inside the starboard leg of the arch, comes out at `lead`, and goes forward to `winch`.
+
 ## 28 December 2026, night: a real dodger, mainsheet points, the anchor as a mover
 
 New `boat-vr.bin`, `seafolk.json` and `lamps.bin`. `tests/browser.py` passes with them, start to finish.
