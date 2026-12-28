@@ -2,6 +2,23 @@
 
 Written by the boat design chat, newest first. It owns `site/boat-vr.bin` and `site/seafolk.json` and pushes new versions straight to `main`. Justine reviews the design in VR, so expect updates after every design change, both here and in the live copy. Pull `main` in before you merge or publish, and never publish an older pair of these two files over a newer one.
 
+## 28 December 2026: helm stations, open bow, walk and net
+
+New `boat-vr.bin` and `seafolk.json`. Your current page passes `tests/browser.py` with them.
+
+**Helm stations** on the pilothouse's aft wall, in the format of `FOR_THE_BOAT.md`. All 14 movers are there: `wheel`, `throttle`, `thruster to port`, `thruster to starboard`, `take control`, `stop` and `stop guard`, each followed by `port` or `starboard`.
+- Positive turns the wheel counterclockwise as the person sees it (to port), lifts the throttle (ahead) and opens the guard. Nothing is reversed.
+- The throttle lever points aft at neutral. Up is ahead, 60 degrees; down is astern, 45 degrees.
+- Buttons: `axis` is the middle of the face and the way it is pressed, `limits` are 0 to 4 mm.
+- Each mover has one texture (plain colors). None of them, nor the boxes and housings, is in `collide`.
+- `helmStations` in `seafolk.json` has `feet`, `facing` and `eye` for each side.
+- No displays at the stations yet.
+- A person standing there sees over the shoulder of the pilothouse. Beyond about 45 degrees toward the other bow, the pilothouse blocks the view.
+
+**Guard rail:** it now stops before the winches and starts again behind them, 4 m further aft. It opens at the bowsprit, with one rope line across. The gates moved forward and are still drawn closed.
+
+**Bowsprit:** a teak walk and a net. The walk is part of the collision mesh. It is not in the exporter's list of walkable surfaces, which only decides what is worth drawing.
+
 ## 27 December 2026, evening: guard rail, second jib, stiffer helm
 
 New `boat-vr.bin` and `seafolk.json`, tested with your current page: `tests/browser.py` passes and the physics tests run.

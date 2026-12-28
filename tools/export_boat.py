@@ -17,8 +17,27 @@ G2=[('partitions.louver_door_port','Louver door, port'),('partitions.louver_door
 CW=('hatch','hatch_pane','hatch_oring','dog_stbd','dog_port','dog_top','hatch_pane_frame')
 RUD=('rudder','rudder_skins','quadrant','quadrant_port','head','hub','handle','rod','rod_bolt_front','rod_bolt_back','lock_pin','extension_stop','tab_tendons_tiller')
 SAIL={'main':'Main','main_staysail':'Main staysail','fore_staysail':'Fore staysail','top_foresail':'Top foresail','jib':'Jib','flying_jib':'Flying jib'}
+OUT='pilothouse.outside_helm.'; WORD={'port':'port','stbd':'starboard'}
+def outside(n):
+    # helm stations on the aft wall: (mover name, joint name), or None for the parts that stay still
+    if not n.startswith(OUT): return None
+    k,sd=n[len(OUT):].rsplit('_',1); w=WORD[sd]
+    m={'wheel':('wheel','turn'),'throttle':('throttle','turn'),'thrust_to_port':('thruster to port','press'),'thrust_to_stbd':('thruster to starboard','press'),'take_control':('take control','press'),'stop':('stop','press'),'stop_guard':('stop guard','hinge')}.get(k)
+    return m and ('~'+m[0]+' '+w,n+'_'+m[1])
+def recolor(bodies):
+    # these parts carry colors face by face: hand them on as one piece per color
+    for b in bodies:
+        s=d['shapes'].get(b['shape'])
+        if not s or not b['id'].split('#')[-1].startswith(OUT): yield b,None; continue
+        F=len(base64.b64decode(s['indices']))//12; cs=np.full(F,b['color'],object)
+        for f in s['faces']:
+            if f.get('color'): cs[f['first']:f['first']+f['count']]=f['color']
+        for i,f in enumerate(b.get('faces') or []):
+            if f.get('color'): q=s['faces'][i]; cs[q['first']:q['first']+q['count']]=f['color']
+        for c in sorted(set(cs)): yield dict(b,color=c),cs==c
 def mover(n):
     k=n.split('.')[-1]
+    if outside(n): return outside(n)[0]
     if n.startswith('steering.canting_helm.'): return '~wheel' if 'wheel' in k else '~helm'
     if n.startswith('steering.') and n.count('.')==1:
         if k=='tab': return '~tab'
@@ -60,9 +79,10 @@ def split(P,N,L):
         P,N=(np.concatenate([np.stack([X[i,a],y,X[i,c]],1),np.stack([y,X[i,b],X[i,c]],1)]) for X,y in((P,m),(N,mn)))
     return np.concatenate([x[0] for x in done]),np.concatenate([x[1] for x in done])
 parts=[];col=[];occ=[];doors={};wl=[];MB={};HULL=[]
-for b in d['bodies']:
+for b,pick in recolor(d['bodies']):
     n=b['id'].split('#')[-1]; top=n.split('.')[0]; s=soup(b)
     if s is None: continue
+    if pick is not None: s=(s[0],s[1],s[2][pick])
     if top=='reference_marks':
         if 'waterline' in n: wl.append(s[0])
         continue
@@ -79,6 +99,7 @@ for b in d['bodies']:
     if n.startswith(('interior.sole_','interior.pump_hatch')): kind=4
     if ('lining' in n or 'ceiling' in n) and 'shower' not in n and 'bulkhead' not in n and not glass: kind=5; c=lin('#f8f6f0')
     if n in WALLS or 'bulkhead' in n: kind=7; c=lin('#9a5a2c')
+    if n.startswith(OUT): kind=2 if b['color'].lower() not in('#7a3d1c','#22262b','#2b3036') else 0  # one texture per part
     inside=top in INSIDE; mx=300 if inside else 420 if top in('pilothouse','deck','framing','ring_frames') and hi[1]<4500 else 900
     hidden=hi[1]<330 and top.startswith('keel')
     if glass: mx=1e9
@@ -90,7 +111,7 @@ for b in d['bodies']:
         if MV in MB: pass
         MB.setdefault(MV,[]).append((n,V.copy(),F.copy()))
     elif D: doors.setdefault(D,[]).append(P)
-    elif not hidden and hi[1]>150 and (hi-lo).max()>60 and top not in('rig',) and not n.startswith('saloon.hammock') and 'plunger' not in n: col.append(P)
+    elif not hidden and not n.startswith(OUT) and hi[1]>150 and (hi-lo).max()>60 and top not in('rig',) and not n.startswith('saloon.hammock') and 'plunger' not in n: col.append(P)
     elif top=='rig' and 'mast' in n and lo[1]<2600: col.append(P)
 print('parts',len(parts),'tris',sum(len(p['P']) for p in parts),'collide',sum(map(len,col)),time.time()-t0,flush=True)
 # weld per part
@@ -256,6 +277,12 @@ for m,bs in MB.items():
         if len(sel): e['meshes'].append(pack(sel))
     jn={'~helm':'steering.cant','~rudder':'steering.helm','~tab':'steering.tab_turn','~love_seat':'saloon.love_seat_cant','~recliner':'saloon.recliner_cant','~stove':'galley.galley_stove_gimbal'}.get(m)
     if jn: e['axis']=jt[jn]['axis']; e['limits']=jt[jn]['limits']
+    if outside(bs[0][0]):
+        j=jt[outside(bs[0][0])[1]]; o,k=np.array(j['axis'][0],float),np.array(j['axis'][1],float); v=np.concatenate([V_[np.unique(F_)] for _,V_,F_ in bs]); q=v-o
+        e['axis'],e['limits']=j['axis'],j['limits']
+        if 'wheel' in m: rr=np.linalg.norm(q-np.outer(q@k,k),axis=1); a=rr>.8*rr.max(); e['r']=float(np.median(rr[a])); e['axis']=[(o+k*np.median((q@k)[a])).tolist(),j['axis'][1]]
+        elif j['slides']: c_=o+k*(q@k).max(); e['axis']=[c_.tolist(),(-k).tolist()]; e['limits']=[0,-j['limits'][0]]; e['grip']=c_.tolist()
+        else: rr=np.linalg.norm(q,axis=1); a=rr>rr.max()-(22 if 'throttle' in m else 6); e['grip']=((v[a].min(0)+v[a].max(0))/2).tolist()
     if m=='~tab': e['parent']='~rudder'
     if m=='~wheel':
         e['parent']='~helm'; v=np.concatenate([b[1] for b in bs]); hi_=v.mean(0)
@@ -266,7 +293,7 @@ for m,bs in MB.items():
         n_=n_*(-1 if n_[2]>0 else 1); e['axis']=[hi_.tolist(),n_.tolist()]; e['r']=float(np.median(np.linalg.norm(rim-hi_,axis=1)))
     if m.startswith(('~sail','~boom')):
         v=np.concatenate([b[1] for b in MB['~sail '+m[6:]]]); topv=v[v[:,1].argmax()]; low=v[v[:,1]<v[:,1].min()+.25*np.ptp(v[:,1])]; tack=low[low[:,2].argmax()]; e['axis']=line(tack,topv)
-    H['movers'][m[1:]]=e; print(m,e['axis'],e['limits'],sum(x['i'][1]//3 for x in e['meshes']))
+    H['movers'][m[1:]]=e; print(m,e['axis'],e['limits'],e.get('r'),e.get('grip'),sum(x['i'][1]//3 for x in e['meshes']))
 H['screens']=[]
 for n_,v,f in MB['~helm']:
     if 'display' not in n_: continue
