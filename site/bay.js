@@ -21,10 +21,16 @@ export function makeBay(buf){
  // breakwaters are part of the bottom. Docks, wharves, piles and other boats are things to come alongside: boxes and round piles, looked up by place
  // kinds: 0 fixed dock 1 breakwater 2 wall or wharf 3 bridge 4 floating dock 5 pile 6 boat or barge
  const W=new Map(),U=new Map(),cells=(x,z,X,Z,r,f)=>{const l=Math.hypot(X-x,Z-z),n=Math.ceil(l/10)+1,seen=new Set();for(let i=0;i<=n;i++){const a=x+(X-x)*i/n,c=z+(Z-z)*i/n;for(const p of[-r,r])for(const q of[-r,r])seen.add(key(Math.floor((a+p)/Q),Math.floor((c+q)/Q)))}for(const k of seen)f(k)},into=(M,k,v)=>M.has(k)?M.get(k).push(v):M.set(k,[v]);
- b.addLines=L=>{for(const s of L){const[k,x,z,X,Z,w,top]=s;if(k===3)continue;if(k===1){cells(x,z,X,Z,6,c=>into(W,c,s));continue}if(k===5){const o={x,z,r:w/2,top};cells(x,z,x,z,1,c=>into(U,c,o));continue}
-  const l=Math.hypot(X-x,Z-z)||.01,o={x:(x+X)/2,z:(z+Z)/2,ux:(X-x)/l,uz:(Z-z)/l,l:l/2,w:w/2,top,float:k===4,tie:k!==6,k};cells(x,z,X,Z,w/2+1,c=>into(U,c,o))}};
+ // a pile thicker than .5 m stands for a dolphin, a cluster of piles. Beside those of the ferry dock, every big pier gets one off its deep end: invented
+ const free=(L,x,z,me)=>{for(const s of L){if(s===me||s[0]===1)continue;const dx=s[3]-s[1],dz=s[4]-s[2],t=cl(((x-s[1])*dx+(z-s[2])*dz)/(dx*dx+dz*dz||1),0,1);if(Math.hypot(x-s[1]-dx*t,z-s[2]-dz*t)<s[5]/2+5)return false}return true};
+ b.addLines=L=>{// the map has some piers twice, once more as a bridge right beside them
+  for(let i=L.length-1;i>=0;i--){const s=L[i];if(s[0]!==3||s[5]>4)continue;const x=(s[1]+s[3])/2,z=(s[2]+s[4])/2,l=Math.hypot(s[3]-s[1],s[4]-s[2])||1;if(L.some(o=>{if(o[0]!==0)return false;const X=o[3]-o[1],Z=o[4]-o[2],m=Math.hypot(X,Z)||1,t=((x-o[1])*X+(z-o[2])*Z)/m/m;return t>0&&t<1&&m>l*.7&&Math.abs((s[3]-s[1])*X+(s[4]-s[2])*Z)/l/m>.99&&Math.hypot(x-o[1]-X*t,z-o[2]-Z*t)<6}))L.splice(i,1)}
+  for(const s of L.filter(s=>s[0]===0&&s[5]>=5&&Math.hypot(s[3]-s[1],s[4]-s[2])>=45)){const l=Math.hypot(s[3]-s[1],s[4]-s[2]);for(const g of[-1,1]){const[x,z]=g>0?[s[3],s[4]]:[s[1],s[2]],ux=(s[3]-s[1])/l*g,uz=(s[4]-s[2])/l*g,X=x+ux*2.6,Z=z+uz*2.6;if(b.floor(X,Z)<-2.5&&b.floor(X+ux*15,Z+uz*15)<-2.5&&free(L,X,Z,s))L.push([5,X,Z,X,Z,.6,s[6]+1.5,s[6]+1.5])}}
+  for(const s of L){const[k,x,z,X,Z,w,top]=s;if(k===3)continue;if(k===1){cells(x,z,X,Z,6,c=>into(W,c,s));continue}if(k===5){const o={x,z,r:w>.5?.85:w/2,top};cells(x,z,x,z,1,c=>into(U,c,o));continue}
+  const l=Math.hypot(X-x,Z-z)||.01,o={x:(x+X)/2,z:(z+Z)/2,ux:(X-x)/l,uz:(Z-z)/l,l:l/2,w:w/2,top,top2:s[7]??top,float:k===4,tie:k!==6,k};cells(x,z,X,Z,w/2+1,c=>into(U,c,o))}};
  // boats and barges, as harbor.py lists them: [x, z, length, beam, direction, kind]; kinds: 0 1 on a mooring, 2 3 in a slip, 4 barge, 5 ferry
- b.boats=[];b.addBoats=L=>{for(const[x,z,len,beam,a,k]of L){const o={x,z,len,beam,k:k===2&&len>8&&(x*3|0)%3===0?3:k,ux:Math.cos(a),uz:Math.sin(a),l:len/2,w:beam/2,top:2,float:true,tie:false};b.boats.push(o);cells(x-len/2,z,x+len/2,z,len/2,c=>into(U,c,o))}return b.boats};
+ b.boats=[];b.addBoats=L=>{for(const[x,z,len,beam,a,k]of L){if(k===5)continue; // no ferry: it is out on the Sound (Justine, 28 December 2026)
+ const o={x,z,len,beam,k:k===2&&len>8&&(x*3|0)%3===0?3:k,ux:Math.cos(a),uz:Math.sin(a),l:len/2,w:beam/2,top:2,float:true,tie:false};b.boats.push(o);cells(x-len/2,z,x+len/2,z,len/2,c=>into(U,c,o))}return b.boats};
  // is there stone here: a breakwater, or a charted rock or wreck
  b.stone=(x,z)=>{const k=key(Math.floor(x/Q),Math.floor(z/Q));for(const r of R.get(k)||[])if(Math.hypot(x-r[0],z-r[1])<6)return true;for(const s of W.get(k)||[]){const dx=s[3]-s[1],dz=s[4]-s[2],t=cl(((x-s[1])*dx+(z-s[2])*dz)/(dx*dx+dz*dz||1),0,1);if(Math.hypot(x-s[1]-dx*t,z-s[2]-dz*t)<s[5]/2+3)return true}return false};
  // how far the wind has blown over open water before it gets here
@@ -37,7 +43,10 @@ export function makeBay(buf){
  // meters to the first water shallower than need, looking along a course
  b.ahead=(x,z,vx,vz,far,need)=>{const v=Math.hypot(vx,vz);if(v<.3)return 0;for(let d=15;d<far;d+=10)if(-b.floor(x+vx/v*d,z+vz/v*d)<need)return d;return 0};
  // the first one is where everybody begins: off New Suffolk toward Mattituck, 5.2 m deep, with at least 3 m of water for about 500 m around at charted low water
- b.starts=[['New Suffolk',...b.xz(-72.4850,40.9700)],...[['Great Peconic Bay',-72.5,40.935],['Flanders Bay entrance',-72.55,40.926],['Off Robins Island',-72.4475,40.955],['Little Peconic Bay',-72.405,40.985],['Noyack Bay',-72.335,41.018],['Sag Harbor',-72.297,41.014],['Greenport',-72.352,41.098],['Orient Harbor',-72.31,41.125],['Gardiners Bay',-72.19,41.09],['Plum Gut',-72.217,41.158],['Off Mattituck Inlet',-72.563,41.035],['Port Jefferson entrance',-73.0955,40.978],['Port Jefferson Harbor',-73.0805,40.9585]].map(([n,a,c])=>[n,...b.deep(...b.xz(a,c),4)])];
+ // where she can be put (Justine's list, 28 December 2026). The page puts the wharf in Port Jefferson in front. A fourth figure is a heading, and she is tied up there: in Greenport
+ // that is the long wharf by the ferry and the railroad. The docks of the Shelter Island Yacht Club are too shallow for her by the chart, so she lies off them. open is a wide, deep place for tests and in need
+ {const at=(n,a,c,d=4)=>[n,...b.deep(...b.xz(a,c),d)];b.open=['New Suffolk',...b.xz(-72.4850,40.9700)];
+ b.starts=[at('Port Jefferson Entrance',-73.0955,40.978),at('Plum Gut',-72.217,41.158),['Greenport, at the dock',-11767.9,18322.3,126.6],at('Shelter Island Yacht Club',-72.3495,41.0876,3),at('Off Mattituck Inlet',-72.563,41.035)]}
  return b}
 // buildings, trees, docks and bridges, unpacked from town.bin (made by charts/build_town.py)
 export function makeTown(buf){const hl=new DataView(buf).getUint32(4,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,8,hl)));let o=8+hl;const col=(n,w)=>{const a=new Uint8Array(buf,o,n);o+=n;if(w<2)return a;const b=new Uint8Array(buf,o,n),r=new Uint16Array(n);o+=n;for(let i=0;i<n;i++)r[i]=a[i]|b[i]<<8;return r};

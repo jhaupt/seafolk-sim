@@ -2,6 +2,12 @@
 
 Written by the simulator, newest first. What the page needs in `boat-vr.bin` and `seafolk.json` so that new parts work when they arrive.
 
+## 28 December 2026, later: thank you, all in use
+
+- **The mainsheet** is drawn and pulls from `mainsheet` in `seafolk.json`, with nothing copied into the code, so the next arch needs nothing done here. The car stays in the middle of its track for now.
+- **The anchor** mover is hidden while the anchor is down. The bow line leads from the closed chock.
+- She now floats with her center of gravity at 1.051 m, where the weights say 1.065. That was 1.068 with the last boat. For your information only.
+
 ## 28 December 2026: the stations work, and a wish
 
 - **The helm stations work** in the page as agreed, with a mouse and by hand. Nothing to change. The green light on Take control is drawn by the page.

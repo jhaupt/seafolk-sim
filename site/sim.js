@@ -6,7 +6,7 @@ const LA=[0,3,8,13,18,24,32,45,60,75,90],LC=[0,.32,.86,1.28,1.5,1.42,1.22,1.0,.6
 const RK=[0,1,2,3,4,5,6,7,8,9,10,12],RN=[0,95,320,690,1180,1830,2750,3950,6900,13500,25500,70000]; // hull resistance, N, calm water
 // machinery and windage, from docs/BOAT_DATA.md. The thruster and the motor's thrust are provisional there: change them here
 // docklines: name, then where each leaves her deck (out, up, along) and how far along the dock from there it is made fast. All estimates
-export const LINES={bow:['Bow line',1.15,2.95,7.4,3.2],stern:['Stern line',1.7,2.5,-7.6,-3.2],fore:['Bow spring',1.9,2.8,5.2,-6.5],aft:['Stern spring',2.1,2.5,-5.6,6.5]};
+export const LINES={bow:['Bow line',.85,3.112,8.7,3.2],stern:['Stern line',1.7,2.5,-7.6,-3.2],fore:['Bow spring',1.9,2.8,5.2,-6.5],aft:['Stern spring',2.1,2.5,-5.6,6.5]};
 // 16 mm nylon, estimated: pull in newtons from the stretch as a share of its length, damping, and the pull that parts it (about 6 t)
 // the anchor and its chain. Roller, anchor and chain from docs/BOAT_DATA.md (the chain's weight there is an estimate). Everything else here is an estimate:
 // holding power in newtons once dug in, how far it drags to dig in, speeds of letting out and hauling in m/s, and the most the windlass pulls
@@ -40,7 +40,7 @@ export function makeSim(D){
  const rot=(p,k,a)=>{const c=Math.cos(a),q=Math.sin(a),x=cr(k,p),d=dot(k,p)*(1-c);return[p[0]*c+x[0]*q+k[0]*d,p[1]*c+x[1]*q+k[1]*d,p[2]*c+x[2]*q+k[2]*d]};
  const FL=D.leads.outer_jib_lead,JL=D.leads.jib_lead,TL=D.leads.top_foresail_lead,W=D.winches;
  // sheet points on deck for the three booms are placeholders until the deck gear is designed
- const RIG={main:{I:2600,wt:95,at:.90,lead:[[0,2.62,-6.85]],max:72,roach:1.13,parts:4,winch:[W.winch3]},
+ const RIG={main:{I:2600,wt:95,at:.90,lead:[D.mainsheet?.car||[0,2.62,-6.85]],max:72,roach:1.13,parts:4,winch:[W[D.mainsheet?.winch]||W.winch3]},
   main_staysail:{I:1100,wt:55,at:.92,lead:[[0,3.72,-1.15]],max:78,roach:1,parts:3,winch:[W.winch7]},
   inner_staysail:{I:800,wt:50,at:.93,lead:[[0,2.86,4.35]],max:78,roach:1,parts:3,winch:[W.winch8]},
   top_foresail:{I:170,wt:8,at:1,lead:[TL,[-TL[0],TL[1],TL[2]]],max:65,roach:1,parts:1,winch:[W.winch2,W.winch5]},
@@ -51,6 +51,7 @@ export function makeSim(D){
   s.sails[k]={k,name:q.name,T,H,C,ax,luff,along,foot,c,area0:area,AR:luff*luff/area*1.05,...g,set:1,want:1,reef:0,b:.2,db:0,len:g.lead.map(()=>9),ten:g.lead.map(()=>0),ease:.0,al:0,fill:0,side:1,F:0,vv:0,drive:0,h:0,cut:0,slack:g.lead.map(()=>0),auto:true};}
  const attach=(q,b)=>{const p=[q.foot[0]*q.at*q.scale,0,0];const a=rot([q.foot[0]*q.at*q.scale,q.foot[1]*q.at*q.scale,q.foot[2]*q.at*q.scale],q.ax,b),t=q.along*q.at;return[q.T[0]+a[0]+q.ax[0]*t,q.T[1]+a[1]+q.ax[1]*t,q.T[2]+a[2]+q.ax[2]*t]};
  const dist=(q,i,b)=>{const p=attach(q,b),l=q.lead[i];return Math.hypot(p[0]-l[0],p[1]-l[1],p[2]-l[2])};
+ if(D.mainsheet){const q=s.sails.main;q.at=(q.T[2]-D.mainsheet.boom[2])/-q.foot[2]}
  s.attach=attach;s.dist=dist;for(const q of Object.values(s.sails)){q.scale=1;q.len=q.lead.map((_,i)=>dist(q,i,.25)+(i?3:0))}
  // ---- sea
  const SEAS={bay:[21,15,11,8.2,6.1,4.4,3.1,2.1],ocean:[125,84,57,38,25,16,9,4.2]},DR=[-9,14,-22,28,-34,40,-12,8];
