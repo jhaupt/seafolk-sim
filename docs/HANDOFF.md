@@ -67,7 +67,7 @@ Three scripts, run in this order (they need numpy, scipy, shapely, pyproj, raste
 
 `site/bay.js` reads both and has no graphics. `site/shore.js` draws ground, buoys and landmarks, `site/town.js` draws houses, trees, docks and bridges near the boat (distances in `REACH`), `site/harbor.js` draws boats, the ferry, barges, tanks and stacks. The page still sails, with the painted shore, if `map.bin` is missing, and with bare land if `town.bin` is.
 
-- She starts tied up at the wharf in Port Jefferson (Justine, 27 December 2026); the page puts that first in `bay.starts`. While `town.bin` loads she lies there at anchor. If it does not load, she starts off New Suffolk. On a screen the page opens in the outside view (Justine, same day); a headset starts below, in the saloon, since it has no outside view. The Below view matches a screenshot from Justine. The chart opens with C or from the Map menu; the aft deck view has its place in the bottom bar.
+- She starts tied up at the wharf in Port Jefferson (Justine, 27 December 2026); the page puts that first in `bay.starts`. While `town.bin` loads she lies there at anchor. If it does not load, she starts off New Suffolk. On a screen the page opens in the outside view, behind the first card too, from Justine's own angle (`OUTVIEW`); a headset starts below, in the saloon, since it has no outside view. The Below view matches a screenshot from Justine. The chart opens with C or from the Map menu; the aft deck view has its place in the bottom bar.
 - The New Suffolk start is toward Mattituck, at 40.9700 N 72.4850 W: 5.2 m deep, 1.3 km from the shore, 2.8 km from the slips by Legends, with 3 m or more for 450 m around. Justine asked for room to sail (27 December 2026); before that she started close to the slips.
 - World origin: 40.935 N, 72.500 W, the middle of Great Peconic Bay. `bay.lonlat(x,z)` and `bay.xz(lon,lat)` convert.
 - **From the chart:** shoreline (to about one grid step), depths (half of the soundings match within 0.01 m, 90% within 0.13 m), positions, colors and shapes of buoys and beacons, light color, rhythm, height and sectors.
@@ -84,7 +84,7 @@ Three scripts, run in this order (they need numpy, scipy, shapely, pyproj, raste
 - **Current** is one uniform stream, speed and direction from the Dock menu, none to start with. `sim.u`, `sim.v` are through the water, `sim.ug`, `sim.vg` over the ground. **Tide** is a fixed level, not a cycle: the land, docks and marks are drawn lower as the water rises; floats, boats and buoys stay on it.
 - **Contact:** fenders all round her, against boxes and round piles. Stiffness, damping and friction (`FEND`) are estimates. `sim.bump` is the speed of the last touch.
 - **Lines:** `sim.tie()` puts out a bow line, a stern line and two springs when she lies within about 2 m of a dock and is nearly still; `sim.put(key)` puts out one. The bow spring leads aft from the bow, the stern spring forward from the stern. They act like 16 mm nylon: they only pull, stretch more the harder they are pulled, and part at about 6 tonnes. The motor and thruster work while she is tied up, so she can swing on a spring (`tests/lines.mjs`). Each line can be cast off, eased or hauled in; hauling stops at about 600 kg. When the tide setting changes, the lines are tended. Line size, stretch and where they lead from on deck are estimates.
-- **What the tests show** (`tests/docking.mjs`): from rest the thruster turns her 24 degrees in 10 s and 64 in 20 s. With 20 knots on the beam it still brings her bow up into the wind, which is stronger than the "roughly holds" in `BOAT_DATA.md`; in 25 knots it only just does.
+- **What the tests show** (`tests/docking.mjs`): from rest the thruster turns her 16 degrees in 10 s and 42 in 20 s. With 20 knots on the beam it still brings her bow up into the wind, which is stronger than the "roughly holds" in `BOAT_DATA.md`; in 25 knots it only just does.
 - **Port Jefferson, what is real:** shoreline and depths (NOAA), wharves, floats and slips (traced from a public USGS aerial photograph), charted rows of piles, about 160 moored boats and 125 in slips where the photograph shows them, the ferry and barges at their berths in it, buildings and roads (OpenStreetMap), the two 425 ft stacks and the tanks (positions and stack height from OpenStreetMap). **Invented:** which boats are sailboats, how all of them look, the ferry's details, dock heights, which docks float, tank heights, the number and width of the stripes. The chart draws wharves as land; `build_map.py` turns them back into water there (`WHARVES`).
 
 ## The buoy course
@@ -107,6 +107,21 @@ Justine's idea (27 December 2026), after the rings in Pilotwings: gates of two b
 | Height of the center of gravity | 1.068 m | 1.065 m |
 | Largest righting arm | 0.84 m at 70 degrees | 0.83 m at 70 degrees |
 | Roll period | 5.0 s | nearly 5 s (estimate) |
+
+### How she turns
+
+Justine suspected that she turned too easily for a heavy boat with a full keel, and was right (27 December 2026). She came round in 1.6 boat lengths; now it is about 3.7 with full rudder. The figures are in `HULL` in `sim.js`; `tests/turning.mjs` and `tests/tacking.mjs` measure it.
+
+- **From the design:** weight, dry yaw inertia, side profile, rudder size, place and limit. The sideways drag and the lift are worked out section by section from her hull.
+- **From published methods:** the angle of the water at the rudder in a turn (Masuyama and Fukasawa, SNAME 2011), which was wrong before and was the largest error; water moving with her, 70 t sideways and 1,300 t m2 in yaw, from her sections, cut by about 15% for the ends (`BOAT_DATA.md` found the earlier 1.35 million kg m2 in total reasonable; it is now 1.93 million); extra resistance to turning, with speed, drift and rate of turn (`turn`, `drift`, `spin`), from Inoue 1981 and Kijima 1990 (`turn` was .011 by the formula, see below). The Inoue terms used by Masuyama were read in that paper; the Kijima ones are quoted from memory and not checked against the source.
+- **Guesses:** the drag coefficient 1.2, how much of the drift and of her speed reaches the rudder (0.75 and 0.85).
+- **Tuned:** with the formulas as they are she took 3.3 lengths. The same ship formulas alone, with her size, give 3.7. Justine thinks 3.7 is right for so full a keel, so `turn` is set to .055 to get it: an estimate, not a finding. The hull sections do count the whole keel: 29.5 m2 in side profile against 29.9 in `BOAT_DATA.md`, 1.9 m or deeper from the heel to past amidships.
+- **How far to trust it:** the ship formulas were fitted to much fuller ships. No measured turning circle of a similar yacht was found. Anything from 3 to 4 lengths is plausible.
+- **Tacking:** the crew puts the helm hard over. In 6 knots of wind she takes 110 s to come through, 89 s in 8, 65 to 75 s in 10 to 14, and stops on the way. At 15 she can miss on one side; from 16 up the crew wears round instead, which takes 3 to 4 minutes.
+
+### Controls
+
+`CONTROLS` in the page holds the wording for the first card, the menu's Controls page and the headset. W A S D and the left stick walk. The arrow keys, or the left stick with the left trigger held, work the rudder and throttle from anywhere, and the rudder stays where it is left. The tiller, which is part of the `rudder` mover, can be taken with trigger or grip, by hand or by pointing within 1.7 m, or dragged on a screen; `tillerLine` finds its end in the model. While a hand has it, the rudder follows at 25 degrees a second instead of 5, a guess. `reach(c)` decides between tiller and sheet. A label by the left hand and a highlight say what can be taken.
 
 **Estimates, not validated:** hull resistance, keel and rudder forces, sail coefficients, added mass, roll damping, moments of inertia, waves on the hull. Typical result: 7.2 knots on a beam-to-close reach in 14 knots of wind, about 10 degrees of heel. Never offer these as design results.
 

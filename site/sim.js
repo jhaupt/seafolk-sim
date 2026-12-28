@@ -11,10 +11,14 @@ export const LINES={bow:['Bow line',1.15,2.95,7.4,3.2],stern:['Stern line',1.7,2
 const LINE={k1:2e4,k2:6.2e5,c:5e3,parts:6.2e4};
 export const GEAR={motor:120e3,ahead:13e3,astern:8e3,spool:.7,walk:.13,prop:[-.338,-7.782],bow:1800,bowAt:[-.141,7.019],rudder:2.04,rudderAt:[-.48,-8.74],rudderRate:5,
  side:[51.5,1.91,.99],rig:[18.1,9.22,.05],front:[17.1,2.12],rigFront:[12,9.5]};
+// how the water resists being pushed sideways and round. All estimates, see "How she turns" in docs/HANDOFF.md:
+// added mass sideways (t) and in yaw (t m2) from the hull sections, drag of the hull going sideways, its lift at an angle, how far ahead that lift sits, the share of the drift and of her speed that reaches the rudder,
+// and the keel's extra resistance to turning: with her speed, with her drift, and with the rate of turn alone. The last three bring her to a published ship method
+export const HULL={sway:70,yaw:1300,cross:1.2,lift:.62,fore:.72,inflow:.75,wake:.85,turn:.055,drift:.7,spin:.022};
 const FEND=[3.2e4,3.5e5,4e4,.35]; // fenders: stiffness, how it grows, damping, friction. Estimates
 export function makeSim(D){
  const S=D.stations,dz=D.dz,[,yc,zc]=D.cg,m=D.mass;
- const Mx=m*1.06,My=m*2.4,Mh=m+45e3,Ix=310e3,Iy=1.35e6,Iz=1.35e6;
+ const Mx=m*1.06,My=m+HULL.sway*1e3,Mh=m+45e3,Ix=310e3,Iy=1.35e6,Iz=625e3+HULL.yaw*1e3;
  // sections: port side bottom to top, then starboard top to bottom
  const sec=S.map(s=>{const p=s.p,n=p.length,x=new Float64Array(2*n),y=new Float64Array(2*n);p.forEach(([a,b],i)=>{x[i]=a;y[i]=b;x[2*n-1-i]=-a;y[2*n-1-i]=b});return{z:s.z-zc,x,y,low:p[0][1]-yc,n:2*n}});
  const Zm=sec.reduce((a,q)=>a+q.z*Math.max(0,.5-yc-q.low),0)/sec.reduce((a,q)=>a+Math.max(0,.5-yc-q.low),0);
@@ -64,17 +68,18 @@ export function makeSim(D){
    for(let i=0;i<q.n;i++){const j=(i+1)%q.n;if(bh[i]<0)add(bX[i],bY[i]);if((bh[i]<0)!==(bh[j]<0)){const t=bh[i]/(bh[i]-bh[j]);add(bX[i]+(bX[j]-bX[i])*t,bY[i]+(bY[j]-bY[i])*t)}}
    if(has)add(fx,fy);ar/=2;const lowY=base+q.low*cp*ct,dep=Math.max(0,e0-lowY);
    if(Math.abs(ar)>1e-4){cx/=6*ar;cy=cy/(6*ar)-s.hy;ar=Math.abs(ar);const F=RHO*G*ar*dz,wr=s.dhy+Zh*s.dth-ed,fv=F-6200*dz*Math.min(1,ar/2)*wr*(1+.25*Math.abs(wr)),fl=-sl*F,ff=-sz*F*.9;Y+=fv;P+=fl;X+=ff;K+=fv*cx-fl*cy;M+=fv*Zh-ff*cy;N+=-fl*Zh+ff*cx;vol+=ar*dz}
-   if(dep>.02){const ym=(e0+lowY)/2-s.hy,yk=lowY+.35*dep-s.hy,v=s.v-s.r*Zh-s.dphi*ym-ov*.8,w=1+.72*(q.z-Zm)/9.3,dA=dep*dz*cl_(cp*cp+.15,0,1),f=-.5*RHO*dA*(.95*Math.abs(v)*v+.62*Math.max(s.u,0)*v*w);P+=f;N-=f*Zh;K-=f*yk;s.dbg.side=(s.dbg.side||0)}
+   if(dep>.02){const ym=(e0+lowY)/2-s.hy,yk=lowY+.35*dep-s.hy,v=s.v-s.r*Zh-s.dphi*ym-ov*.8,w=1+HULL.fore*(q.z-Zm)/9.3,dA=dep*dz*cl_(cp*cp+.15,0,1),f=-.5*RHO*dA*(HULL.cross*Math.abs(v)*v+HULL.lift*Math.max(s.u,0)*v*w);P+=f;N-=f*Zh;K-=f*yk;s.dbg.side=(s.dbg.side||0)}
   }
   K-=s.dphi*(16e3+26e3*Math.abs(s.dphi)+7e3*Math.abs(s.u));
   // ---- keel induced drag and hull resistance
   const spd=Math.hypot(s.u,s.v),lat=.5*RHO*29.5*.62*s.u*s.v;X-=Math.sign(s.u)*(lerp(Math.abs(s.u)/KN,RK,RN)*(1+.9*s.Hs*s.Hs*(seaNow==='bay'?1:.25))*(1+.9*sp*sp)+(spd>.3?lat*lat/(.5*RHO*spd*spd*25+500):0));
+  if(vol>5)N-=.5*RHO*1.59*18.58**3*s.r*(HULL.turn*Math.abs(s.u)+HULL.drift*s.v*s.v*Math.abs(s.u)/(spd*spd+.1)+HULL.spin*18.58*Math.abs(s.r));
   // ---- propeller and rudder
   // power goes with the cube of the lever, so there is feel at the low end. A right-handed propeller walks her stern to port going astern
   let wash=0;s.thr+=cl_(s.throttle-s.thr,-GEAR.spool*dt,GEAR.spool*dt);if(Math.abs(s.thr)>.01){const l=Math.abs(s.thr),d=Math.sign(s.thr),Pw=GEAR.motor*l*l*l,T=d*Math.min((d>0?GEAR.ahead:GEAR.astern)*l*l,.5*Pw/Math.max(.05,Math.abs(s.u))),Zp=GEAR.prop[1]-zc,w=T<0?-T*GEAR.walk:-T*.02;X+=T;P+=w;N-=w*Zp;K-=w*(GEAR.prop[0]-yc);s.power=Pw/1000;if(T>0)wash=T/(RHO*.35)}else s.power=0;
   // ---- bow thruster: full below a knot, half at three, nothing much above five, nothing when it lifts out
   s.bt+=cl_(cl_(s.bow,-1,1)-s.bt,-4*dt,4*dt);if(s.bt){const Zb=GEAR.bowAt[1]-zc,F=s.bt*GEAR.bow*lerp(Math.abs(s.u)/KN,[0,1,3,5,6.5],[1,1,.5,.08,0])*(s.hy+GEAR.bowAt[0]-yc+Zb*st<s.height(-sn*Zb,cs*Zb)-.2?1:0);P+=F;N-=F*Zb;K-=F*(GEAR.bowAt[0]-yc)}
-  {const Zr=GEAR.rudderAt[1]-zc,ur=.92*s.u,vr=(s.v-s.r*Zr)*.75,q=ur*Math.abs(ur)+wash*.7,ga=Math.atan2(vr,Math.max(.25,Math.abs(ur)+Math.sqrt(wash)*.4)),al=(s.rud*D2*(ur<-.1?-1:1)-ga),aa=Math.abs(al)/D2,c=(aa<24?2.55*aa*D2:lerp(aa,[24,34,60,90],[1.07,.92,.85,0]))*Math.sign(al),f=.5*RHO*GEAR.rudder*Math.abs(q)*c,dr=.5*RHO*GEAR.rudder*Math.abs(q)*(.012+c*c/6.5+Math.max(0,Math.sin(al))*Math.abs(Math.sin(al))*(aa>24?.9:0));P+=f;N-=f*Zr;K-=f*(GEAR.rudderAt[0]-yc);X-=dr*Math.sign(s.u||1);s.dbg.rud=f}
+  {const Zr=GEAR.rudderAt[1]-zc,ur=HULL.wake*s.u,vr=s.v*HULL.inflow-s.r*Zr,q=ur*Math.abs(ur)+wash*.7,ga=Math.atan2(vr,Math.max(.25,Math.abs(ur)+Math.sqrt(wash)*.4)),al=(s.rud*D2*(ur<-.1?-1:1)-ga),aa=Math.abs(al)/D2,c=(aa<24?2.55*aa*D2:lerp(aa,[24,34,60,90],[1.07,.92,.85,0]))*Math.sign(al),f=.5*RHO*GEAR.rudder*Math.abs(q)*c,dr=.5*RHO*GEAR.rudder*Math.abs(q)*(.012+c*c/6.5+Math.max(0,Math.sin(al))*Math.abs(Math.sin(al))*(aa>24?.9:0));P+=f;N-=f*Zr;K-=f*(GEAR.rudderAt[0]-yc);X-=dr*Math.sign(s.u||1);s.dbg.rud=f}
   // ---- the bottom, when there is a map. A soft bottom: it gives under her weight and drags on her. Stiffness and friction are estimates
   s.ground=0;if(s.floor){const lvl=.5-s.tide,at=(a,b)=>s.floor(s.x+cs*a-sn*b,s.z+sn*a+cs*b);s.depth=s.tide-at(0,0);
    for(const[x,y,z]of FEET){const a=cp*x-sp*y,b=sp*x+cp*y,yy=b*ct+z*st,zz=z*ct-b*st;if(s.hy+yy>lvl+12)continue;const f0=at(a,zz),pen=lvl+f0-s.hy-yy;if(pen<=0)continue;
@@ -140,10 +145,11 @@ export function makeSim(D){
    // lost steerage close to the wind: bear away and get moving before coming back up
    const tw=wrap(s.psi-s.twd);if(s.u<.9&&Math.abs(tw)<55&&s.r*tw>-.02)s.irons=1;if(s.u>(s.wear?1:2.1)||Math.abs(tw)>85)s.irons=0;
    // missed the tack in a strong wind: go round the other way instead, downwind and through a gybe
-   const wa=Math.sign(wrap(s.want-s.twd));if(s.irons&&s.kn>18&&tw*wa<0)s.wear=1;if(s.wear&&(tw*wa>0||s.want!==s.wearTo&&s.wearTo!==undefined&&Math.sign(wrap(s.wearTo-s.twd))!==wa))s.wear=0;s.wearTo=s.want;
-   if(s.wear&&!s.irons)to=s.psi+Math.sign(tw)*45;else if(s.irons)to=s.twd+(Math.abs(wrap(to-s.psi))>70?Math.sign(wrap(to-s.twd)):Math.sign(tw))*88}else s.irons=s.wear=0;
-   const e=wrap(to-s.psi),lim=s.wear?19:Math.abs(e)>25?23:30;s.ie=cl_((s.ie||0)+e*dt*.06,-9,9);const c=cl_(cl_(e*1.25+s.ie-s.r/D2*3.4,-lim,lim)*cl_(5.5/Math.max(2,spd+.5),.6,1.6),-27,27);s.wheel+=cl_(cl_(c*(s.u<-.15?-10:10),-350,350)-s.wheel,-170*dt,170*dt)}
-  s.rud+=cl_(s.wheel/10-s.rud,-GEAR.rudderRate*dt,GEAR.rudderRate*dt);
+   const wa=Math.sign(wrap(s.want-s.twd));if(s.irons&&s.kn>15&&tw*wa<0)s.wear=1;if(s.wear&&(tw*wa>0||s.want!==s.wearTo&&s.wearTo!==undefined&&Math.sign(wrap(s.wearTo-s.twd))!==wa))s.wear=0;s.wearTo=s.want;
+   if(s.wear&&!s.irons)to=s.psi+Math.sign(tw)*45;else if(s.irons)to=s.twd+(!s.wear&&Math.abs(wrap(to-s.psi))>70?Math.sign(wrap(to-s.twd)):Math.sign(tw))*88}else s.irons=s.wear=0;
+   const e=wrap(to-s.psi),tk=s.mode==='sail'&&!s.wear&&Math.abs(e)>18&&ab<75&&wrap(to-s.twd)*wrap(s.psi-s.twd)<0,hard=tk||s.mode==='motor'?35:27,lim=s.wear?19:hard>30?35:Math.abs(e)>25?23:30; // tacking, the helm goes hard over: leeway and the swing of her stern take half of it away
+   s.ie=cl_((s.ie||0)+e*dt*.06,-9,9);const c=cl_(cl_(e*1.25+s.ie-s.r/D2*3.4,-lim,lim)*cl_(5.5/Math.max(2,spd+.5),tk?1:.6,1.6),-hard,hard);s.wheel+=cl_(cl_(c*(s.u<-.15?-10:10),-350,350)-s.wheel,-170*dt,170*dt)}
+  {const q=GEAR.rudderRate*(s.hand?5:1)*dt;s.rud+=cl_(s.wheel/10-s.rud,-q,q)} // s.hand: someone has the tiller
   if(s.mode==='anchor'){const e=wrap(s.twd+9*Math.sin(s.t*.07)-s.psi)*D2;N+=e*spdN(V10)-s.r*2.2e6;X-=ug*9e3;P-=vg*2.4e4;if(!s.ap)s.ap=[s.x,s.z];const dx=s.ap[0]-s.x,dz_=s.ap[1]-s.z,d=Math.hypot(dx,dz_);if(d>5){const F=Math.min(4e4,1500*(d-5));P+=F*(dx*cs+dz_*sn)/d;X+=F*(-dx*sn+dz_*cs)/d}}else s.ap=null;
   // ---- motion
   const u0=s.u;s.u+=(X/Mx-s.v*s.r*1.2)*dt;s.v+=(P/My+u0*s.r*(Mx/My))*dt;s.r+=N/Iz*dt;s.dhy+=Y/Mh*dt;const dp0=s.dphi;s.dphi+=K/Ix*dt;s.dth+=M/Iy*dt;
