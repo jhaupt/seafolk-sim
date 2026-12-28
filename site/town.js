@@ -1,6 +1,7 @@
 // Draws what stands on the shore: houses, trees, docks, breakwaters and bridges. Only what is near the boat is on the graphics chip. The data is in bay.js.
 import * as T from 'three';
 import {PLACE,PULL,NOISE} from './shore.js';
+import {SHADE} from './shade.js';
 export const REACH={houses:3200,trees:1300,close:280,posts:450,lines:3500,maxHouses:3600,maxTrees:5200}; // meters, and most copies at once. Lower these first if a headset struggles
 const hash=n=>{const s=Math.sin(n*12.9898)*43758.5453;return s-Math.floor(s)};
 export function drawTown({PIC,U,town,shore,out,sun}){
@@ -33,9 +34,9 @@ float w=more.x*6.283,cs=cos(w),sn=sin(w);a.xz=vec2(a.x*cs-a.z*sn,a.x*sn+a.z*cs);
  const fine=mesh(inst(crown(1,5),{at:4,more:2},1200),TM),rough=mesh(inst(crown(0,3),{at:4,more:2},REACH.maxTrees),TM);
  // ---- docks, breakwaters, walls and bridges: stretched boxes
  const box=new T.BoxGeometry(2,1,1).toNonIndexed(),bg=new T.BufferGeometry();bg.setAttribute('position',box.attributes.position);bg.setIndex([...Array(box.attributes.position.count).keys()]);
- const BM=new T.ShaderMaterial({uniforms:SU,side:T.DoubleSide,vertexShader:`attribute vec4 at,sz,kd;uniform vec3 eye;uniform float tide;varying vec3 v,q;varying float far,k,al;varying vec3 lp;${PLACE}
-void main(){vec2 d=at.zw-at.xy;float L=max(length(d),.01);d/=L;float t=position.z+.5,up=position.y+.5,w=sz.x*.5*(kd.x>.5&&kd.x<1.5?mix(1.7,.6,up):1.);vec2 p=at.xy+d*(t*L)+vec2(-d.y,d.x)*position.x*w;float top=mix(sz.y,sz.z,t);vec3 b=vec3(p.x,.5+mix(top-kd.y,top,up)+(kd.x>3.5&&kd.x<4.5?tide:0.),p.y);q=b;k=kd.x;al=t*L;lp=vec3(sz.w,position.x*w,w-.25);v=b-eye;gl_Position=place(vec4(b,1.));${PULL}}`,
-  fragmentShader:PIC+`uniform vec3 sun;varying vec3 v,q,lp;varying float far,k,al;uniform float dusk;${NOISE}${shore.haze}void main(){vec3 n=normalize(cross(dFdx(q),dFdy(q)));if(dot(n,v)>0.)n=-n;vec3 L=amb*.52+key*.52*max(0.,dot(n,sun));float a=1.-smoothstep(40.,250.,far);if(lp.x>0.){float e=(fract(al/lp.x)-.5)*lp.x,g=lp.y-lp.z;L+=vec3(1.05,.72,.40)*dusk*(.35+.65*max(0.,n.y))*exp(-(e*e+g*g)/16.);}vec3 c=vec3(.53,.49,.42);if(k<.5||k>3.5&&k<4.5)c*=1.-.25*a*step(.85,fract(al*4.));else if(k>4.5)c=vec3(.36,.31,.25);else if(k<1.5)c=vec3(.50,.49,.47)*(.55+.85*mix(.5,vn(q*1.3),a));else if(k<2.5)c=vec3(.44,.38,.30)*(1.-.3*a*step(.9,fract(al*2.5)));else c=vec3(.62,.61,.58);gl_FragColor=vec4(hazy(c*L,v),1.);}`});
+ const BM=new T.ShaderMaterial({uniforms:SU,side:T.DoubleSide,vertexShader:`attribute vec4 at,sz,kd;uniform vec3 eye;uniform float tide;varying vec3 v,q;varying float far,k,al;varying vec3 lp,sc;uniform mat4 shM;uniform vec3 sunb;${PLACE}
+void main(){vec2 d=at.zw-at.xy;float L=max(length(d),.01);d/=L;float t=position.z+.5,up=position.y+.5,w=sz.x*.5*(kd.x>.5&&kd.x<1.5?mix(1.7,.6,up):1.);vec2 p=at.xy+d*(t*L)+vec2(-d.y,d.x)*position.x*w;float top=mix(sz.y,sz.z,t);vec3 b=vec3(p.x,.5+mix(top-kd.y,top,up)+(kd.x>3.5&&kd.x<4.5?tide:0.),p.y);q=b;k=kd.x;al=t*L;lp=vec3(sz.w,position.x*w,w-.25);v=b-eye;sc=(shM*vec4((modelMatrix*vec4(b,1.)).xyz+sunb*.08,1.)).xyz;gl_Position=place(vec4(b,1.));${PULL}}`,
+  fragmentShader:PIC+SHADE+`uniform vec3 sun;varying vec3 v,q,lp,sc;varying float far,k,al;uniform float dusk;${NOISE}${shore.haze}void main(){vec3 n=normalize(cross(dFdx(q),dFdy(q)));if(dot(n,v)>0.)n=-n;vec3 L=amb*.52+key*.52*max(0.,dot(n,sun))*(far<60.?shade(sc,2.5):1.);float a=1.-smoothstep(40.,250.,far);if(lp.x>0.){float e=(fract(al/lp.x)-.5)*lp.x,g=lp.y-lp.z;L+=vec3(1.05,.72,.40)*dusk*(.35+.65*max(0.,n.y))*exp(-(e*e+g*g)/16.);}vec3 c=vec3(.53,.49,.42);if(k<.5||k>3.5&&k<4.5)c*=1.-.25*a*step(.85,fract(al*4.));else if(k>4.5)c=vec3(.36,.31,.25);else if(k<1.5)c=vec3(.50,.49,.47)*(.55+.85*mix(.5,vn(q*1.3),a));else if(k<2.5)c=vec3(.44,.38,.30)*(1.-.3*a*step(.9,fract(al*2.5)));else c=vec3(.62,.61,.58);gl_FragColor=vec4(hazy(c*L,v),1.);}`});
  const boxes=mesh(inst(bg,{at:4,sz:4,kd:2},3400),BM);
  let lamps=[],lit=[],detail=1,ox=1e9,oz=0,stat={};const near=(L,x,z,r)=>L.filter(q=>{const a=(q[0]+.5)*S-x,b=(q[1]+.5)*S-z;return Math.max(0,Math.abs(a)-S/2)**2+Math.max(0,Math.abs(b)-S/2)**2<r*r});
  // which ones are near enough: done when she has moved, not every frame
