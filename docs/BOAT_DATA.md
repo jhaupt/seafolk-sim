@@ -45,10 +45,10 @@ So about 8 hours at 6 knots on the battery in calm water. The generator alone ho
 |---|---|---|
 | Displacement, half load | 33,450 kg | Estimate, from the weight budget |
 | Displacement range | about 31.5 t with tanks and stores nearly empty, 35.5 t full | Estimate |
-| Center of gravity | (0, 1.05, -1.19). `seafolk.json` still says 1.065; the difference does not matter | Estimate |
-| Initial stability, GM | 1.59 m | Estimate |
-| Largest righting arm | 0.85 m at 70 degrees | Estimate |
-| Righting arm reaches zero | 108 degrees | Estimate |
+| Center of gravity | (0, 1.05, -1.19) | Estimate |
+| Initial stability, GM | 1.60 m | Estimate |
+| Largest righting arm | 0.86 m at 70 degrees | Estimate |
+| Righting arm reaches zero | 109 degrees | Estimate |
 | Lead ballast | 6.9 t, included above | Estimate |
 | Roll inertia, dry | 262,000 kg m2 | Estimate |
 | Pitch inertia, dry | 850,000 kg m2 | Estimate |
@@ -61,7 +61,7 @@ The inertias are for the boat alone, summed over the weight budget with the rig 
 | | Value | Status |
 |---|---|---|
 | Waterline length | 18.58 m | Model |
-| Draft | 2.10 m | Model |
+| Draft | 2.04 m | Model. Corrected 27 December; 2.10 was wrong |
 | Underwater side profile, without rudder | 29.9 m2, centered at y -0.42, z -0.31 | Model |
 | Rudder under water, with its tab | 2.04 m2, centered at y -0.48, z -8.74 | Model |
 | Trim tab alone, under water | 0.56 m2 | Model |

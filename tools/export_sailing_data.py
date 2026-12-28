@@ -35,15 +35,16 @@ low=np.array([s['p'][0][1] for s in st]); imm=np.maximum(0,.5-low); print('later
 sails={}
 def tri(n):
     V=B['rig.sails.'+n][0]; V=np.unique(V.round(3),axis=0); V=V[V[:,0]>=0]; return V[:,1:]
-nm=dict(main='Main',main_staysail='Main staysail',inner_staysail='Fore staysail',top_foresail='Top foresail',outer_jib='Jib')
-for n,l in nm.items():
+# model name -> (key in seafolk.json, label). The two older keys stay so that sim.js keeps working
+nm=dict(main=('main','Main'),main_staysail=('main_staysail','Main staysail'),fore_staysail=('inner_staysail','Fore staysail'),top_foresail=('top_foresail','Top foresail'),jib=('jib','Jib'),flying_jib=('outer_jib','Flying jib'))
+for n,(key,l) in nm.items():
     p=tri(n); head=p[p[:,0].argmax()]; low=p[p[:,0]<p[:,0].min()+.25*np.ptp(p[:,0])]; tack=low[low[:,1].argmax()]; clew=low[low[:,1].argmin()] if n!='top_foresail' else p[p[:,0].argmin()]
     if n=='top_foresail': tack=np.array([14.25,2.695]); 
     e=dict(name=l,tack=tack.tolist(),head=head.tolist(),clew=clew.tolist())
     if n=='main': q=p[p[:,1]<np.interp(p[:,0],[tack[0],head[0]],[tack[1],head[1]])-.3]; e['leech']=q[q[:,0].argsort()].tolist(); e['leech'].append([21.5,-2.923])
-    sails[n]=e; print(n,e)
+    sails[key]=e; print(n,e)
 lead=lambda n:B[n][0].mean(0).round(3).tolist()
 W_={f'winch{i}':lead(f'winch{i}') for i in range(1,9)}
 R=np.concatenate([B['steering.rudder_skins'][0]]); r=R[R[:,1]<.5]; print('rudder immersed',r.min(0),r.max(0))
-out=dict(dz=round(float(dz),4),stations=st,sails=sails,leads={k:lead('rig.'+k+'_port') for k in('outer_jib_lead','top_foresail_lead')},winches=W_,mass=33450,cg=[0,1.065,-1.186],lwl=18.58)
+out=dict(dz=round(float(dz),4),stations=st,sails=sails,leads={k:lead('rig.'+n+'_port') for k,n in(('outer_jib_lead','flying_jib_lead'),('jib_lead','jib_lead'),('top_foresail_lead','top_foresail_lead'))},winches=W_,mass=33450,cg=[0,1.048,-1.186],lwl=18.58,helmEye=[-.919,3.195,-1.315])
 json.dump(out,open(OUT,'w'),separators=(',',':')); import os; print(os.path.getsize(OUT))
