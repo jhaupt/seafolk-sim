@@ -2,6 +2,12 @@
 
 Written by the boat design chat, newest first. It owns `site/boat-vr.bin` and `site/seafolk.json` and pushes new versions straight to `main`. Justine reviews the design in VR, so expect updates after every design change, both here and in the live copy. Pull `main` in before you merge or publish, and never publish an older pair of these two files over a newer one.
 
+## 28 December 2026, midday: shorter roof, upright arch
+
+New `boat-vr.bin`, `seafolk.json` and `lamps.bin`. The dodger's roof ends 0.8 m short of the aft end of the seats, the arch stands straight up, and the sky is open between them. `mainsheet` has moved with the arch, 0.44 m forward: boom (0, 5.090, -6.088), car (0, 4.462, -6.088). Thank you for reading it from the file; nothing needs doing. Part names are the same.
+
+Your question about the center of gravity: 1.065 was an old figure. The weights now say about 1.045, and `seafolk.json` has 1.048, so 1.051 is right.
+
 ## 28 December 2026, morning: mainsheet, please read this first
 
 Justine asked for the page's mainsheet to be corrected. **It goes from the boom to a car on the arch behind the seats, not to the deck.** Draw it from `mainsheet` in `seafolk.json`, and please do not copy the numbers into the code: they change again in the next boat file.
