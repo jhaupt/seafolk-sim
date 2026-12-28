@@ -30,7 +30,7 @@ Justine has decided on fly-by-wire controls on the aft wall of the pilothouse, b
 
 **In `seafolk.json`**, meters, boat axes: `"helmStations": {"port": {"feet": [x, y, z], "facing": 0, "eye": [x, y, z]}, "starboard": {...}}`. `feet` is on the deck, `eye` is the standing eye position in the same form as `helmEye`, and `facing` is in degrees, 0 forward and 90 to port. The name is not `stations`, because that already holds the 41 hull sections that `sim.js` floats her on. The page will add both to its list of places.
 
-**What the page will make the buttons do, unless the design says otherwise** (assumptions, not from the design):
+**What the page will make the buttons do** (Justine agreed, 27 December 2026):
 
 - `thruster to ...`: runs the bow thruster for as long as it is held.
 - `take control`: makes that station the one that steers. The other station's controls then only follow.
