@@ -56,6 +56,12 @@ with sync_playwright() as pw:
     p.click('#go2 >> text=Aft deck'); J(1); c=p.evaluate("(()=>{for(let y=690;y>200;y-=8)for(let x=360;x<930;x+=8){const h=vr.under(x,y);if(h?.k==='tiller')return[x,y]}return null})()"); ok(f'finds the tiller under the pointer {c}',c)
     if c: p.mouse.move(*c); p.mouse.down(); p.mouse.move(c[0]+90,c[1],steps=6); d=p.evaluate('vr.sim.wheel/10'); p.mouse.up(); ok(f'dragging the tiller to the right of the picture, her starboard side, asks for {d:.0f} degrees',d<w-3); p.keyboard.press('Slash'); J(2); ok('the ? key opens the Controls page',p.locator('#keys').is_visible() and 'rudder' in p.locator('#keys').inner_text()); p.click('#tabs >> text=Dock'); J(1)
     p.keyboard.press('Space'); ok('Space is neutral, rudder centered',p.evaluate('vr.sim.throttle')==0 and p.evaluate('vr.sim.wheel')==0)
+    # a key whose release never arrives does not hold the rudder over
+    LOST="k=>dispatchEvent(new KeyboardEvent('keydown',{code:k,bubbles:true}))"; REP="k=>dispatchEvent(new KeyboardEvent('keydown',{code:k,repeat:true,bubbles:true}))"
+    p.evaluate(LOST,'ArrowRight'); p.evaluate("dispatchEvent(new MouseEvent('contextmenu',{bubbles:true}))"); ok('a right click lets go of the arrow key',not p.evaluate('vr.keys.ArrowRight'))
+    p.evaluate(LOST,'ArrowRight'); p.evaluate(LOST,'ArrowLeft'); ok('the left arrow takes over from the right',not p.evaluate('vr.keys.ArrowRight') and p.evaluate('vr.keys.ArrowLeft')==1); p.keyboard.press('Space'); ok('Space lets go of everything',not p.evaluate('vr.keys.ArrowLeft') and p.evaluate('vr.sim.wheel')==0)
+    p.evaluate(LOST,'ArrowRight'); p.evaluate(REP,'ArrowRight'); p.wait_for_timeout(1500); J(2); ok('an arrow key that has gone quiet is let go',not p.evaluate('vr.keys.ArrowRight')); p.keyboard.press('Space')
+    ok('twelve lamps in the cabins, from lamps.bin made for this boat file',p.evaluate('vr.globes.length')==12 and p.evaluate("performance.getEntriesByType('resource').some(r=>/lamps.bin/.test(r.name))") and not p.evaluate("performance.getEntriesByType('resource').some(r=>/lamps.js/.test(r.name))"))
     # the lines hold her against the motor, one at a time
     p.evaluate('vr.moveTo(vr.bay.starts[0]);vr.setThr(.6)'); J(600); d=p.evaluate('Math.hypot(vr.sim.x-vr.bay.starts[0][1],vr.sim.z-vr.bay.starts[0][2])'); ok(f"60% ahead on four lines: {d:.1f} m from her berth, says "+p.locator('#say').inner_text(),d<1.5 and p.evaluate("vr.sim.lines.length")==4); p.screenshot(path=O+'/lines.png')
     for k in(0,1,3): p.locator('#ln button').nth(k).click()
