@@ -16,7 +16,7 @@ def lin(h): c=np.array([int(h[i:i+2],16) for i in(1,3,5)])/255; return c**2.2
 G2=[('partitions.louver_door_port','Louver door, port'),('partitions.louver_door_stbd','Louver door, starboard'),('partitions.aft_head_door','Aft head door'),('partitions.machinery_door','Machinery room door'),('aft_head.shower_door','Shower door'),('saloon.stairs_flight','Stairs'),('pilothouse.companionway.travel','Companionway hatch'),('interior.sole_hatches','Sole hatches'),('interior.pump_hatch','Pump hatch')]
 CW=('hatch','hatch_pane','hatch_oring','dog_stbd','dog_port','dog_top','hatch_pane_frame')
 RUD=('rudder','rudder_skins','quadrant','quadrant_port','head','hub','handle','rod','rod_bolt_front','rod_bolt_back','lock_pin','extension_stop','tab_tendons_tiller')
-SAIL={'main':'Main','main_staysail':'Main staysail','inner_staysail':'Fore staysail','top_foresail':'Top foresail','outer_jib':'Jib'}
+SAIL={'main':'Main','main_staysail':'Main staysail','fore_staysail':'Fore staysail','top_foresail':'Top foresail','jib':'Jib','flying_jib':'Flying jib'}
 def mover(n):
     k=n.split('.')[-1]
     if n.startswith('steering.canting_helm.'): return '~wheel' if 'wheel' in k else '~helm'
@@ -66,10 +66,9 @@ for b in d['bodies']:
     if top=='reference_marks':
         if 'waterline' in n: wl.append(s[0])
         continue
-    if n=='rig.sails.middle_jib_instead': continue
     MV=mover(n) or ''
     if not MV.startswith(('~sail','~boom')) and (top in('batteries','tanks','ballast','propulsion','motor','keel')): continue
-    if top!='rig' and (top in SKIP or '.sails.' in n or re.search(r'(^|[._])(sail|main_sail|mainsail|fore_sail|topsail|jib)',n) and 'stay' not in n.split('.')[-1]): continue
+    if top!='rig' and (top in SKIP or '.sails.' in n or re.search(r'(^|[._])(sail|main_sail|mainsail|fore_sail|topsail|jib)',n) and not re.search('stay|furler|lead',n.split('.')[-1])): continue
     V,N,F=s; lo,hi=V.min(0),V.max(0)
     if len(F)>30000: V,N,F=simp(V,F,.88 if 'plating' in n else .9)
     if top=='hull_shell': HULL.append(V[F])
