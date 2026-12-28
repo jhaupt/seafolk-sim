@@ -46,7 +46,8 @@ for n,(key,l) in nm.items():
 lead=lambda n:B[n][0].mean(0).round(3).tolist()
 W_={f'winch{i}':lead(f'winch{i}') for i in range(1,9)}
 R=np.concatenate([B['steering.rudder_skins'][0]]); r=R[R[:,1]<.5]; print('rudder immersed',r.min(0),r.max(0))
-out=dict(dz=round(float(dz),4),stations=st,sails=sails,leads={k:lead('rig.'+n+'_port') for k,n in(('outer_jib_lead','flying_jib_lead'),('jib_lead','jib_lead'),('top_foresail_lead','top_foresail_lead'))},winches=W_,mass=33450,cg=[0,1.048,-1.186],lwl=18.58,helmEye=[-.919,3.195,-1.315],
+out=dict(dz=round(float(dz),4),stations=st,sails=sails,leads={k:lead('rig.'+n+'_port') for k,n in(('outer_jib_lead','flying_jib_lead'),('jib_lead','jib_lead'),('top_foresail_lead','top_foresail_lead'))},winches=W_,mass=33450,cg=[0,1.03,-1.186],lwl=18.58,helmEye=[-.919,3.195,-1.315],
   mainsheet=dict(boom=[0,5.09,-6.088],car=[0,4.462,-6.088],travel=.8,lead=[-2.135,2.985,-5.968],winch='winch8'),
+  **json.load(open(__file__.rsplit('/',1)[0]+'/boat_lights.json' if '/' in __file__ else 'boat_lights.json')),
   helmStations={w:dict(feet=[q*1.475,2.193,-3.56],facing=0,eye=[q*1.475,3.801,-3.56]) for w,q in(('port',1),('starboard',-1))})
 json.dump(out,open(OUT,'w'),separators=(',',':')); import os; print(os.path.getsize(OUT))

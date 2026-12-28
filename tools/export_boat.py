@@ -28,7 +28,7 @@ def recolor(bodies):
     # these parts carry colors face by face: hand them on as one piece per color
     for b in bodies:
         s=d['shapes'].get(b['shape'])
-        if not s or not b['id'].split('#')[-1].startswith((OUT,'deck.dodger.','deck.fittings_')): yield b,None; continue
+        if not s or not b['id'].split('#')[-1].startswith((OUT,'deck.dodger.','deck.fittings_','electrical.','steering.canting_helm.helm_chart','steering.canting_helm.usb_')): yield b,None; continue
         F=len(base64.b64decode(s['indices']))//12; cs=np.full(F,b['color'],object)
         for f in s['faces']:
             if f.get('color'): cs[f['first']:f['first']+f['count']]=f['color']
@@ -137,7 +137,7 @@ for b,pick in recolor(d['bodies']):
         if MV in MB: pass
         MB.setdefault(MV,[]).append((n,V.copy(),F.copy()))
     elif D: doors.setdefault(D,[]).append(P)
-    elif not hidden and not n.startswith(OUT) and hi[1]>150 and (hi-lo).max()>60 and top not in('rig',) and not n.startswith('saloon.hammock') and 'plunger' not in n: col.append(P)
+    elif not hidden and not n.startswith((OUT,'electrical.')) and hi[1]>150 and (hi-lo).max()>60 and top not in('rig',) and not n.startswith('saloon.hammock') and 'plunger' not in n: col.append(P)
     elif top=='rig' and 'mast' in n and lo[1]<2600: col.append(P)
 print('parts',len(parts),'tris',sum(len(p['P']) for p in parts),'collide',sum(map(len,col)),time.time()-t0,flush=True)
 # weld per part
@@ -341,7 +341,9 @@ hb=np.zeros(len(g))
 for sd in(1,-1):
     r_=sc.run(np.stack([np.full(len(g),sd*4000.),g[:,0],g[:,1]],1).astype('f4'),np.tile([-float(sd),0,0],(len(g),1)).astype('f4'),output=True); x_=np.where(r_['primID']>=0,4000-r_['tfar'],0); hb=np.maximum(hb,np.where(x_<4001,x_,0))
 hb=np.clip(hb,0,3200); H['hull']=dict(t=put(np.round(hb/3200*255).astype('u1')),nz=nz,ny=ny,z=[-10.2,10.6],y=[-.7,2.2],m=3.2)
-W=np.concatenate(wl); z=np.linspace(W[:,2].min()+1,W[:,2].max()-1,90); H['water']=[[float(a_),float(abs(W[abs(W[:,2]-a_)<150][:,0]).max())] for a_ in z]
+W=np.concatenate(wl); z=np.linspace(W[:,2].min()+1,W[:,2].max()-1,90)
+hw=[(a_,abs(W[abs(W[:,2]-a_)<150][:,0]).max()) for a_ in z if (abs(W[:,2]-a_)<150).any()]; print('waterline gaps filled',90-len(hw),W[:,2].min(),W[:,2].max())
+H['water']=[[float(a_),float(np.interp(a_,*zip(*hw)))] for a_ in z]
 h=json.dumps(H).encode(); h+=b' '*(-len(h)%4)
 raw=struct.pack('<4sI',b'SEAV',len(h))+h+b''.join(blobs); z=gzip.compress(raw,7); open(os.path.join(SITE,'boat-vr.bin'),'wb').write(z)
 print('tris',vis.sum(),{t:int((vis&(tex==t)).sum()) for t in range(7)},'chunks',len(H['chunks']),'raw',len(raw)/1e6,'gz',len(z)/1e6,time.time()-t0)

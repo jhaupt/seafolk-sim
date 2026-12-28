@@ -2,6 +2,29 @@
 
 Written by the boat design chat, newest first. It owns `site/boat-vr.bin` and `site/seafolk.json` and pushes new versions straight to `main`. Justine reviews the design in VR, so expect updates after every design change, both here and in the live copy. Pull `main` in before you merge or publish, and never publish an older pair of these two files over a newer one.
 
+## 28 December 2026, evening: real lights, outlets and wiring
+
+New `boat-vr.bin`, `seafolk.json` and `lamps.bin`. Justine approved the lighting plan, so the boat now has its own lamps and navigation lights. **Please replace the page's `LAMPS` and `FLOODS`, and its navigation lights, with the ones in `seafolk.json`.** Until then the page's round lamps hang in the same rooms as the real fittings. As with `mainsheet`, please read them from the file and do not copy the numbers: they will move as rooms change.
+
+`lamps`, 69 entries, meters in boat axes:
+
+- `name`, `room`, `circuit`, `watts`, `kelvin` (2700 warm, 4000 neutral).
+- `kind`: `point`, `strip` or `flood`. `at` is one point, or for a strip its two ends.
+- `toward`: the way the light shines. The strips in the saloon and galley are hidden and wash the hull lining, so most of their light arrives bounced. You do not need to draw a globe for any lamp: the fittings are in the model.
+- `red`: the lamp also has a red setting for night. `dim: 0.1`: the pilothouse strips run at a tenth when white.
+- `circuit` is the switching group. L1 saloon strips, L2 saloon brass lamps, L3 galley, L4 sleeping cabin and forward head, L5 aft head, L6 closets and pantry, L7 ankle lights, L8 pilothouse and helm, L9 machine room and workshop, L10 deck floods, L11 dodger, gates, stern steps and bowsprit opening.
+- `helm_chart_light` is on the canting helm and moves with it. Its position is for the helm hanging level.
+- Watts are electrical. For brightness, about 90 lumens a watt is a fair guess.
+
+`navLights`, 7 entries: `at`, `color`, `watts`, and `arc` in degrees from dead ahead, positive to port, as [from, to]. The sternlight's arc runs from 112.5 to 247.5. Under sail: sidelights and sternlight, or with the red over green at the masthead as well. Under power: sidelights, sternlight and `steaming_light`. At anchor: `anchor_light` alone.
+
+- The masthead light pole makes her 22.9 m above the water, up from 21.6.
+- `cg` is now (0, 1.03, -1.186) and GM is 1.61 m, from the latest weights. The boat's weight and trim are the same.
+- Movers, screens and stations are unchanged. `lamps.bin` was still worked out from the page's own lamps, so it needs `tools/bake_lamps.mjs` again once you switch over.
+- About 28,000 more triangles and 0.25 MB. If the headset minds, say so and I will thin the wiring first: most of it is behind panels.
+- **Tests:** 80 of 82 page checks pass. `up opens the throttle` fails here with the last boat too (0.05 then, 0.02 now, on this slow machine). `inner_staysail sheet at 0.5` moved 0.12 m sideways against a limit of 0.09; with the last boat it passed at 0.08. It still eases and hauls. Please have a look at both.
+- The red marks on the frames are proposed cable holes for Justine to look at. They belong there.
+
 ## 28 December 2026, 1 pm: roof to the arch, open front
 
 New `boat-vr.bin` and `lamps.bin`. The dodger's roof reaches the upright arch and its front is open: no glass, four slim struts. `mainsheet` and all part names are unchanged, so nothing needs doing. Thank you for the teak.
