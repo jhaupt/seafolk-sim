@@ -21,9 +21,10 @@ spec=open(H+'/build_map.py').read(); part=lambda a,b:spec[spec.index(a):spec.ind
 ns=dict(np=np,ND=ND,os=os,H=H); exec(part('NECK=[','def fc(')+'from pyproj import Transformer\n'+part('import glob\nCA=','def surface('),ns)
 def high(x,z): return float(ns['tidal'](LON0-x/KX,LAT0+z/KZ,1))      # mean high water there
 def xy(lon,lat): return -(np.asarray(lon)-LON0)*KX,(np.asarray(lat)-LAT0)*KZ
-FN=np.load(CA+'/fine0.npz'); FX,FZ,FC=[float(FN[k]) for k in('x0','z0','cell')]; FG=np.where(FN['land'],FN['ground'],3.3).astype('f4')   # Port Jefferson, finer
-def infine(x,z): return 0<(FX-x)/FC<FG.shape[1]-1 and 0<(FZ-z)/FC<FG.shape[0]-1
-def floor_(x,z): return float(ND.map_coordinates(FG,[[(FZ-z)/FC],[(FX-x)/FC]],order=1)[0]) if infine(x,z) else float(samp(gf,[x],[z])[0])
+def fine(k): F=np.load(CA+f'/fine{k}.npz'); return dict(F=F,x=float(F['x0']),z=float(F['z0']),c=float(F['cell']),G=np.where(F['land'],F['ground'],3.3).astype('f4'))
+FI=[fine(0),fine(1)]; FN=FI[0]['F']; FZ=FI[0]['z']     # Port Jefferson and Greenport, finer
+def infine(x,z,o=None): return next((f for f in(o or FI) if 0<(f['x']-x)/f['c']<f['G'].shape[1]-1 and 0<(f['z']-z)/f['c']<f['G'].shape[0]-1),None)
+def floor_(x,z): f=infine(x,z); return float(ND.map_coordinates(f['G'],[[(f['z']-z)/f['c']],[(f['x']-x)/f['c']]],order=1)[0]) if f else float(samp(gf,[x],[z])[0])
 def samp(G,x,z,o=1): return ND.map_coordinates(G,[(Z0-np.asarray(z))/CELL,(X0-np.asarray(x))/CELL],order=o,mode='nearest')
 l,n=ND.label(~land); sz=np.bincount(l.ravel()); sea=(l>0)&(sz[l]*CELL*CELL>2.5e5); dsea=ND.distance_transform_edt(~sea).astype('f4')*CELL; dland=ND.distance_transform_edt(~land).astype('f4')*CELL
 gf=np.where(land,ground,1.9).astype('f4'); landf=land.astype('f4')
@@ -42,6 +43,7 @@ def rects(p,deep=0):
             if best is None or s<best[0]: best=(s,A,B)
         if best[0]<m.area*.92: return [r for q in best[1:] for t in(getattr(q,'geoms',[q])) if t.geom_type=='Polygon' and t.area>8 for r in rects(t,deep+1)]
     o=c.mean(0); w,d,v=(la,lb,a) if la>=lb else (lb,la,b); k=math.sqrt(max(.6,min(1,p.area/m.area))); return [(o[0],o[1],w*k,d*k,math.atan2(v[1],v[0])%math.pi)]
+from greenport import greenport,red
 E_={}
 for p in sorted(glob.glob(CA+'/osm/b*.json')):
     for e in json.load(open(p))['elements']: E_[(e['type'],e['id'])]=e
@@ -49,7 +51,7 @@ BL=[];FP=[]
 KN=dict(garage=1,garages=1,shed=1,service=1,cabin=0,static_caravan=1,greenhouse=3,barn=4,farm_auxiliary=4,commercial=2,industrial=2,retail=2,warehouse=2,school=2,hotel=2,public=2,civic=2,hangar=2,church=5,roof=1)
 for e in E_.values():
     t=e['tags']; b=t['building']
-    if b in('silo','storage_tank','construction') or t.get('man_made') in('water_tower','lighthouse','windmill','tower'): continue
+    if b in('silo','storage_tank','construction') or t.get('attraction')=='carousel' or t.get('man_made') in('water_tower','lighthouse','windmill','tower'): continue
     R=[e['geometry']] if 'geometry' in e else [m['geometry'] for m in e.get('members',[]) if m.get('role')=='outer' and 'geometry' in m]
     for r in R:
         r=[q for q in r if q]
@@ -57,17 +59,18 @@ for e in E_.values():
         p=Polygon(ring(r)).buffer(0); c=p.centroid
         if p.is_empty or p.area<9: continue
         ds=float(samp(dsea,[c.x],[c.y])[0])
-        if ds>(1500 if infine(c.x,c.y) and c.y<FZ-1500 else SHORE) or (ds==0 and float(samp(dland,[c.x],[c.y])[0])>120): continue
+        if ds>(1500 if infine(c.x,c.y,FI[:1]) and c.y<FZ-1500 else SHORE) or (ds==0 and float(samp(dland,[c.x],[c.y])[0])>120): continue
         k=KN.get(b,0)
         if b in('yes','house','residential') and p.area<38: k=1
         if k==0 and p.area>650: k=2
+        if p.area>150 and infine(c.x,c.y,FI[1:]) and red(p,lambda x,z:(LON0-x/KX,LAT0+z/KZ)): k=6
         try: h=float(t.get('height',0))-1.5
         except ValueError: h=0
         lv=t.get('building:levels'); h=h if h>2 else float(lv)*2.8 if lv and lv.replace('.','').isdigit() else 0
         rr=rects(p) if p.geom_type=='Polygon' else [q for u in p.geoms for q in rects(u)]
         big=max((w*d for _,_,w,d,_ in rr),default=0); two=(e['id']*2654435761>>7)%100<55
         for x,z,w,d,a in rr:
-            wh=h or {0:(5.4 if two and big>70 else 3.1) if w*d>.5*big else 3.0,1:2.4,2:4.5 if p.area<900 else 6.5,3:2.6,4:4.2,5:6.}[k]
+            wh=h or {0:(5.4 if two and big>70 else 3.1) if w*d>.5*big else 3.0,1:2.4,2:4.5 if p.area<900 else 6.5,3:2.6,4:4.2,5:6.,6:7.5 if p.area>900 else 5.}[k]
             y=floor_(x,z); BL.append((x,z,w,d,a,max(y,1.9),wh,k))
         FP.append(p.buffer(2.0))
 print('buildings near the shore',len(FP),'boxes',len(BL),collections.Counter(b[7] for b in BL))
@@ -126,6 +129,8 @@ hit=np.unique(STRtree(FP).query(points(tx,tz),predicate='within')[0]); k=np.ones
 # ---- Port Jefferson: which docks float, piles, boats, the ferry, tanks and stacks
 from harbor import harbor
 HB=harbor(SEG,xy,M,FN,high)
+# ---- Greenport: wharves, floats and boats
+for k,v in zip(('boats','tanks'),greenport(SEG,xy,M,FI[1]['F'],high)): HB[k]+=v
 if '-v' in sys.argv: import pickle; pickle.dump((SEG,M,HB),open(CA+'/seg.pkl','wb'))
 # ---- pack in squares: sizes in the header, then columns, each split into bytes
 def pack(x,z,cols):

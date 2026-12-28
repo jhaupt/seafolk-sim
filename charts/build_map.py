@@ -22,7 +22,7 @@ KX=111412.88*np.cos(np.radians(41.02))-93.5*np.cos(3*np.radians(41.02))+.12*np.c
 # line NECK, follows NOAA's tide stations at Port Jefferson, Mattituck Inlet and Plum Gut; the Peconics get one value (estimate)
 NECK=[(-73.3,40.905),(-72.67,40.935),(-72.60,40.960),(-72.52,41.000),(-72.45,41.030),(-72.40,41.060),(-72.36,41.113),(-72.30,41.145),(-72.235,41.162),(-72.15,41.180),(-71.9,41.200)]
 TIDE=[(-73.077,2.08,1.13),(-72.562,1.61,.87),(-72.205,.85,.59)]; BAY=(.85,.5)
-WHARVES=[(-73.0840,40.9535),(-73.0665,40.9455)]   # north-west and south-east corners
+WHARVES=[[(-73.0840,40.9535),(-73.0665,40.9455)],[(-72.3690,41.1075),(-72.3440,41.0940)]]   # north-west and south-east corners: Port Jefferson, Greenport
 def tidal(lon,lat,k): lon=np.asarray(lon); t=np.array(TIDE).T; return np.where(np.asarray(lat)>np.interp(lon,*zip(*NECK)),np.interp(lon,t[0],t[k]),BAY[k-1]).astype('f4')
 def fc(n): return json.load(open(os.path.join(D,n+'.geojson')))['features']
 def xy(lon,lat): return -(np.asarray(lon)-LON0)*KX,(np.asarray(lat)-LAT0)*KZ   # world: x west, z north
@@ -50,9 +50,11 @@ def cover(x0,z0,nx,nz,cell,sub):
     for n,f in enumerate(A): fill(f['geometry'],n+2)
     for f in L: fill(f['geometry'],1)
     lab=np.asarray(lab).astype(np.int32); ix=ND.distance_transform_edt(lab==0,return_distances=False,return_indices=True); lab=lab[tuple(ix)]   # seams between charts, and where there is no chart
-    # the chart draws wharves as land. Around Port Jefferson, where harbor.py builds them, land narrower than 25 m becomes water again
-    px_=cell/sub; c=[px([q])[0] for q in WHARVES]; (i0,j0),(i1,j1)=[(int(np.clip(a,0,lab.shape[1])),int(np.clip(b,0,lab.shape[0]))) for a,b in c]
-    if i1-i0>9 and j1-j0>9:
+    # the chart draws wharves as land. Around the harbors where harbor.py builds them, land narrower than 25 m becomes water again
+    px_=cell/sub
+    for box in WHARVES:
+      c=[px([q])[0] for q in box]; (i0,j0),(i1,j1)=[(int(np.clip(a,0,lab.shape[1])),int(np.clip(b,0,lab.shape[0]))) for a,b in c]
+      if i1-i0>9 and j1-j0>9:
         q=lab[j0:j1,i0:i1].copy(); l=q==1; core=ND.distance_transform_edt(l)>12.5/px_; thin=l&(ND.distance_transform_edt(~core)>12.5/px_); ix=ND.distance_transform_edt(q<=1,return_distances=False,return_indices=True); q[thin]=q[tuple(ix)][thin]; lab=lab.copy(); lab[j0:j1,i0:i1]=q
     land=lab==1; sd=(ND.distance_transform_edt(land).astype('f4')-ND.distance_transform_edt(~land).astype('f4'))*cell/sub
     c=sub//2; lab=lab[c::sub,c::sub]; sd=sd.reshape(nz,sub,nx,sub).mean((1,3)); return sd>0,sd,LO[lab],HI[lab]
@@ -98,22 +100,25 @@ def surface(x0,z0,nx,nz,cell,sub,blur=2):
     return Y,K,ground,land,wood,sd,chm
 Y,KIND,ground,land,wood,sd,chm=surface(X0,Z0,nx,nz,CELL,SUB)
 Y=np.where(land,ground+np.where(wood,chm*.95,0),Y); far=land&(sd>1500); Y=np.where(far,np.round(ND.uniform_filter(Y,3)),Y)   # inland, whole meters are enough
-# ---- finer pieces, whole tiles of 64 cells so that the page can swap them in: Port Jefferson, 5 m
+# ---- finer pieces, whole tiles of 64 cells so that the page can swap them in: Port Jefferson and Greenport, 5 m
 FINE=[]
+import greenport
 def paved(x0,z0,nx,nz,cell):
     im=Image.new('1',(nx,nz)); d=ImageDraw.Draw(im); px=lambda g:[tuple(float(v) for v in((x0-x)/cell,(z0-z)/cell)) for e in g if e for x,z in[xy(e['lon'],e['lat'])]]
     W=dict(motorway=14,trunk=14,primary=12,secondary=11,tertiary=9,residential=7,unclassified=7,service=5)
-    for e in json.load(open(CA+'/osm/port.json'))['elements']:
+    for e in json.load(open(CA+'/osm/port.json'))['elements']+json.load(open(CA+'/osm/roads.json'))['elements']:
         t=e['tags']
         if 'geometry' not in e or t.get('parking')=='underground': continue
         q=px(e['geometry'])
         if t.get('amenity')=='parking' and len(q)>3: d.polygon(q,fill=1)
         elif t.get('highway') in W: d.line(q,fill=1,width=max(1,round(W[t['highway']]/cell)))
+    for g in greenport.BARE: q=px([dict(zip(('lon','lat'),greenport.lonlat(*v))) for v in g]); d.polygon(q,fill=1)      # yards and parking around Greenport's harbor, traced from the photograph
     return np.asarray(im)
-for w,s_,e,n,cell in[(-73.102,40.945,-73.063,40.975,5)]:
+for w,s_,e,n,cell in[(-73.102,40.945,-73.063,40.975,5),(-72.371,41.094,-72.345,41.107,5)]:
     (xa,za),(xb,zb)=xy(w,n),xy(e,s_); f=CELL//cell; i0,j0=[int(max(0,v)//64)*64 for v in((X0-xa)/CELL,(Z0-za)/CELL)]; ni,nj=[int(-(-(v-o)//64))*64 for v,o in(((X0-xb)/CELL,i0),((Z0-zb)/CELL,j0))]
     fx,fz=X0+(CELL-cell)/2-i0*CELL,Z0+(CELL-cell)/2-j0*CELL; a=ni*f,nj*f
-    y,k,g_,l_,wd,_,c_=surface(fx,fz,*a,cell,2,0); g_=ND.gaussian_filter(g_,1.); k=np.where(l_&~wd&paved(fx,fz,*a,cell),9,k).astype('u1'); y=np.where(l_,g_+np.where(wd,c_*.95,0),y)
+    y,k,g_,l_,wd,sd_,c_=surface(fx,fz,*a,cell,2,0); k=np.where((k==5)&(sd_>12)&bool(FINE),2,k)      # Greenport's beaches are narrow
+    g_=ND.gaussian_filter(g_,1.); k=np.where(l_&~wd&paved(fx,fz,*a,cell),9,k).astype('u1'); y=np.where(l_,g_+np.where(wd,c_*.95,0),y)
     FINE.append((dict(i=i0,j=j0,nx=a[0],nz=a[1],cell=cell),y,k)); np.savez_compressed(CA+'/fine%d.npz'%(len(FINE)-1),ground=g_.astype('f4'),land=l_,wood=wd,x0=fx,z0=fz,cell=cell); print('finer piece',a,'cells of',cell,'m')
 # ---- how well does it match? every sounding against the grid
 def at(x,z,G=Y): return ND.map_coordinates(G,[(Z0-z)/CELL,(X0-x)/CELL],order=1,mode='nearest')

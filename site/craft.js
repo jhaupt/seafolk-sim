@@ -76,4 +76,15 @@ const farOpen=()=>craft(6.6,2.4,1.15).hull(OPEN,{rake:.9,n:5,deck:NONSKID}).hous
 const barge=()=>{const L=47,W=11,o=craft(L,W);const S=[[-.5,1.0],[-.44,0],[.44,0],[.5,1.0]].map(([z,u])=>[z*L,u*1.6-.7]);for(const g of[-1,1])for(let i=0;i<3;i++)o.quad([g*W/2,1.75,S[i][0]],[g*W/2,1.75,S[i+1][0]],[g*W/2,S[i+1][1],S[i+1][0]],[g*W/2,S[i][1],S[i][0]],HULL);for(let i=0;i<3;i+=2)o.quad([-W/2,S[i][1],S[i][0]],[W/2,S[i][1],S[i][0]],[W/2,S[i+1][1],S[i+1][0]],[-W/2,S[i+1][1],S[i+1][0]],HULL);for(const[e,z]of[[-1,S[0]],[1,S[3]]])o.quad([-W/2,1.75,z[0]],[W/2,1.75,z[0]],[W/2,z[1],z[0]],[-W/2,z[1],z[0]],HULL);o.quad([-W/2,1.75,-L/2],[W/2,1.75,-L/2],[W/2,1.75,L/2],[-W/2,1.75,L/2],[.34,.29,.25]);
  o.box(0,1.75,3,W*.72,.55,L*.55,HULL,[.25,.22,.20]).box(0,1.75,-L*.40,5,2.5,4,WHITE,DECK).box(1.2,2.8,-L*.40+2.03,.9,.8,.05,GLASS).box(-1.2,2.8,-L*.40+2.03,.9,.8,.05,GLASS).box(0,1.75,L*.42,1.8,1.0,1.2,DARK);
  for(const g of[-1,1])for(let i=0;i<8;i++){const z=(i/7-.5)*L*.84;o.bar([g*(W/2+.02),.95,z],[g*(W/2+.28),.95,z],.5,DARK,8);o.quad([g*(W/2+.28),.6,z-.35],[g*(W/2+.28),.6,z+.35],[g*(W/2+.28),1.3,z+.35],[g*(W/2+.28),1.3,z-.35],DARK);if(i%2)o.bar([g*(W/2-.35),1.75,z],[g*(W/2-.35),2.25,z],.16,DARK,6)}return o.done()};
-export const makeCraft=()=>({near:[cruiser(),sloop(),consol()],far:[farCruiser(),farSloop(),farOpen()],barge:barge()});
+// a dragger, as they fish out of Greenport and Montauk: high bow, wheelhouse forward, working deck, gallows and net drum aft, outriggers standing up. Invented
+const TRAWL=[[0,2.55,1.55,2.15],[.25,2.85,1.50,2.55],[.5,2.95,1.70,2.6],[.72,2.75,2.25,2.0],[.9,1.55,2.95,.8],[1,.08,3.35,.03]],RUST=[.42,.25,.17],BUFF=[.78,.70,.52];
+const dragger=()=>{const o=craft(21,6).hull(TRAWL,{rake:2.2,n:12,deck:[.42,.42,.40],low:DARK});
+ o.house(1.75,2.3,[1.9,1.7,.6,5.6],[1.9,1.6,.6,5.3],WHITE,DECK,{y:[.50,.76],n:3,f:2});o.house(4.05,2.1,[1.6,1.35,1.6,5.1],[1.5,1.2,1.5,4.8],WHITE,WHITE,{y:[.40,.82],n:4,f:3,aft:true}); // deckhouse, wheelhouse
+ o.bar([0,6.1,2.2],[0,11.8,2.0],.13,BUFF,6,.08).bar([-1.1,8.4,2.1],[1.1,8.4,2.1],.05,BUFF,4).box(0,6.15,3.2,1.5,.12,.35,WHITE).bar([.7,6.1,1.8],[.75,9.6,1.7],.02,WHITE,3).bar([-.7,6.1,1.8],[-.78,10.2,1.7],.02,WHITE,3); // mast, radar, whips
+ for(const g of[-1,1]){o.bar([g*2.5,1.7,1.2],[g*3.1,12.4,.7],.09,BUFF,5,.05).bar([g*3.0,11.0,.8],[0,11.4,2.0],.02,DARK,3);o.bar([g*2.1,1.5,-8.6],[g*1.7,5.6,-8.8],.13,RUST,5)} // outriggers, gallows
+ o.bar([-1.75,5.6,-8.8],[1.75,5.6,-8.8],.14,RUST,5).bar([0,11.0,2.0],[0,5.7,-8.8],.025,DARK,3).bar([-1.35,2.7,-6.6],[1.35,2.7,-6.6],.78,[.16,.32,.26],10); // net on its drum
+ for(const g of[-1,1])o.box(g*1.5,1.5,-6.6,.16,2.0,1.0,RUST).bar([g*2.75,1.0,-9.2],[g*2.75,2.9,-7.6],.45,RUST,4); // drum stands, trawl doors
+ o.box(0,1.5,-1.0,1.9,.9,1.1,RUST).box(0,1.5,-3.6,1.5,.45,1.5,STEEL).box(1.4,1.5,-4.6,.8,.6,1.2,BLUE);o.rail([.62,.74,.86,.96],.75,.025,STEEL);
+ for(const g of[-1,1])for(const u of[.2,.4,.6]){const q=o.at(u);o.bar([g*(q.b+.22),q.y-.35,q.z],[g*(q.b+.12),q.y-1.15,q.z],.22,DARK,6)}
+ return o.done()};
+export const makeCraft=()=>({near:[cruiser(),sloop(),consol()],far:[farCruiser(),farSloop(),farOpen()],barge:barge(),dragger:dragger()});

@@ -46,7 +46,7 @@ export function makeBay(buf){
  // where she can be put (Justine's list, 28 December 2026). The page puts the wharf in Port Jefferson in front. A fourth figure is a heading, and she is tied up there: in Greenport
  // that is the long wharf by the ferry and the railroad. The docks of the Shelter Island Yacht Club are too shallow for her by the chart, so she lies off them. open is a wide, deep place for tests and in need
  {const at=(n,a,c,d=4)=>[n,...b.deep(...b.xz(a,c),d)];b.open=['New Suffolk',...b.xz(-72.4850,40.9700)];
- b.starts=[at('Port Jefferson Entrance',-73.0955,40.978),at('Plum Gut',-72.217,41.158),['Greenport, at the dock',-11767.9,18322.3,126.6],at('Shelter Island Yacht Club',-72.3495,41.0876,3),at('Off Mattituck Inlet',-72.563,41.035)]}
+ b.starts=[at('Port Jefferson Entrance',-73.0955,40.978),at('Plum Gut',-72.217,41.158),['Greenport, at the dock',-11687.2,18280.4,117.9],at('Shelter Island Yacht Club',-72.3495,41.0876,3),at('Off Mattituck Inlet',-72.563,41.035)]}
  return b}
 // buildings, trees, docks and bridges, unpacked from town.bin (made by charts/build_town.py)
 export function makeTown(buf){const hl=new DataView(buf).getUint32(4,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,8,hl)));let o=8+hl;const col=(n,w)=>{const a=new Uint8Array(buf,o,n);o+=n;if(w<2)return a;const b=new Uint8Array(buf,o,n),r=new Uint16Array(n);o+=n;for(let i=0;i<n;i++)r[i]=a[i]|b[i]<<8;return r};
