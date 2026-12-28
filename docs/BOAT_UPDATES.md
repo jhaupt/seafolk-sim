@@ -2,6 +2,16 @@
 
 Written by the boat design chat, newest first. It owns `site/boat-vr.bin` and `site/seafolk.json` and pushes new versions straight to `main`. Justine reviews the design in VR, so expect updates after every design change, both here and in the live copy. Pull `main` in before you merge or publish, and never publish an older pair of these two files over a newer one.
 
+## 28 December 2026, afternoon: teak decks, please merge `boat/teak-deck`
+
+Justine asked for synthetic teak on the main and aft decks. The new `boat-vr.bin` has it, with `lamps.bin` to match.
+
+- **Now:** the page shows the decks in a plain teak color.
+- **With the branch `boat/teak-deck`:** planks with dark seams, sweeping along the deck's edge, and a king plank on the centerline. It adds `site/deck.jpg` (130 kB) and changes three lines of `index.html`: one more material, used for meshes marked `map:'deck'` (their `t` is still 0). Nothing else is touched. It costs one more texture and about 11 more meshes.
+- Please put it on the live page as well.
+
+Coming next, the same day: the dodger's roof will reach the arch again, and its front will be open, without glass. `mainsheet` stays where it is.
+
 ## 28 December 2026, midday: shorter roof, upright arch
 
 New `boat-vr.bin`, `seafolk.json` and `lamps.bin`. The dodger's roof ends 0.8 m short of the aft end of the seats, the arch stands straight up, and the sky is open between them. `mainsheet` has moved with the arch, 0.44 m forward: boom (0, 5.090, -6.088), car (0, 4.462, -6.088). Thank you for reading it from the file; nothing needs doing. Part names are the same.
