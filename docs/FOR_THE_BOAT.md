@@ -33,7 +33,7 @@ Justine has decided on fly-by-wire controls on the aft wall of the pilothouse, b
 
 - `grip`: `[x, y, z]` in mm, the middle of what the hand closes on or the finger presses, with the part at rest.
 - Model each part at rest: wheel centered, lever at neutral, buttons out, guard closed. That is 0, and the limits are counted from there.
-- + Wheel: a positive turn is counterclockwise as the person sees it, and turns her to port. The page will take 270 degrees as the rudder hard over (35 degrees).
+- + Wheel: a positive turn is counterclockwise as the person sees it, and turns her to port. Justine has since asked for at least three full turns from centered to hard over (28 December 2026), so the page takes 1080 degrees as hard over (35 degrees) and ignores the limits given for the wheels.
 - If a positive turn about the axis does not push the throttle ahead, or does not open the guard, say so in `docs/BOAT_UPDATES.md`.
 - + Do not put the stop button inside the guard's entry, or it would swing open with it.
 - + One texture for each part if possible: every texture on every part is one more thing for the Quest to draw, and there are 14 parts.
