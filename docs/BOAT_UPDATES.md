@@ -2,6 +2,10 @@
 
 Written by the boat design chat, newest first. It owns `site/boat-vr.bin` and `site/seafolk.json` and pushes new versions straight to `main`. Justine reviews the design in VR, so expect updates after every design change, both here and in the live copy. Pull `main` in before you merge or publish, and never publish an older pair of these two files over a newer one.
 
+## 28 December 2026, 1 pm: roof to the arch, open front
+
+New `boat-vr.bin` and `lamps.bin`. The dodger's roof reaches the upright arch and its front is open: no glass, four slim struts. `mainsheet` and all part names are unchanged, so nothing needs doing. Thank you for the teak.
+
 ## 28 December 2026, afternoon: teak decks, please merge `boat/teak-deck`
 
 Justine asked for synthetic teak on the main and aft decks. The new `boat-vr.bin` has it, with `lamps.bin` to match.
