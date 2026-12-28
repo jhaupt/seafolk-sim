@@ -78,8 +78,9 @@ float f=pow(1.-abs(dot(n,v)),4.);e=E*col.rgb*col.rgb;sp=(vec3(.62,.68,.74)*min(1
 q=uv;gl_Position=projectionMatrix*viewMatrix*p;}`;
 const load1=f=>{const t=new T.TextureLoader().load(f);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;t.generateMipmaps=true;return t},white=new T.DataTexture(new Uint8Array([255,255,255,255]),1,1);white.needsUpdate=true;
 const TX=[white,...['mahogany.jpg','sole.jpg','slat.jpg','stave.jpg'].map(load1)];
-const M=TX.map(t=>new T.ShaderMaterial({uniforms:{...U,map:{value:t}},side:T.DoubleSide,vertexShader:VS,fragmentShader:SKY+SHADE+`uniform sampler2D map;varying vec3 e,sp,ks,sc;varying vec2 q;void main(){vec3 a=texture2D(map,q).rgb,l=e;if(ks.r+ks.g>.002)l+=ks*shade(sc,1.8);gl_FragColor=vec4(tone(a*a*l+sp),1.);}`}));
+const skin_=t=>new T.ShaderMaterial({uniforms:{...U,map:{value:t}},side:T.DoubleSide,vertexShader:VS,fragmentShader:SKY+SHADE+`uniform sampler2D map;varying vec3 e,sp,ks,sc;varying vec2 q;void main(){vec3 a=texture2D(map,q).rgb,l=e;if(ks.r+ks.g>.002)l+=ks*shade(sc,1.8);gl_FragColor=vec4(tone(a*a*l+sp),1.);}`}),M=TX.map(skin_);
 M.push(new T.ShaderMaterial({uniforms:U,side:T.DoubleSide,transparent:true,depthWrite:false,vertexShader:`varying float f;void main(){vec4 p=modelMatrix*vec4(position,1.);vec3 n=normalize(mat3(modelMatrix)*normal);f=pow(1.-abs(dot(n,normalize(p.xyz-cameraPosition))),4.);gl_Position=projectionMatrix*viewMatrix*p;}`,fragmentShader:SKY+`varying float f;void main(){gl_FragColor=vec4(tone(vec3(.6,.72,.78)*(amb*.8+.03)),.08+.55*f);}`}));
+M.push(skin_(load1('deck.jpg'))); // the decks' planks: pieces marked map:'deck' in boat-vr.bin
 const LIFT={value:0},PIC=`uniform float day,ex;uniform vec3 amb,key;uniform sampler2D pic;vec3 photo(vec3 d,float lift){return texture2D(pic,vec2(atan(-d.x,d.z)/6.2831853,max(asin(clamp(d.y,0.,1.))/1.5707963,lift*2.)+.002)).rgb;}
 vec3 show(vec3 c){return clamp(c*pow(ex/.62,.12),0.,1.);}`;
 const OU={...U,lift:LIFT,pic:{value:white}},SU={...OU,ripple:{value:white},hull:{value:white},B:{value:new T.Matrix3()},W:{value:[0,1,2,3,4,5,6,7].map(()=>new T.Vector4())},hd:{value:new T.Vector2(1,0)},bend:{value:0},far0:{value:260},t0:{value:new T.Vector4()},water:{value:V3(...WATER)},spd:{value:0},chop:{value:.1},deep:{value:white},tide:{value:0},at:{value:new T.Vector4()},mid:{value:new T.Vector2()}};
@@ -107,7 +108,7 @@ const arr=([o,n,t])=>new({u1:Uint8Array,i1:Int8Array,u2:Uint16Array,u4:Uint32Arr
 function geo(m){const g=new T.BufferGeometry(),q=arr(m.p),k=H.s/1000,p=new Float32Array(q.length/4*3);for(let i=0,j=0;i<q.length;i+=4){p[j++]=q[i]*k+H.lo[0]/1000;p[j++]=q[i+1]*k+H.lo[1]/1000;p[j++]=q[i+2]*k+H.lo[2]/1000}
 g.setAttribute('position',new T.BufferAttribute(p,3));let ix=arr(m.i);if(p.length/3<65536)ix=new Uint16Array(ix);g.setIndex(new T.BufferAttribute(ix,1));
 if(m.n){g.setAttribute('normal',new T.BufferAttribute(arr(m.n),4,true));g.setAttribute('col',new T.BufferAttribute(arr(m.c),4,true));g.setAttribute('lit',new T.BufferAttribute(arr(m.a),4,true));g.setAttribute('uv',new T.BufferAttribute(arr(m.u),2));g.computeBoundingSphere()}return g}
-const shapes=[],shape=m=>{const o=new T.Mesh(geo(m),M[m.t]);shapes.push([m,o]);o.renderOrder=m.t===5?9:0;return o};
+const shapes=[],shape=m=>{const o=new T.Mesh(geo(m),M[m.map==='deck'?6:m.t]);shapes.push([m,o]);o.renderOrder=m.t===5?9:0;return o};
 let bay=null,shore=null,town=null;const mapFile=fetch('map.bin').then(r=>{if(!r.ok)throw Error('no map');return r.blob()}).then(unpack).catch(e=>{console.warn('sailing without a map',e);return null});
 async function load(){
  const dj=await fetch('seafolk.json');if(!dj.ok)throw Error('no sailing data');const plan=await dj.json();setup(plan);
