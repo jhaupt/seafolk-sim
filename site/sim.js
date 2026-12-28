@@ -24,8 +24,9 @@ export const GEAR={motor:120e3,ahead:13e3,astern:8e3,spool:.7,walk:.13,prop:[-.3
 // and the keel's extra resistance to turning: with her speed, with her drift, and with the rate of turn alone. The last three bring her to a published ship method
 export const HULL={sway:70,yaw:1300,cross:1.2,lift:.62,fore:.72,inflow:.75,wake:.85,turn:.055,drift:.7,spin:.022};
 const FEND=[3.2e4,3.5e5,4e4,.35],BARE=[1.6e5,1.5e6,7e4,.5]; // a fender, and her bare hull against wood: stiffness, how it grows, damping, friction. Estimates
+const HANG=()=>[-5,-1.7,1.7,5].map(z=>({z,on:true})); // four to a side: where along the rail, and whether it is out
 // where the fenders hang, forward and aft of her center of gravity, and how far they stand off her side. A bow or a stern has none
-export const PAD={fore:5.6,aft:-5.6,off:.2};
+export const PAD={fore:5.6,aft:-5.6,off:.2,each:1.9}; // each: how far to either side one fender keeps her off, an estimate
 // speed square into something, in m/s, that ends the voyage: on a fender, on her bare hull. Judged, not worked out from her structure
 export const CRASH={fender:3*KN,bare:2*KN};
 export function makeSim(D){
@@ -34,7 +35,7 @@ export function makeSim(D){
  // sections: port side bottom to top, then starboard top to bottom
  const sec=S.map(s=>{const p=s.p,n=p.length,x=new Float64Array(2*n),y=new Float64Array(2*n);p.forEach(([a,b],i)=>{x[i]=a;y[i]=b;x[2*n-1-i]=-a;y[2*n-1-i]=b});return{z:s.z-zc,x,y,low:p[0][1]-yc,n:2*n}});
  const Zm=sec.reduce((a,q)=>a+q.z*Math.max(0,.5-yc-q.low),0)/sec.reduce((a,q)=>a+Math.max(0,.5-yc-q.low),0);
- const s={mode:'sail',sea:'bay',kn:14,from:225,gusty:1,psi:300,phi:0,dphi:0,th:0,dth:0,hy:yc,dhy:0,u:2,v:0,r:0,x:0,z:0,t:0,rud:0,wheel:0,auto:true,want:300,trim:true,throttle:0,aws:0,awa:0,tws:0,twd:225,helm:'level',ha:0,dha:0,leeway:0,Hs:0,slam:0,power:0,gust:0,floor:null,tide:0,cur:0,curTo:90,ug:0,vg:0,fetch:0,thr:0,bow:0,bt:0,solids:null,lines:[],parted:null,touch:0,bump:0,fend:{port:true,stbd:true},hits:[],rock:null,ap:null,ground:0,depth:99,sails:{},dbg:{}};
+ const s={mode:'sail',sea:'bay',kn:14,from:225,gusty:1,psi:300,phi:0,dphi:0,th:0,dth:0,hy:yc,dhy:0,u:2,v:0,r:0,x:0,z:0,t:0,rud:0,wheel:0,auto:true,want:300,trim:true,throttle:0,aws:0,awa:0,tws:0,twd:225,helm:'level',ha:0,dha:0,leeway:0,Hs:0,slam:0,power:0,gust:0,floor:null,tide:0,cur:0,curTo:90,ug:0,vg:0,fetch:0,thr:0,bow:0,bt:0,solids:null,lines:[],parted:null,touch:0,bump:0,fend:{port:true,stbd:true},hung:{port:HANG(),stbd:HANG()},hits:[],rock:null,ap:null,ground:0,depth:99,sails:{},dbg:{}};
  // ---- sails
  const V=(a,b)=>[b[0]-a[0],b[1]-a[1],b[2]-a[2]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],len=a=>Math.hypot(...a),nrm=a=>{const l=len(a);return[a[0]/l,a[1]/l,a[2]/l]};
  const rot=(p,k,a)=>{const c=Math.cos(a),q=Math.sin(a),x=cr(k,p),d=dot(k,p)*(1-c);return[p[0]*c+x[0]*q+k[0]*d,p[1]*c+x[1]*q+k[1]*d,p[2]*c+x[2]*q+k[2]*d]};
@@ -105,7 +106,7 @@ export function makeSim(D){
     Y+=F;P+=fx;X+=fz;K+=F*a-fx*yy;M+=F*zz-fz*yy;N+=fz*a-fx*zz;s.ground+=F/(m*G);if(s.rock){const w=Math.hypot(vx,vz);if(w>.3&&s.t-kt>.6&&s.rock(s.x+cs*a-sn*zz,s.z+sn*a+cs*zz))knock(w,0,'rock')}}}
   // ---- docks, walls, piles and other boats: fenders all round her. Boxes against the hull, then corners and piles against the hull
   s.touch=0;if(s.solids){if(Math.hypot(s.x-nx_,s.z-nz_)>3||s.t-nt>2||s.t<nt){near=s.solids(s.x,s.z,22);nx_=s.x;nz_=s.z;nt=s.t}
-   const pad=(a,b)=>b<PAD.fore&&b>PAD.aft&&s.fend[a>0?'port':'stbd']?PAD.off:0;
+   const pad=(a,b)=>b<PAD.fore&&b>PAD.aft&&s.fend[a>0?'port':'stbd']&&s.hung[a>0?'port':'stbd'].some(q=>q.on&&Math.abs(q.z-b)<PAD.each)?PAD.off:0;
    const push=(a,b,na,nb,pen,soft,q_)=>{const Q=soft?FEND:BARE;const va=vg-s.r*b,vb=ug+s.r*a,vn=va*na+vb*nb,F=cl_(Q[0]*pen+Q[1]*pen*pen-Q[2]*vn,0,2.5e5),ta=va-vn*na,tb=vb-vn*nb,q=Q[3]*F/(Math.hypot(ta,tb)+.06),fa=F*na-q*ta,fb=F*nb-q*tb;P+=fa;X+=fb;N+=fb*a-fa*b;K-=fa*.35;s.touch+=F;if(-vn>s.bump)s.bump=-vn;knock(-vn,soft,q_)};
    for(const q of near){const dx=q.x-s.x,dz_=q.z-s.z,ca=cs*dx+sn*dz_,cb=-sn*dx+cs*dz_;
     const inside=(a,b,rad)=>{if(b<R0-rad||b>R1+rad)return;const f=pad(a,b),h=lerp(b,Rz,Rb)+f,o=h+rad-Math.abs(a);if(o<=0)return;const e=b>0?R1+rad-b:b-R0+rad,sg=Math.sign(a)||1;if(b<0&&e<o)push(cl_(a,-h,h),R0,0,1,e,0,q);else push(sg*h,b,-sg,0,o,f,q)};
@@ -186,15 +187,22 @@ export function makeSim(D){
   s.ha+=s.dha*dt;const hl=s.helmLim||[-25*D2,25*D2];if(s.ha<hl[0]||s.ha>hl[1]){s.ha=cl_(s.ha,...hl);s.dha*=-.2}}
  const spdN=v=>9e3+260*v*v;
  function reset(){Object.assign(s,{phi:0,dphi:0,th:0,dth:0,hy:yc,dhy:0,u:1,v:0,r:0,ha:0,dha:0,wheel:0,rud:0,thr:0,throttle:0,bow:0,bt:0,anc:null,lines:[],parted:null,bump:0,hits:[],ug:0,vg:0});nx_=1e9}
+ // one fender out or in. fend is the whole side: in when the last one is, and out again with the first
+ s.hang=(k,i,on)=>{const H=s.hung[k];if(!s.fend[k])for(const q of H)q.on=false;H[i].on=on;s.fend[k]=H.some(q=>q.on)};
+ s.hangAll=(k,on)=>{s.fend[k]=on;if(on&&!s.hung[k].some(q=>q.on))for(const q of s.hung[k])q.on=true};
  // tie up to whatever is close alongside: bow and stern lines and two springs. Where they lead from on deck is an estimate
  s.alongside=(reach=2.2,par0=.94)=>{if(!s.solids)return null;const cs=Math.cos(s.psi*D2),sn=Math.sin(s.psi*D2);let best=null;for(const q of s.solids(s.x,s.z,14)){if(q.r||!q.tie)continue;const dx=s.x-q.x,dz=s.z-q.z,l=dx*q.ux+dz*q.uz,n=-dx*q.uz+dz*q.ux,par=Math.abs(-sn*q.ux+cs*q.uz);if(par<par0||Math.abs(l)>q.l+6||q.l<4)continue;const gap=Math.abs(n)-q.w-2.73;if(gap<reach&&(!best||gap<best.gap))best={q,gap,g:Math.sign(n)}}return best};
  // one line, by its key in LINES. False when the dock is too far off or she is moving too fast to get it ashore
- s.put=k=>{const b=s.alongside(5,.7);if(!b||Math.hypot(s.ug,s.vg)>.8)return false;const{q,g}=b,cs=Math.cos(s.psi*D2),sn=Math.sin(s.psi*D2),f=Math.sign(-sn*q.ux+cs*q.uz),l0=(s.x-q.x)*q.ux+(s.z-q.z)*q.uz,nA=-q.uz*g,nB=q.ux*g,port=Math.sign(-(cs*nA+sn*nB))||1,[,a,y,z,o]=LINES[k];
-  const l=cl_(l0+f*(z-zc+o),-q.l+.3,q.l-.3),n=(q.w-.25)*g,x=q.x+q.ux*l-q.uz*n,w=q.z+q.uz*l+q.ux*n,p=[port*a,y,z],e={k,p,q:[x,w,q.top,q.float],L:1,T:0};e.d=span(e);if(e.d>15)return false;e.L=Math.max(1.2,e.d+.08);s.lines=s.lines.filter(v=>v.k!==k);s.lines.push(e);return true};
+ s.put=k=>{const e=Math.hypot(s.ug,s.vg)>.8?null:s.spot(k);if(!e)return false;s.lines=s.lines.filter(v=>v.k!==k);s.lines.push(e);return true};
+ // where that line would go, from deck to dock, or null
+ s.spot=k=>{const b=s.alongside(5,.7);if(!b)return null;const{q,g}=b,cs=Math.cos(s.psi*D2),sn=Math.sin(s.psi*D2),f=Math.sign(-sn*q.ux+cs*q.uz),l0=(s.x-q.x)*q.ux+(s.z-q.z)*q.uz,nA=-q.uz*g,nB=q.ux*g,port=Math.sign(-(cs*nA+sn*nB))||1,[,a,y,z,o]=LINES[k];
+  const l=cl_(l0+f*(z-zc+o),-q.l+.3,q.l-.3),n=(q.w-.25)*g,x=q.x+q.ux*l-q.uz*n,w=q.z+q.uz*l+q.ux*n,p=[port*a,y,z],e={k,p,q:[x,w,q.top,q.float],L:1,T:0};e.d=span(e);if(e.d>15)return null;e.L=Math.max(1.2,e.d+.08);return e};
  const span=l=>{const cs=Math.cos(s.psi*D2),sn=Math.sin(s.psi*D2),b=l.p[2]-zc;return Math.hypot(l.q[0]-s.x-cs*l.p[0]+sn*b,l.q[1]-s.z-sn*l.p[0]-cs*b,.5+l.q[2]-(l.q[3]?0:s.tide)-(s.hy+l.p[1]-yc))};
  s.tie=()=>{if(!s.alongside()||Math.hypot(s.ug,s.vg)>.5)return false;s.lines=[];for(const k in LINES)s.put(k);return s.lines.length>0};
  // haul in (d<0) or ease (d>0), meters. A person on a winch gets no more in once the pull is past 600 kg
  s.adjust=(k,d)=>{const l=s.lines.find(v=>v.k===k);if(l&&(d>0||l.T<6e3))l.L=cl_((d<0?Math.min(l.L,l.d+.02):l.L)+d,1,30)};
+ // the same by hand, by as much as the hand moves: slack comes in three times as fast, and the harder she pulls the less comes in
+ s.work=(l,d)=>{if(d<0)d*=l.L-l.d>.1?3:cl_(1.25-l.T/5200,0,1);l.L=cl_(l.L+d,1,30)};
  // when the tide setting changes, someone tends the lines
  s.tend=()=>{for(const l of s.lines)l.L=(l.d=span(l))+.08};
  // let go the anchor from the roller: chain runs out until the anchor lies on the bottom, and no more until somebody says so. veer: more or less chain, in meters
