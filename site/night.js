@@ -25,10 +25,10 @@ q=vec3(position.x*2.,(s-f)/max(.001,s<f?f-a:b-f),L*s);k=vec4(hue.rgb,hue.a*dusk*
   if(town){for(const q of town.lamps)add(...q,WARM,1,.85);for(const q of town.lit)add(...q,WINDOW,0,.22)}
   L.forEach(([x,y,z,c,size,path],i)=>{pg.attributes.position.array.set([x,y,z],i*3);pg.attributes.col.array.set([...c,size],i*4);S.geometry.attributes.at.array.set([x,y,z,0],i*4);S.geometry.attributes.hue.array.set([...c,path],i*4)});
   pg.setDrawRange(0,L.length);S.geometry.instanceCount=L.length;for(const g of[pg,S.geometry])for(const k of['position','col','at','hue'])if(g.attributes[k])g.attributes[k].needsUpdate=true;near=[]}
- return{get count(){return L.length},grp,update(s,eye,dusk,Bi,town,harbor){const on=dusk>.01;P.visible=S.visible=S2.visible=on;const nr=U.near.value;if(!on){for(const q of nr)q.w=0;return}
+ return{get count(){return L.length},grp,update(s,eye,dusk,Bi,town,harbor,own=[]){const on=dusk>.01;P.visible=S.visible=S2.visible=on;const nr=U.near.value;if(!on){for(const q of nr)q.w=0;return}
   const g=(town?town.at:0)+(harbor?harbor.at*3:0)+Math.round(s.tide*20)*.01;if(g!==sig){sig=g;gather(s,town,harbor)}
   grp.position.set(ox-s.x,0,oz-s.z);const u=RM.uniforms,w=S2.material.uniforms;u.eye.value.copy(eye).sub(grp.position);w.eye.value.copy(eye);u.t.value=w.t.value=s.t%3600;u.chop.value=w.chop.value=Math.min(1,s.kn/25);
-  let n=0;const A=S2.geometry.attributes,{LP,LC,lampsOn}=shore;for(let i=0;i<lampsOn.length&&n<K;i++){if(!lampsOn[i]||LC[i*4+3]<=0)continue;const x=LP[i*3],z=LP[i*3+2];if(x*x+z*z>4e7)continue;A.at.array.set([x,LP[i*3+1],z,0],n*4);A.hue.array.set([LC[i*4],LC[i*4+1],LC[i*4+2],.9],n*4);n++}S2.geometry.instanceCount=n;S2.visible=n>0;A.at.needsUpdate=A.hue.needsUpdate=true;
+  let n=0;const A=S2.geometry.attributes,{LP,LC,lampsOn}=shore;for(let i=0;i<lampsOn.length&&n<K;i++){if(!lampsOn[i]||LC[i*4+3]<=0)continue;const x=LP[i*3],z=LP[i*3+2];if(x*x+z*z>4e7)continue;A.at.array.set([x,LP[i*3+1],z,0],n*4);A.hue.array.set([LC[i*4],LC[i*4+1],LC[i*4+2],.9],n*4);n++}for(const q of own){if(n>=K)break;A.at.array.set([q.x,q.y,q.z,0],n*4);A.hue.array.set([...q.c,q.a],n*4);n++}S2.geometry.instanceCount=n;S2.visible=n>0;A.at.needsUpdate=A.hue.needsUpdate=true;
   // the three wharf lamps closest to her light her sides
   if(tick++%20===0)near=L.filter(q=>q[3]===WARM).map(q=>[Math.hypot(q[0]+ox-s.x,q[2]+oz-s.z),q]).sort((a,b)=>a[0]-b[0]).slice(0,3);
   for(let i=0;i<3;i++){const q=near[i];if(!q||q[0]>40){nr[i].w=0;continue}v.set(q[1][0]+ox-s.x,q[1][1],q[1][2]+oz-s.z).applyMatrix4(Bi);nr[i].set(v.x,v.y,v.z,dusk*1.1)}}}}

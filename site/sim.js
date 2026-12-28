@@ -8,6 +8,14 @@ const RK=[0,1,2,3,4,5,6,7,8,9,10,12],RN=[0,95,320,690,1180,1830,2750,3950,6900,1
 // docklines: name, then where each leaves her deck (out, up, along) and how far along the dock from there it is made fast. All estimates
 export const LINES={bow:['Bow line',1.15,2.95,7.4,3.2],stern:['Stern line',1.7,2.5,-7.6,-3.2],fore:['Bow spring',1.9,2.8,5.2,-6.5],aft:['Stern spring',2.1,2.5,-5.6,6.5]};
 // 16 mm nylon, estimated: pull in newtons from the stretch as a share of its length, damping, and the pull that parts it (about 6 t)
+// the anchor and its chain. Roller, anchor and chain from docs/BOAT_DATA.md (the chain's weight there is an estimate). Everything else here is an estimate:
+// holding power in newtons once dug in, how far it drags to dig in, speeds of letting out and hauling in m/s, and the most the windlass pulls
+export const ANCHOR={roller:[.388,3.51,9.61],chain:100,w:3.3*.87*9.81,kg:89,hold:2.6e4,dig:3,out:.8,in:.3,pull:9e3};
+// a hanging chain: horizontal distance D, height h, length S. Gives the horizontal pull and the slope of the chain at the anchor
+export function chain(D,h,S,w=ANCHOR.w){if(S<=h||D<=S-h)return[0,0];const H1=w*(S*S-h*h)/(2*h),D1=H1/w*Math.acosh(1+w*h/H1);
+ if(D<=D1){let a=0,b=H1;for(let i=0;i<26;i++){const H=(a+b)/2,q=Math.sqrt(h*h+2*h*H/w);S-q+H/w*Math.acosh(1+w*h/Math.max(H,1e-3))<D?a=H:b=H}return[(a+b)/2,0]}
+ const c=Math.sqrt(S*S-h*h),far=.9995*c,d=Math.min(D,far);let a=Math.log(d/20),b=Math.log(1e5);for(let i=0;i<30;i++){const m=(a+b)/2,A=Math.exp(m);2*A*Math.sinh(Math.min(300,d/2/A))>c?a=m:b=m}
+ const A=Math.exp((a+b)/2),H=A*w,V=w/2*(h/Math.tanh(d/2/A)-S);return[H+6e4*Math.max(0,D-far),Math.max(0,V/H)]}
 const LINE={k1:2e4,k2:6.2e5,c:5e3,parts:6.2e4};
 export const GEAR={motor:120e3,ahead:13e3,astern:8e3,spool:.7,walk:.13,prop:[-.338,-7.782],bow:1800,bowAt:[-.141,7.019],rudder:2.04,rudderAt:[-.48,-8.74],rudderRate:5,
  side:[51.5,1.91,.99],rig:[18.1,9.22,.05],front:[17.1,2.12],rigFront:[12,9.5]};
@@ -160,7 +168,13 @@ export function makeSim(D){
    const e=wrap(to-s.psi),tk=s.mode==='sail'&&!s.wear&&Math.abs(e)>18&&ab<75&&wrap(to-s.twd)*wrap(s.psi-s.twd)<0,hard=tk||s.mode==='motor'?35:27,lim=s.wear?19:hard>30?35:Math.abs(e)>25?23:30; // tacking, the helm goes hard over: leeway and the swing of her stern take half of it away
    s.ie=cl_((s.ie||0)+e*dt*.06,-9,9);const c=cl_(cl_(e*1.25+s.ie-s.r/D2*3.4,-lim,lim)*cl_(5.5/Math.max(2,spd+.5),tk?1:.6,1.6),-hard,hard);s.wheel+=cl_(cl_(c*(s.u<-.15?-10:10),-350,350)-s.wheel,-170*dt,170*dt)}
   {const q=GEAR.rudderRate*(s.hand?5:1)*dt;s.rud+=cl_(s.wheel/10-s.rud,-q,q)} // s.hand: someone has the tiller
-  if(s.mode==='anchor'){const e=wrap(s.twd+9*Math.sin(s.t*.07)-s.psi)*D2;N+=e*spdN(V10)-s.r*2.2e6;X-=ug*9e3;P-=vg*2.4e4;if(!s.ap)s.ap=[s.x,s.z];const dx=s.ap[0]-s.x,dz_=s.ap[1]-s.z,d=Math.hypot(dx,dz_);if(d>5){const F=Math.min(4e4,1500*(d-5));P+=F*(dx*cs+dz_*sn)/d;X+=F*(-dx*sn+dz_*cs)/d}}else s.ap=null;
+  // ---- the anchor, if it is down. It holds what it has dug in for, less when the chain pulls it upward, and drags when that is not enough
+  if(s.anc){const k=s.anc,A=ANCHOR,a=A.roller[0],b=A.roller[2]-zc,h=A.roller[1]-yc,g=cl_(k.want-k.out,-A.in*dt*(k.T>A.pull?0:1),A.out*dt);k.out+=g;k.run=Math.abs(g)>1e-6?Math.sign(g):0;k.stuck=k.want<k.out-.01&&k.T>A.pull;
+   const ex=k.x-s.x,ez=k.z-s.z,ea=cs*ex+sn*ez-a,eb=-sn*ex+cs*ez-b,D=Math.hypot(ea,eb)||1e-6,up=s.hy+h+b*st-a*sp-.5+s.tide-(s.floor?s.floor(k.x,k.z):-s.depth||-6);k.h=up;k.D=D;
+   if(k.out<=.6&&k.want<=0)s.anc=null;else if(k.out<up){k.x-=(cs*ea-sn*eb)*Math.min(1,dt);k.z-=(sn*ea+cs*eb)*Math.min(1,dt);k.set=0;k.T=k.H=0;k.off=true;k.drag=0} // hanging from the bow
+   else{k.off=false;const[H0,sl]=chain(D,up,k.out),va=(vg-s.r*b)*ea/D+(ug+s.r*a)*eb/D,H=H0>20?Math.max(0,H0-cl_(3e3*va,-H0*.6,H0*.6)):0,hold=(A.kg*6+A.hold*k.set)*cl_(1-sl/.28,.06,1);k.hold=hold;k.H=H;k.slope=sl;k.T=Math.hypot(H,A.w*up+H*sl);
+    let v=H0>hold?Math.min(2.5,(H0-hold)/8e3+.02):0;k.drag+=(v-k.drag)*Math.min(1,dt*2);if(v){const m=v*dt;k.x-=(cs*ea-sn*eb)/D*m;k.z-=(sn*ea+cs*eb)/D*m;k.set=cl_(k.set+(sl<.14&&v<.7?m/A.dig:-m/A.dig),0,1)}
+    if(H){const fa=H*ea/D,fb=H*eb/D;P+=fa;X+=fb;N+=fb*a-fa*b;K-=fa*h;M-=fb*h}const V=A.w*Math.min(k.out,up)+H*sl;Y-=V;M-=V*b;K-=V*a}}
   // ---- motion
   const u0=s.u;s.u+=(X/Mx-s.v*s.r*1.2)*dt;s.v+=(P/My+u0*s.r*(Mx/My))*dt;s.r+=N/Iz*dt;s.dhy+=Y/Mh*dt;const dp0=s.dphi;s.dphi+=K/Ix*dt;s.dth+=M/Iy*dt;
   s.hy+=s.dhy*dt;s.phi+=s.dphi*dt;s.th+=s.dth*dt;s.psi=(s.psi+s.r/D2*dt+360)%360;s.x+=(-sn*s.u+cs*s.v+cwx)*dt;s.z+=(cs*s.u+sn*s.v+cwz)*dt;s.leeway=spd>.4?Math.atan2(-s.v,s.u)/D2:0;s.vol=vol;s.X=X;s.K=K;
@@ -170,7 +184,7 @@ export function makeSim(D){
   if(s.helm==='locked')s.dha=-s.ha*3;else{if(s.helm==='free')tq-=12*s.dha;else if(s.helm==='damped')tq-=850*s.dha;else tq+=cl_(-3200*a-900*da,-250,250);da+=tq/I*dt;s.dha=da-s.dphi}
   s.ha+=s.dha*dt;const hl=s.helmLim||[-25*D2,25*D2];if(s.ha<hl[0]||s.ha>hl[1]){s.ha=cl_(s.ha,...hl);s.dha*=-.2}}
  const spdN=v=>9e3+260*v*v;
- function reset(){Object.assign(s,{phi:0,dphi:0,th:0,dth:0,hy:yc,dhy:0,u:1,v:0,r:0,ha:0,dha:0,wheel:0,rud:0,thr:0,throttle:0,bow:0,bt:0,ap:null,lines:[],parted:null,bump:0,hits:[],ug:0,vg:0});nx_=1e9}
+ function reset(){Object.assign(s,{phi:0,dphi:0,th:0,dth:0,hy:yc,dhy:0,u:1,v:0,r:0,ha:0,dha:0,wheel:0,rud:0,thr:0,throttle:0,bow:0,bt:0,anc:null,lines:[],parted:null,bump:0,hits:[],ug:0,vg:0});nx_=1e9}
  // tie up to whatever is close alongside: bow and stern lines and two springs. Where they lead from on deck is an estimate
  s.alongside=(reach=2.2,par0=.94)=>{if(!s.solids)return null;const cs=Math.cos(s.psi*D2),sn=Math.sin(s.psi*D2);let best=null;for(const q of s.solids(s.x,s.z,14)){if(q.r||!q.tie)continue;const dx=s.x-q.x,dz=s.z-q.z,l=dx*q.ux+dz*q.uz,n=-dx*q.uz+dz*q.ux,par=Math.abs(-sn*q.ux+cs*q.uz);if(par<par0||Math.abs(l)>q.l+6||q.l<4)continue;const gap=Math.abs(n)-q.w-2.73;if(gap<reach&&(!best||gap<best.gap))best={q,gap,g:Math.sign(n)}}return best};
  // one line, by its key in LINES. False when the dock is too far off or she is moving too fast to get it ashore
@@ -182,6 +196,9 @@ export function makeSim(D){
  s.adjust=(k,d)=>{const l=s.lines.find(v=>v.k===k);if(l&&(d>0||l.T<6e3))l.L=cl_((d<0?Math.min(l.L,l.d+.02):l.L)+d,1,30)};
  // when the tide setting changes, someone tends the lines
  s.tend=()=>{for(const l of s.lines)l.L=(l.d=span(l))+.08};
+ // let go the anchor from the roller: chain runs out until the anchor lies on the bottom, and no more until somebody says so. veer: more or less chain, in meters
+ s.drop=()=>{if(s.anc)return;const cs=Math.cos(s.psi*D2),sn=Math.sin(s.psi*D2),a=ANCHOR.roller[0],b=ANCHOR.roller[2]-zc,x=s.x+cs*a-sn*b,z=s.z+sn*a+cs*b;s.anc={x,z,out:.7,want:0,set:0,T:0,H:0,h:0,D:0,drag:0,off:true,run:0};s.anc.want=Math.ceil(s.tide-(s.floor?s.floor(x,z):-6)+3.6)};
+ s.veer=d=>{if(s.anc)s.anc.want=cl_(Math.round(s.anc.want+d),0,ANCHOR.chain)};
  s.db0=0;s.step=step;s.reset=reset;s.yc=yc;s.zc=zc;s.Zm=Zm;
  s.run=T=>{for(let i=0;i<T*120;i++)step(1/120)};
  return s}

@@ -48,7 +48,7 @@ export function makeSound(A,out=A.destination){
   // puffs a second or three long, on top of the gusts in the wind itself
   if(t>next){next=t+.5+Math.random()*2.2;puffTo=Math.pow(Math.random(),1.4)}puff+=(puffTo-puff)*Math.min(1,dt*1.6);
   to(deck.frequency,in_?520:9000,.2);to(wind.g.gain,LOUD.wind*Math.pow(W,1.5)*(.35+.9*puff+.25*s.gust)*(in_?.35:1),.25);to(wind.lo.frequency,130+150*W+170*puff*W,.3);
-  let f=0;for(const k in s.sails){const q=s.sails[k];f+=q.set*(1-q.fill)*q.area0/40*cl(q.vv/9,0,1.4)}if(s.mode==='anchor'||s.mode==='moored')f=0;
+  let f=0;for(const k in s.sails){const q=s.sails[k];f+=q.set*(1-q.fill)*q.area0/40*cl(q.vv/9,0,1.4)}if(s.mode==='moored')f=0;
   // cloth does not hum: each flap is its own, quicker in more wind
   if(t>flapT){flapT=t+(.09+Math.random()*.22)/(.6+.5*W);flap=Math.random()<.25?.15:.5+Math.random()*.5}to(luff.g.gain,LOUD.luff*Math.min(1.2,f)*flap,.022);to(luff.f.frequency,150+80*flap+40*W,.05);
   const T=Math.abs(s.thr),P=Math.pow(T,1.6)*(1+.5*(1-cl(Math.abs(s.u)/3,0,1)))*(s.thr<0?1.25:1);to(wash.g.gain,LOUD.wash*P*(.75+.4*puff),.35);to(wash.f.frequency,170+260*T,.3);to(boil.g.gain,LOUD.wash*.22*P*(.4+.9*puffTo),.4);
@@ -61,6 +61,8 @@ export function makeSound(A,out=A.destination){
   {const near=in_?.4:1,shy=ear.day>.45?ear.shore:0;if(shy>0&&(cry-=dt)<0){cry=(16+Math.random()*60)/shy;api.gull(near*(.35+.65*Math.random())*(.5+.5*shy))}
    const blow=cl((s.tws-2.2)/7,0,1.4);if(ear.harbor*blow>.02&&(ring-=dt)<0){ring=(4+Math.random()*12)/(.35+blow);api.pole(near*ear.harbor*(.3+.7*Math.random())*Math.min(1,.4+blow))}}
   if(s.slam>1.2){api.bump(.5,false);s.slam=0}
+  // chain over the roller
+  if(s.anc?.run&&p(9))api.knock(.3+.3*Math.random());
   // docklines: nothing below about 200 kg, then more often and louder, most of all while the pull is changing
   const L=Math.max(0,...s.lines.map(l=>l.T)),d=(L-was)/Math.max(dt,.004);was=L;const h=cl((L-2e3)/1.4e4,0,1);if(h>0&&t>busy&&p(.35+1.3*h+cl(Math.abs(d)/4e3,0,1.5)))busy=t+api.moan(h,d)*(.8+Math.random()*.9)};
  return api}

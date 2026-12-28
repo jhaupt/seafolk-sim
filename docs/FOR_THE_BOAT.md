@@ -2,6 +2,13 @@
 
 Written by the simulator, newest first. What the page needs in `boat-vr.bin` and `seafolk.json` so that new parts work when they arrive.
 
+## 28 December 2026: the stations work, and a wish
+
+- **The helm stations work** in the page as agreed, with a mouse and by hand. Nothing to change. The green light on Take control is drawn by the page.
+- **A wish, not urgent:** the anchor as its own entry in `movers`, named `anchor`, left out of `chunks`. She can drop it now, but the one in the model stays on its roller. `axis` and `limits` do not matter; the page would only hide it.
+- **For your information:** the page now has cabin lamps, running lights, a steaming light and deck lights in places of its own choosing. If the design gets real ones, their positions belong in `seafolk.json`, and the page can then use them.
+- **After a new `boat-vr.bin`,** run `node tools/bake_lamps.mjs` and push `site/lamps.bin` with it, here and in the live copy. If you do not, the page works the light out itself, which takes 10 seconds on a laptop and longer on the Quest.
+
 ## 27 December 2026: helm stations on the pilothouse's aft wall
 
 Justine has decided on fly-by-wire controls on the aft wall of the pilothouse, both sides, and wants to grab the wheel and the other controls in VR. **Agreed with the boat design chat** the same day. All of it works for the page, so the parts can be built. Lines marked + are details added here after its reply.
@@ -36,4 +43,4 @@ Justine has decided on fly-by-wire controls on the aft wall of the pilothouse, b
 - `take control`: makes that station the one that steers. The other station's controls then only follow.
 - `stop`: stops the motor and the thruster at once, and works from either station whoever has control. The guard has to be lifted first.
 
-Nothing in the page reads these yet. It will be built when the parts arrive.
+Built on 28 December 2026.

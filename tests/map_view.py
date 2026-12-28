@@ -23,7 +23,7 @@ with sync_playwright() as pw:
     shot('greenport',at(-72.352,41.098,45,"vr.ui.orb.a=3.6;vr.ui.orb.e=.12"))
     shot('high',at(-72.352,41.098,45,"vr.ui.orb.d=140;vr.ui.orb.e=.6"))
     shot('gut',at(-72.225,41.150,20,"vr.ui.orb.a=3.3;vr.ui.orb.d=35;vr.ui.orb.e=.1"))
-    shot('buoy',"(()=>{const q=vr.shore.all.find(q=>q.s==='pillar'),s=vr.sim;vr.start('anchor');vr.ui.orb=null;vr.go(vr.PLACES[12]);s.x=q.x-22;s.z=q.z+9;s.psi=0;vr.yaw=-Math.PI/2-2})()",3)
+    shot('buoy',"(()=>{const q=vr.shore.all.find(q=>q.s==='pillar'),s=vr.sim;vr.start('motor');vr.ui.orb=null;vr.go(vr.PLACES.find(p=>p[0]==='Foredeck'));s.x=q.x-22;s.z=q.z+9;s.psi=0;vr.yaw=-Math.PI/2-2})()",3)
     shot('helm',at(-72.40,40.985,60,"vr.start('sail');vr.sit()"))
     p.evaluate("vr.openChart(true)"); p.evaluate(STEP,8); p.wait_for_timeout(300); p.screenshot(path=O+'/map_chart.png'); p.evaluate("vr.cv_.m=6"); p.evaluate(STEP,8); p.screenshot(path=O+'/map_chart_near.png')
     c=p.locator('#cc').bounding_box(); p.mouse.click(c['x']+c['width']/2+90,c['y']+c['height']/2); p.wait_for_timeout(100); ok('chart answers a tap: '+p.locator('#cp span').inner_text(),p.locator('#cp').is_visible())

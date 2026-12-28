@@ -4,8 +4,10 @@
 // The lamps belong to the simulator, not to the boat's design: port, forward, and a height inside the cabin to look up from.
 // Each hangs under whatever is overhead there, so they follow the boat when she changes.
 export const LAMPS=[['Saloon, port',1.35,1.25,1.5],['Saloon, starboard',-1.35,1.25,1.5],['Saloon, aft port',1.55,-1.2,1.5],['Saloon, aft starboard',-1.55,-1.2,1.5],['Galley',1.8,-4.2,1.3],['Aft head',-1.45,-4.3,1.3],['Machine room',-.5,-5.8,1.2],['Port berth',1.35,3.7,1.4],['Vanity',-1.2,3.5,1.4],['Closets',.3,4.4,1.6],['Forward head',.3,6.9,1.7],['Pilothouse',.75,-2.5,3.0]];
+// Lights under the spreaders that shine on the deck: to port, up, forward. Placeholders too
+export const FLOODS=[[.95,12.35,-2.2],[-.95,12.35,-2.2],[.85,13.35,3.1],[-.85,13.35,3.1]];
 const T={u1:Uint8Array,i1:Int8Array,u2:Uint16Array,u4:Uint32Array,f4:Float32Array},C=.15,O=[-3,-.6,-9.6],N=[40,34,132],REACH=4,cl=(x,a,b)=>x<a?a:x>b?b:x;
-// walls: what stops light. all: what is lit. Gives back two bytes a corner for each mesh: light, and how much it is indoors
+// walls: what stops light. all: what is lit. Gives back three bytes a corner for each mesh: light of the lamps, how much it is indoors, light of the deck lights
 export function light(walls,all,buf,s,lo){
  const arr=([o,n,t])=>new T[t](buf,o,n),k=s/1000,V=[];let nt=0;
  for(const m of walls)if(m.t!==5)nt+=m.i[1]/3;
@@ -28,7 +30,7 @@ export function light(walls,all,buf,s,lo){
  // around the globe, so that shadows are soft
  const G=[[.07,0,.04],[-.07,.02,.04],[0,-.03,-.08]];
  const seen=new Map(),out=[];
- for(const m of all){const p=arr(m.p),n=arr(m.n),a=arr(m.a),r=new Uint8Array(p.length/2);out.push(r);if(m.t===5)continue;
+ for(const m of all){const p=arr(m.p),n=arr(m.n),a=arr(m.a),r=new Uint8Array(p.length/4*3);out.push(r);if(m.t===5)continue;
   for(let i=0;i<p.length;i+=4){const px=p[i]*k+lo[0]/1000,py=p[i+1]*k+lo[1]/1000,pz=p[i+2]*k+lo[2]/1000;if(py>4.4)continue;
    const l=Math.hypot(n[i],n[i+1],n[i+2])||1,nx=n[i]/l,ny=n[i+1]/l,nz=n[i+2]/l,h=(Math.round(px*40)+200)+400*((Math.round(py*40)+100)+300*((Math.round(pz*40)+400)+1000*((Math.round(nx*2)+2)+5*((Math.round(ny*2)+2)+5*(Math.round(nz*2)+2)))));
    let v=seen.get(h);if(v===undefined){const x=px+nx*.025,y=py+ny*.025,z=pz+nz*.025;let sum=0,room=0;
@@ -38,7 +40,9 @@ export function light(walls,all,buf,s,lo){
     // indoors if there is a wall whichever way it looks
     let hit=0;const ox=Math.abs(nx)<.7?1:0,oy=1-ox;let ux=ny*0-nz*oy,uy=nz*ox-nx*0,uz=nx*oy-ny*ox;const ul=Math.hypot(ux,uy,uz)||1;ux/=ul;uy/=ul;uz/=ul;const wx=ny*uz-nz*uy,wy=nz*ux-nx*uz,wz=nx*uy-ny*ux;
     for(const[A,B]of[[0,0],[.8,0],[-.8,0],[0,.8],[0,-.8]]){const e=Math.hypot(1,A,B),dx=(nx+ux*A+wx*B)/e,dy=(ny+uy*A+wy*B)/e,dz=(nz+uz*A+wz*B)/e;if(ray(x,y,z,dx||1e-6,dy||1e-6,dz||1e-6,5,true)<5)hit++}
-    v=[sum,hit>4?1:hit>3?.6:0,Math.min(1,room*1.6)];seen.set(h,v)}
-   const old=(a[i+1]/255)**2*2,b=v[0]+v[1]*old*.36*v[2];r[i/2]=Math.round(255*Math.sqrt(Math.min(2,b)/2));r[i/2+1]=Math.round(255*v[1])}}
+    // from the spreaders, straight down and out to about 60 degrees
+    let deck=0;for(const f of FLOODS){const dx=f[0]-x,dy=f[1]-y,dz=f[2]-z,d=Math.hypot(dx,dy,dz),c=(dx*nx+dy*ny+dz*nz)/d,cone=cl((dy/d-.42)/.4,0,1);if(c<=0||!cone||ray(x,y,z,dx/d,dy/d,dz/d,d,true)<d)continue;deck+=c*cone*36/(d*d)}
+    v=[sum,hit>4?1:hit>3?.6:0,Math.min(1,room*1.6),deck];seen.set(h,v)}
+   const old=(a[i+1]/255)**2*2,b=v[0]+v[1]*old*.36*v[2];const o=i/4*3;r[o]=Math.round(255*Math.sqrt(Math.min(2,b)/2));r[o+1]=Math.round(255*v[1]);r[o+2]=Math.round(255*Math.sqrt(Math.min(2,v[3])/2))}}
  return{at,out,corners:seen.size}}
 if(typeof self!=='undefined'&&typeof window==='undefined')self.onmessage=e=>{const{walls,all,buf,s,lo}=e.data,r=light(walls,all,buf,s,lo);self.postMessage(r,r.out.map(q=>q.buffer))};
