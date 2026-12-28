@@ -22,13 +22,15 @@ export function makeSim(D){
  // ---- sails
  const V=(a,b)=>[b[0]-a[0],b[1]-a[1],b[2]-a[2]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],len=a=>Math.hypot(...a),nrm=a=>{const l=len(a);return[a[0]/l,a[1]/l,a[2]/l]};
  const rot=(p,k,a)=>{const c=Math.cos(a),q=Math.sin(a),x=cr(k,p),d=dot(k,p)*(1-c);return[p[0]*c+x[0]*q+k[0]*d,p[1]*c+x[1]*q+k[1]*d,p[2]*c+x[2]*q+k[2]*d]};
- const JL=D.leads.outer_jib_lead,TL=D.leads.top_foresail_lead,W=D.winches;
+ const FL=D.leads.outer_jib_lead,JL=D.leads.jib_lead,TL=D.leads.top_foresail_lead,W=D.winches;
  // sheet points on deck for the three booms are placeholders until the deck gear is designed
  const RIG={main:{I:2600,wt:95,at:.90,lead:[[0,2.62,-6.85]],max:72,roach:1.13,parts:4,winch:[W.winch3]},
   main_staysail:{I:1100,wt:55,at:.92,lead:[[0,3.72,-1.15]],max:78,roach:1,parts:3,winch:[W.winch7]},
   inner_staysail:{I:800,wt:50,at:.93,lead:[[0,2.86,4.35]],max:78,roach:1,parts:3,winch:[W.winch8]},
   top_foresail:{I:170,wt:8,at:1,lead:[TL,[-TL[0],TL[1],TL[2]]],max:65,roach:1,parts:1,winch:[W.winch2,W.winch5]},
-  outer_jib:{I:420,wt:20,at:1,lead:[JL,[-JL[0],JL[1],JL[2]]],max:75,roach:1,parts:1,winch:[W.winch1,W.winch6]}};
+  jib:{I:240,wt:11,at:1,lead:[JL,[-JL[0],JL[1],JL[2]]],max:75,roach:1,parts:1,winch:[W.winch1,W.winch6]},
+  // key kept from the single big jib; this is now the flying jib
+  outer_jib:{I:200,wt:9,at:1,lead:[FL,[-FL[0],FL[1],FL[2]]],max:75,roach:1,parts:1,winch:[W.winch2,W.winch5]}};
  for(const k in RIG){const g=RIG[k],q=D.sails[k],T=[0,...q.tack],H=[0,...q.head],C=[0,...q.clew],ax=nrm(V(T,H)),luff=len(V(T,H)),tc=V(T,C),along=dot(tc,ax),foot=[tc[0]-ax[0]*along,tc[1]-ax[1]*along,tc[2]-ax[2]*along],c=len(foot),area=luff*c/2*g.roach;
   s.sails[k]={k,name:q.name,T,H,C,ax,luff,along,foot,c,area0:area,AR:luff*luff/area*1.05,...g,set:1,want:1,reef:0,b:.2,db:0,len:g.lead.map(()=>9),ten:g.lead.map(()=>0),ease:.0,al:0,fill:0,side:1,F:0,vv:0,drive:0,h:0,cut:0,slack:g.lead.map(()=>0),auto:true};}
  const attach=(q,b)=>{const p=[q.foot[0]*q.at*q.scale,0,0];const a=rot([q.foot[0]*q.at*q.scale,q.foot[1]*q.at*q.scale,q.foot[2]*q.at*q.scale],q.ax,b),t=q.along*q.at;return[q.T[0]+a[0]+q.ax[0]*t,q.T[1]+a[1]+q.ax[1]*t,q.T[2]+a[2]+q.ax[2]*t]};
@@ -100,7 +102,7 @@ export function makeSim(D){
   // ---- wind, with gusts and shifts, stronger aloft
   const g1=Math.sin(s.t*.19)*.5+Math.sin(s.t*.43+2)*.3+Math.sin(s.t*1.07+1)*.2;s.gust=g1;const V10=s.kn*KN*(1+.13*g1*s.gusty);s.twd=(s.from+s.gusty*(4*Math.sin(s.t*.051)+2.5*Math.sin(s.t*.13+1))+360)%360;s.tws=V10;
   const wd=(s.twd+180)*D2,wfx=-Math.sin(wd),wfz=Math.cos(wd),wF=wfx*-sn+wfz*cs,wP=wfx*cs+wfz*sn; // air moves this way: forward, to port
-  {const a=wF*V10*1.02-ug,b=wP*V10*1.02-vg;s.aws=Math.hypot(a,b);s.awa=Math.atan2(b,-a)/D2;let up=0;for(const k in s.sails)up+=s.sails[k].set/5; // set sails hide about half of the spars
+  {const a=wF*V10*1.02-ug,b=wP*V10*1.02-vg;s.aws=Math.hypot(a,b);s.awa=Math.atan2(b,-a)/D2;let up=0;for(const k in s.sails)up+=s.sails[k].set/6; // set sails hide about half of the spars
    const part=(A,f,z_,side,gr,c)=>{const q=.5*AIR*c*s.aws*gr*gr,h=(z_[0]-yc)*cp,Z=z_[1]-zc,fx=q*a*f,fp=q*b*A*side;X+=fx;P+=fp;K-=fp*h;N-=fp*Z};
    part(GEAR.side[0],GEAR.front[0],[GEAR.side[1],GEAR.side[2]],cp*cp*.8+.2,.82,.95);part(GEAR.rig[0],GEAR.rigFront[0],[GEAR.rig[1],GEAR.rig[2]],1,.98,1-.5*up)}
   // boat frame -> level frame that turns with the heading: [port, up, forward] from the center of gravity
@@ -113,7 +115,7 @@ export function makeSim(D){
     const r=L(ce),c=L(ch),n=L(n0),hh=Math.max(2,s.hy+r[1]-.5),gr=Math.pow(hh/10,.11)*V10;
     const A=[wP*gr-vg+s.dphi*r[1]+s.r*r[2]-s.db0*0,-s.dphi*r[0]-s.dth*r[2]-s.dhy,wF*gr-ug-s.r*r[0]+s.dth*r[1]];
     let An=dot(A,n)-q.db*cc,Ac=dot(A,c);const v2=An*An+Ac*Ac,vv=Math.sqrt(v2)+1e-6;al=Math.atan2(Math.abs(An),Ac)/D2;const back=al>90,a=back?180-al:al;let CL=lerp(a,LA,LC)*(back?-.7:1),CD=lerp(a,LA,LD)+CL*CL/(Math.PI*q.AR);
-    let bl=1;if(k!=='main')bl=1-.55*cl_((ab-125)/40,0,1);if(k==='outer_jib'||k==='inner_staysail'||k==='main_staysail')bl*=.93;const qd=.5*AIR*v2*area*bl,sg=Math.sign(An)||1;
+    let bl=1;if(k!=='main')bl=1-.55*cl_((ab-125)/40,0,1);if(k==='outer_jib'||k==='jib'||k==='inner_staysail'||k==='main_staysail')bl*=.93;const qd=.5*AIR*v2*area*bl,sg=Math.sign(An)||1;
     const l=[(n[0]*Ac-c[0]*An)/vv*sg,(n[1]*Ac-c[1]*An)/vv*sg,(n[2]*Ac-c[2]*An)/vv*sg],f=[(c[0]*Ac+n[0]*An)/vv,(c[1]*Ac+n[1]*An)/vv,(c[2]*Ac+n[2]*An)/vv],F=[0,1,2].map(i=>qd*(CL*l[i]+CD*f[i]));
     P+=F[0];Y+=F[1]*.6;X+=F[2];K+=r[0]*F[1]*.6-r[1]*F[0];M+=r[2]*F[1]*.6-r[1]*F[2];N+=-F[0]*r[2]+F[2]*r[0];Fn=dot(F,n);q.F=len(F);q.vv=vv;
     tq+=Fn*c0*(1-hf)*(.36+.14*cl_((a-18)/40,0,1));q.drive=F[2];
@@ -126,15 +128,15 @@ export function makeSim(D){
    q.db+=tq/(q.I+(boomed?0:q.area0*4))*dt;q.b+=q.db*dt;const mx=q.max*D2;if(Math.abs(q.b)>mx){if(Math.abs(q.db)>1.2)s.slam=Math.abs(q.db);q.b=Math.sign(q.b)*mx;q.db*=-.15}
    // the crew: trims for the wind the sail feels
    if(s.trim&&q.auto){const ga=Math.atan2(-(wP*V10*1.08-vg),-(wF*V10*1.08-ug))/D2,side=ga>0?1:-1,wrong=Math.sign(q.b)===-side&&Math.abs(q.b)>.12;
-     let tgt=cl_(Math.abs(ga)-(k==='main'?16:15)+Math.max(0,Math.abs(s.phi)/D2-17)*1.2,k==='main'?4:k==='outer_jib'?11:7,q.max-3);
+     let tgt=cl_(Math.abs(ga)-(k==='main'?16:15)+Math.max(0,Math.abs(s.phi)/D2-17)*1.2,k==='main'?4:k==='outer_jib'||k==='jib'?11:7,q.max-3);
      // gybing: haul the booms in before the wind crosses the stern, then ease them out on the new side
-     if(s.irons&&(k==='main'||k==='main_staysail'))tgt=s.kn>24||s.wear?72:48;else if(s.wear&&ab<140&&k!=='outer_jib')tgt=72;
+     if(s.irons&&(k==='main'||k==='main_staysail'))tgt=s.kn>24||s.wear?72:48;else if(s.wear&&ab<140&&k!=='outer_jib'&&k!=='jib')tgt=72;
      const gy=ab>118&&(wrong||(ab>166&&Math.abs(wrap(s.want-s.psi))>6));if(gy)tgt=4;tgt*=D2;
      // tacking: hold the jib aback until the bow is well through the wind, then let it draw
      if(furl&&s.auto&&ab<30&&Math.abs(wrap(s.want-s.psi))>14){if(!q.held)q.held=q.ten[0]+q.len[1]>q.ten[1]+q.len[0]?1:2}else if(!s.auto||ab>=30)q.held=0;
      for(let i=0;i<q.lead.length;i++){let w=furl?((i===0)===(side<0)?dist(q,i,side*tgt):dist(q,i,side*tgt)+1.2):dist(q,i,tgt);if(furl&&q.held)w=q.len[i];const fast=gy?2.4:furl&&ab<60&&Math.abs(q.b/D2)<40?1.6:1;q.len[i]+=cl_(w-q.len[i],-1.5*fast*dt,2.6*fast*dt)}}}
   // shorten sail for the wind
-  if(s.trim&&s.crewReef!==false&&s.mode==='sail'){const a=s.sails,K_=s.kn;a.main.reef=K_>26?2:K_>17.5?1:0;a.top_foresail.want=K_>17.5?0:1;a.outer_jib.want=K_>27?0:K_>17.5?.6:1;a.main_staysail.want=K_>38?0:1;a.main.want=K_>42?0:1;a.inner_staysail.want=1}
+  if(s.trim&&s.crewReef!==false&&s.mode==='sail'){const a=s.sails,K_=s.kn;a.main.reef=K_>26?2:K_>17.5?1:0;a.top_foresail.want=K_>17.5?0:1;a.outer_jib.want=K_>17.5?0:1;a.jib.want=K_>27?0:K_>22?.6:1;a.main_staysail.want=K_>38?0:1;a.main.want=K_>42?0:1;a.inner_staysail.want=1}
   // ---- crew at the wheel
   if(s.auto){if(s.hold==='wind')s.want=(s.twd-s.holdA+360)%360;let to=s.want;if(s.mode==='sail'){const lo=s.kn>24?54:48,a=wrap(to-s.twd);if(Math.abs(a)<lo)to=s.twd+(a<0?-lo:lo);
    // lost steerage close to the wind: bear away and get moving before coming back up
