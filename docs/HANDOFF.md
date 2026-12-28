@@ -24,7 +24,7 @@ Working and live: walking with collisions, doors, sitting at the helm, full rig,
 - Headset: **Quest 3S**, run standalone in its browser.
 - The boat heels around a person who stands plumb. Two calmer settings exist for motion sickness.
 - The rigging stays in view, on the headset too.
-- The bay should look like the bay: a far shore and sky at infinity, with a real water surface to the horizon. Justine may supply her own 360 photo; `OUTSIDE` at the top of the page's script takes it.
+- The bay should look like the bay: a far shore and sky at infinity, with a real water surface to the horizon. Justine may supply her own 360 photo; `OUTSIDE` at the top of the page's script takes it, but then only its brightness follows the hour.
 - The helm is being redesigned in the design work: a flat desk replaces the console, there is **no wheel**, and Justine has her own idea for the control. Do not build new features around the wheel. Everything that uses it already copes when `mv.wheel` is missing.
 
 ## The line between the two projects
@@ -38,7 +38,7 @@ The design sends two files, and nothing else is shared:
 
 `model.json` is the design model's built export (about 57 MB). It is not here. Ask for new versions of the two files from the design chat.
 
-The seated eye position comes from `helmEye: [x, y, z]` in `seafolk.json` (meters, boat axes). If it is missing, the page uses `HELM_EYE` near the top of its script. The design chat pushes new versions of both files straight to `main`, so pull `main` in and rerun the checks before merging other work.
+What the page needs from the design for new parts, such as the helm stations that Justine wants on the pilothouse's aft wall, is in `docs/FOR_THE_BOAT.md`. The seated eye position comes from `helmEye: [x, y, z]` in `seafolk.json` (meters, boat axes). If it is missing, the page uses `HELM_EYE` near the top of its script. The design chat pushes new versions of both files straight to `main`, so pull `main` in and rerun the checks before merging other work.
 
 ## Layout of the code
 
@@ -108,6 +108,18 @@ Justine's idea (27 December 2026), after the rings in Pilotwings: gates of two b
 | Largest righting arm | 0.84 m at 70 degrees | 0.83 m at 70 degrees |
 | Roll period | 5.0 s | nearly 5 s (estimate) |
 
+### Light
+
+Asked for on 27 December 2026: a sun that follows the time of day, with golden hour, sunset and moonlight, and working lights at night.
+
+- `site/almanac.js` works out where the sun, the moon and 963 stars are (`tests/almanac.mjs`: within about 2 minutes of the Naval Observatory's rise and set times). The stars are from the Yale Bright Star Catalogue, packed by `tools/stars/stars.py`.
+- `site/sky.js` turns the height of the sun into colors (`LOOK`, judged by eye, not measured) and sets the shared uniforms in `U`: `amb` light from the sky, `key` from the sun or moon, `day` how bright it is, `dusk` 0 to 1 as lamps come on, and `SUN`, the direction of whichever gives the light. Nothing else decides about light.
+- **The clouds** are the ones that were painted into `bay.jpg` before, now baked without light by `tools/textures/clouds.c` and `clouds.py`: `clouds.jpg` holds cover, skylight and haze, `cloudlight.jpg` sunlight from three directions, which are blended. They do not drift. `bay.jpg` is no longer used.
+- **Cost:** only the dome runs the full sky. Water and haze read a 1024 by 256 picture of it, made again when the sun has moved a fortieth of a degree. Drawing time on a laptop did not change measurably; the Quest has not been measured.
+- **At night:** the chart's buoys and lighthouses already had NOAA's colors and rhythms. `site/night.js` adds lamps on fixed docks at least 3 m wide, anchor lights on some moored boats, red lights on the stacks, and reflections. **All of these are invented**; no list of the real ones was used. The boat has no navigation lights yet: that is for the design.
+- **The time** follows the real clock, New York time, until an hour is chosen in the menu (Go to) or with `,` and `.`. The tide does not follow it. The moon is drawn half again as large as it is.
+- Nothing casts a shadow yet.
+
 ### How she turns
 
 Justine suspected that she turned too easily for a heavy boat with a full keel, and was right (27 December 2026). She came round in 1.6 boat lengths; now it is about 3.7 with full rudder. The figures are in `HULL` in `sim.js`; `tests/turning.mjs` and `tests/tacking.mjs` measure it.
@@ -117,7 +129,9 @@ Justine suspected that she turned too easily for a heavy boat with a full keel, 
 - **Guesses:** the drag coefficient 1.2, how much of the drift and of her speed reaches the rudder (0.75 and 0.85).
 - **Tuned:** with the formulas as they are she took 3.3 lengths. The same ship formulas alone, with her size, give 3.7. Justine thinks 3.7 is right for so full a keel, so `turn` is set to .055 to get it: an estimate, not a finding. The hull sections do count the whole keel: 29.5 m2 in side profile against 29.9 in `BOAT_DATA.md`, 1.9 m or deeper from the heel to past amidships.
 - **How far to trust it:** the ship formulas were fitted to much fuller ships. No measured turning circle of a similar yacht was found. Anything from 3 to 4 lengths is plausible.
-- **Tacking:** the crew puts the helm hard over. In 6 knots of wind she takes 110 s to come through, 89 s in 8, 65 to 75 s in 10 to 14, and stops on the way. At 15 she can miss on one side; from 16 up the crew wears round instead, which takes 3 to 4 minutes.
+- **Tacking:** the crew puts the helm hard over. In 6 knots of wind she takes 104 s to come through, 83 s in 8, 60 to 73 s in 10 to 14, and stops on the way. At 15 she can miss on one side; from 16 up the crew wears round instead, which takes 3 to 4 minutes.
+
+**Leave it so** (Justine, 27 December 2026, after trying it): this is a boat that is really being built, and it already turns better than Justine had imagined for this hull shape. If she does better in real life, all the better. CFD may come later with the boat design chat, and would replace these estimates.
 
 ### Controls
 

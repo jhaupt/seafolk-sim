@@ -20,7 +20,7 @@ const KINDS=[motor,sail,motor,barge,ferry];
 export function drawHarbor({PIC,U,harbor,shore,out,sun}){
  const SU={...shore.SU,sun:{value:sun},eye:{value:new T.Vector3()},t:{value:0}},grp=new T.Group();out.add(grp);
  const VS=body=>`attribute vec3 tc;attribute vec4 at,sz;attribute vec3 hue;uniform vec3 eye;uniform float t,tide;varying vec3 v,q,cl,l;varying float far,st;${PLACE}void main(){${body}q=b;v=b-eye;gl_Position=place(vec4(b,1.));${PULL}}`;
- const FS=PIC+`uniform vec3 sun;varying vec3 v,q,cl,l;varying float far,st;${NOISE}${shore.haze}void main(){vec3 n=normalize(cross(dFdx(q),dFdy(q)));if(dot(n,v)>0.)n=-n;float L=.55+.52*max(0.,dot(n,sun));vec3 c=cl;if(st>.5)c=mix(vec3(.88,.86,.82),vec3(.72,.13,.09),step(.5,fract(l.y*3.5+.5)));if(st<-.5)c*=.94+.1*vn(q*.4);gl_FragColor=vec4(hazy(c*L,v),1.);}`;
+ const FS=PIC+`uniform vec3 sun;varying vec3 v,q,cl,l;varying float far,st;${NOISE}${shore.haze}void main(){vec3 n=normalize(cross(dFdx(q),dFdy(q)));if(dot(n,v)>0.)n=-n;vec3 L=amb*.55+key*.52*max(0.,dot(n,sun));vec3 c=cl;if(st>.5)c=mix(vec3(.88,.86,.82),vec3(.72,.13,.09),step(.5,fract(l.y*3.5+.5)));if(st<-.5)c*=.94+.1*vn(q*.4);gl_FragColor=vec4(hazy(c*L,v),1.);}`;
  const BM=new T.ShaderMaterial({uniforms:SU,side:T.DoubleSide,vertexShader:VS('float r=sin(t*.9+at.x*.7+at.y*.3)*.018*sz.w,c=cos(at.z),s=sin(at.z);vec3 a=position*vec3(sz.y,sz.x*.1*sz.z,sz.x);a.x+=-r*a.y;cl=tc.x<0.?hue:tc;l=a;st=0.;vec3 b=vec3(at.x+a.z*c-a.x*s,.5+a.y+.03*sz.w*sin(t*1.3+at.y),at.y+a.z*s+a.x*c);'),fragmentShader:FS});
  const TM=new T.ShaderMaterial({uniforms:SU,side:T.DoubleSide,vertexShader:VS('cl=hue;st=sz.w;l=position;float f=mix(1.,.62,position.y*step(.5,sz.w));vec3 b=vec3(at.x+position.x*sz.x*f,.5-tide+at.w-1.5+position.y*(sz.y+1.5),at.y+position.z*sz.x*f);'),fragmentShader:FS});
  const set=(g,m,n)=>{const q=new T.InstancedBufferGeometry();for(const k in g.attributes)q.setAttribute(k,g.attributes[k]);if(g.index)q.setIndex(g.index);for(const[k,w]of[['at',4],['sz',4],['hue',3]])q.setAttribute(k,new T.InstancedBufferAttribute(new Float32Array(n*w),w).setUsage(T.DynamicDrawUsage));q.instanceCount=0;const o=new T.Mesh(q,m);o.frustumCulled=false;o.renderOrder=1;grp.add(o);return o};
@@ -32,7 +32,7 @@ export function drawHarbor({PIC,U,harbor,shore,out,sun}){
    A.sz.array.set([b.len,b.beam,b.k===4||b.k===5?1:b.len<8?1.15:1,b.k>1?.25:1],n*4);A.hue.array.set(b.k===4?(b.beam>12?[.45,.17,.13]:[.36,.33,.30]):b.k===5?WHITE:HUES[hash(i)*HUES.length|0],n*3)});
   sets.forEach((s,i)=>{s.geometry.instanceCount=N[i];s.visible=N[i]>0});shown=N.reduce((a,b)=>a+b,0);const A=tanks.geometry.attributes;let n=0;for(const[X,Z,y,r,h,s]of harbor.tanks){if(Math.hypot(X-x,Z-z)>(s?26000:6000))continue;A.at.array.set([X-x,Z-z,0,y],n*4);A.sz.array.set([r,h,0,s?1:-1],n*4);A.hue.array.set([.84,.84,.81],n*3);n++}
   tanks.geometry.instanceCount=n;tanks.visible=n>0;for(const s of[...sets,tanks])for(const k of['at','sz','hue'])s.geometry.attributes[k].needsUpdate=true}
- return{get shown(){return shown},update(s){
+ return{tanks:harbor.tanks,boats:L,get at(){return ox+oz*7},get shown(){return shown},update(s){
   // moored boats lie to the wind and the current together; they are set again when either has changed
   const w=s.from*Math.PI/180,c=s.curTo*Math.PI/180,a=-Math.sin(w)*s.kn*.05+Math.sin(c)*s.cur/.5144,b=Math.cos(w)*s.kn*.05-Math.cos(c)*s.cur/.5144,d=Math.atan2(b,a);
   if(dir===null||Math.abs(d-dir)>.02){dir=d;for(const q of L)if(q.k<2){q.ux=Math.cos(d);q.uz=Math.sin(d)}ox=1e9}

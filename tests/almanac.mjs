@@ -1,0 +1,6 @@
+// the sun and moon against the US Naval Observatory's times for 40.95 N 73.07 W, read from aa.usno.navy.mil on 27 December 2026. usage: node tests/almanac.mjs
+import{sunAt,moonAt,crosses,stars}from'../site/almanac.js';
+const la=40.95,lo=-73.07,S=t=>sunAt(t,la,lo).el,M=t=>moonAt(t,la,lo).el,at=(d,h)=>Date.parse(`${d}T${h}:00-05:00`);let bad=0;
+for(const[d,what,f,h,up,want,tol]of[['2026-06-21','sunrise',S,-.267,1,'04:20',2],['2026-06-21','sunset',S,-.267,0,'19:28',2],['2026-12-27','sunrise',S,-.267,1,'07:16',2],['2026-12-27','sunset',S,-.267,0,'16:31',2],['2026-12-27','end of civil twilight',S,-6,0,'17:02',2],['2026-06-21','moonrise',M,-.26,1,'11:46',5],['2026-06-21','moonset',M,-.26,0,'23:47',5],['2026-12-27','moonset',M,-.26,0,'10:03',5],['2026-12-27','moonrise',M,-.26,1,'21:08',5]]){const t=crosses(f,at(d,'00:05'),h,!!up),e=(t-at(d,want))/6e4,ok=Math.abs(e)<=tol;if(!ok)bad++;console.log(ok?'ok  ':'FAIL',d,what,want,`off by ${e.toFixed(1)} min`)}
+for(const[d,h,w]of[['2026-12-27','12:00',.82],['2026-06-21','12:00',.48]]){const l=moonAt(at(d,h),la,lo).lit,ok=Math.abs(l-w)<.04;if(!ok)bad++;console.log(ok?'ok  ':'FAIL',d,'moon lit',l.toFixed(2),'given',w)}
+const n=stars(),s=n.reduce((a,b)=>b[3]<a[3]?b:a);console.log(n.length,'stars, brightest magnitude',s[3].toFixed(2));console.log(bad?'problems':'all good');process.exit(bad?1:0)

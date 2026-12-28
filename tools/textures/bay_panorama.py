@@ -1,3 +1,4 @@
+# no longer used by the page: see clouds.c
 # paints site/bay.jpg: run after the sky program (gcc -O3 -march=native -ffast-math sky.c -o sky -lm -lpthread; ./sky)
 # the shore here is a rough stand-in and should give way to real terrain
 import numpy as np,cv2
