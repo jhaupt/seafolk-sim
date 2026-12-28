@@ -85,6 +85,24 @@ def split(P,N,L):
         m=(P[i,a]+P[i,b])/2; mn=N[i,a]+N[i,b]; mn/=np.linalg.norm(mn,axis=1,keepdims=True)+1e-9
         P,N=(np.concatenate([np.stack([X[i,a],y,X[i,c]],1),np.stack([y,X[i,b],X[i,c]],1)]) for X,y in((P,m),(N,mn)))
     return np.concatenate([x[0] for x in done]),np.concatenate([x[1] for x in done])
+TEAK=re.compile(r'deck\.(foredeck_|aft_deck_)|rig\.deck_patch')
+def kings(P,Q):
+    # cut the deck along the edges of the king plank, so that each piece lies on one side of a seam
+    for x in(-98,-90,90,98):
+        A,B=[],[]
+        for sgn in(1,-1):
+            for t,q in zip(P,Q):
+                h=(t[:,0]-x)*sgn
+                if (h<=1e-6).all(): continue
+                if (h>=-1e-6).all(): A.append(t); B.append(q); continue
+                o,oq=[],[]
+                for i in range(3):
+                    j=(i+1)%3
+                    if h[i]>=0: o.append(t[i]); oq.append(q[i])
+                    if h[i]*h[j]<0: w=h[i]/(h[i]-h[j]); o.append(t[i]+(t[j]-t[i])*w); oq.append(q[i]+(q[j]-q[i])*w)
+                for k in range(1,len(o)-1): A.append(np.array([o[0],o[k],o[k+1]])); B.append(np.array([oq[0],oq[k],oq[k+1]]))
+        P,Q=np.array(A),np.array(B)
+    return P,Q
 parts=[];col=[];occ=[];doors={};wl=[];MB={};HULL=[]
 for b,pick in recolor(d['bodies']):
     n=b['id'].split('#')[-1]; top=n.split('.')[0]; s=soup(b)
@@ -110,6 +128,7 @@ for b,pick in recolor(d['bodies']):
     inside=top in INSIDE; mx=300 if inside else 420 if top in('pilothouse','deck','framing','ring_frames') and hi[1]<4500 else 900
     hidden=hi[1]<330 and top.startswith('keel')
     if glass: mx=1e9
+    if TEAK.match(n): kind=8; mx=200; P,Q=kings(P,Q); c=lin('#a68a69')
     P2,Q2=split(P,Q,mx)
     parts.append(dict(n=n,P=P2,N=Q2,c=c,kind=kind,door=D))
     if not glass and (not D or MV in('~helm','~love_seat','~recliner','~stove')): occ.append((P,c))
@@ -226,7 +245,7 @@ print('visible',vis.sum(),'of',len(vis),time.time()-t0,flush=True)
 kind=np.array([p['kind'] for p in parts]); 
 mah=np.array([p['kind']==1 and p['c'][0]>p['c'][2]*8 and p['c'][0]<.4 for p in parts])
 tex=np.zeros(len(P3),int); K=kind[pid]
-tex[mah[pid]]=1; tex[(K==4)&(abs(nor[:,1])>.35)]=2; tex[K==5]=3; tex[(K==7)&(abs(nor[:,1])<.7)]=4; tex[(K==7)&(abs(nor[:,1])>=.7)]=1; tex[K==3]=5
+tex[mah[pid]]=1; tex[(K==4)&(abs(nor[:,1])>.35)]=2; tex[K==5]=3; tex[(K==7)&(abs(nor[:,1])<.7)]=4; tex[(K==7)&(abs(nor[:,1])>=.7)]=1; tex[K==3]=5; tex[(K==8)&(nor[:,1]>.6)]=6
 an=abs(nor); X=T/1000
 def uv(t):
     U=np.zeros((len(P3),3,2)); m=t==1; n1=an[m]; x=X[m]
@@ -235,6 +254,13 @@ def uv(t):
     U[m]=q*[1/.5,1/2.]
     m=t==2; U[m]=X[m][:,:,[0,2]]*[1/.635,1/2.4]
     m=t==3; U[m,:,0]=(S[P3[m]]-30000)/10000/.4
+    m=t==6
+    if m.any():
+        # planks 60 mm wide, sprung along the deck's edge forward and straight aft; king plank on the centerline
+        x=X[m]; names=np.array([p['n'] for p in parts])[pid[m]]; fore=np.char.startswith(names,'deck.foredeck')
+        e=x[fore].reshape(-1,3); zz=np.arange(-3.3,10.25,.1); hb=np.array([abs(e[abs(e[:,2]-z)<.12][:,0]).max() for z in zz]); hb=np.convolve(np.pad(hb,3,'edge'),np.ones(7)/7,'valid')
+        ax=abs(x[:,:,0]); q=np.where(fore[:,None],np.interp(x[:,:,2],zz,hb)-ax,ax-.098)/.06/8; cx=ax.mean(1)
+        q=np.where((cx<.09)[:,None],(.18+.64*ax/.09)/8,np.where((cx<.098)[:,None],0,q)); U[m]=np.stack([q,x[:,:,2]/2.4],2)
     m=t==4; x=X[m]; U[m]=np.where((an[m][:,0]>an[m][:,2])[:,None,None],x[:,:,[2,1]],x[:,:,[0,1]])*[1/.512,1/2.]
     return U
 UV=uv(tex)
@@ -250,14 +276,15 @@ quant=lambda x:np.concatenate([np.round((x-lo0)/s0),np.zeros((len(x),1))],1).ast
 def pack(sel):
     vi=P3[sel].ravel(); u=UV[sel].reshape(-1,2).astype('f4'); u=np.round(u*2048)/2048
     key=np.concatenate([vi[:,None].astype('i4'),(u*2048).astype('i4')],1); _,i,inv=np.unique(np.ascontiguousarray(key).view([('',np.int32)]*3).ravel(),return_index=True,return_inverse=True)
-    v=vi[i]; t=tex[sel[0]]; c=C8[v] if t in(0,3,5) else np.full((len(v),3),255,'u1'); gl=np.where(kind[pid[np.repeat(sel,3)[i]]]==2,255,110 if t in(1,2,4) else 30).astype('u1')
-    return dict(t=int(t),p=put(quant(V[v])),n=put(np.concatenate([np.round(Q[v]*127),np.zeros((len(v),1))],1).astype('i1')),c=put(np.concatenate([c,gl[:,None]],1)),a=put(A[v]),u=put(u[i].ravel()),i=put(inv.astype('u4')))
+    v=vi[i]; t=tex[sel[0]]; c=C8[v] if t in(0,3,5,6) else np.full((len(v),3),255,'u1'); gl=np.where(kind[pid[np.repeat(sel,3)[i]]]==2,255,110 if t in(1,2,4) else 20 if t==6 else 30).astype('u1')
+    # a page that does not know the map draws the deck in plain teak color
+    return dict(**(dict(t=0,map='deck') if t==6 else dict(t=int(t))),p=put(quant(V[v])),n=put(np.concatenate([np.round(Q[v]*127),np.zeros((len(v),1))],1).astype('i1')),c=put(np.concatenate([c,gl[:,None]],1)),a=put(A[v]),u=put(u[i].ravel()),i=put(inv.astype('u4')))
 dn=np.array([p['door'] or '' for p in parts])[pid]
 H=dict(lo=lo0.tolist(),s=float(s0),chunks=[],doors={})
 edges=[-99e3,-6194,-4275,-2356,-400,1200,2443,4363,6300,99e3]; b_=np.digitize(cen[:,2],edges)
 up=cen[:,1]>2900
 for zb in range(1,len(edges)):
-    for t in range(6):
+    for t in range(7):
         for u_ in(False,True):
             sel=np.where(vis&(dn=='')&(b_==zb)&(tex==t)&((up==u_)|(t in(1,5))))[0] if not(u_ and t in(1,5)) else []
             if len(sel): H['chunks'].append(pack(sel))
@@ -268,7 +295,7 @@ CP=np.concatenate(col); vx=CP.reshape(-1,3); big=np.linalg.norm(np.cross(CP[:,1]
 H['collide']=colm(CP[big]); print('collide',big.sum())
 for D_,Ps in doors.items():
     e=dict(meshes=[],collide=colm(np.concatenate(Ps)))
-    for t in range(6):
+    for t in range(7):
         sel=np.where((dn==D_)&(tex==t))[0]
         if len(sel): e['meshes'].append(pack(sel))
     if D_=='Companionway hatch': e['j']=[dict(slides=True,axis=jt['pilothouse.companionway.travel.y']['axis'],to=40),dict(slides=True,axis=jt['pilothouse.companionway.travel.x']['axis'],to=680)]
@@ -279,7 +306,7 @@ H['movers']={}
 def line(a,b): a,b=np.array(a,float),np.array(b,float); k=b-a; return [a.tolist(),(k/np.linalg.norm(k)).tolist()]
 for m,bs in MB.items():
     e=dict(meshes=[],parent=None,limits=None)
-    for t in range(6):
+    for t in range(7):
         sel=np.where((dn==m)&(tex==t))[0]
         if len(sel): e['meshes'].append(pack(sel))
     jn={'~helm':'steering.cant','~rudder':'steering.helm','~tab':'steering.tab_turn','~love_seat':'saloon.love_seat_cant','~recliner':'saloon.recliner_cant','~stove':'galley.galley_stove_gimbal'}.get(m)
@@ -317,6 +344,6 @@ hb=np.clip(hb,0,3200); H['hull']=dict(t=put(np.round(hb/3200*255).astype('u1')),
 W=np.concatenate(wl); z=np.linspace(W[:,2].min()+1,W[:,2].max()-1,90); H['water']=[[float(a_),float(abs(W[abs(W[:,2]-a_)<150][:,0]).max())] for a_ in z]
 h=json.dumps(H).encode(); h+=b' '*(-len(h)%4)
 raw=struct.pack('<4sI',b'SEAV',len(h))+h+b''.join(blobs); z=gzip.compress(raw,7); open(os.path.join(SITE,'boat-vr.bin'),'wb').write(z)
-print('tris',vis.sum(),{t:int((vis&(tex==t)).sum()) for t in range(6)},'chunks',len(H['chunks']),'raw',len(raw)/1e6,'gz',len(z)/1e6,time.time()-t0)
+print('tris',vis.sum(),{t:int((vis&(tex==t)).sum()) for t in range(7)},'chunks',len(H['chunks']),'raw',len(raw)/1e6,'gz',len(z)/1e6,time.time()-t0)
 import collections
 print(collections.Counter({parts[i]['n']:int(((pid==i)&vis).sum()) for i in range(len(parts))}).most_common(25))
