@@ -4,24 +4,36 @@ Written by the simulator, newest first. What the page needs in `boat-vr.bin` and
 
 ## 27 December 2026: helm stations on the pilothouse's aft wall
 
-Justine has decided on fly-by-wire controls on the aft wall of the pilothouse, both sides, and wants to grab the wheel and the other controls in VR. How they look, how many there are and what they do is for Justine and the design. This is only how to export them.
+Justine has decided on fly-by-wire controls on the aft wall of the pilothouse, both sides, and wants to grab the wheel and the other controls in VR. **Agreed with the boat design chat** the same day. All of it works for the page, so the parts can be built. Lines marked + are details added here after its reply.
 
-**Each part that moves is its own entry in `movers`**, in the same form as `rudder` and `helm`, and is left out of the static `chunks`:
+**Each part that moves is its own entry in `movers`**, in the same form as `rudder` and `helm`, and is left out of the static `chunks`. The last word of each name is the station, `port` or `starboard`; the table gives the port side.
 
-| Name | What it is | `axis` | `limits` (degrees) | Also |
+| Name | What it is | `axis` | `limits` | Also |
 |---|---|---|---|---|
-| `wheel port`, `wheel starboard` | a wheel | center of the hub in mm, then the direction of the shaft, toward the person | none | `r`: radius of the rim in mm |
-| `throttle port`, `throttle starboard` | a lever for the motor | pivot in mm, then its axis | full astern, full ahead | `grip` |
-| `thruster port`, `thruster starboard` | a lever or stick for the bow thruster | pivot in mm, then its axis | bow to port, bow to starboard | `grip` |
+| `wheel port` | wheel | center of the hub in mm, then the shaft, toward the person | -270, 270 degrees | `r`: radius of the rim in mm |
+| `throttle port` | motor lever | pivot in mm, then its axis | full astern, full ahead, degrees | `grip` |
+| `thruster to port port` | button: bow goes to port | + middle of the face in mm, then the way it is pressed | + 0, travel in mm | `grip` |
+| `thruster to starboard port` | button: bow goes to starboard | same | same | `grip` |
+| `take control port` | button | same | same | `grip` |
+| `stop port` | button under the guard | same | same | `grip` |
+| `stop guard port` | hinged cover | a point on the hinge in mm, then the hinge | + 0 closed, fully open, degrees | `grip` |
 
-- `grip`: `[x, y, z]` in mm, the middle of what the hand closes on, with the part at rest.
-- Model each part at rest: wheel centered, levers at neutral. That is 0 degrees, and the limits are counted from there. If a positive turn about the axis does not push the lever ahead, say so in `docs/BOAT_UPDATES.md`.
-- Another kind of control, such as a small joystick, a knob or buttons, works too: name it `<what it does> port` or `starboard` and give it `axis`, `limits` and `grip`. For a button, `grip` alone is enough.
+- `grip`: `[x, y, z]` in mm, the middle of what the hand closes on or the finger presses, with the part at rest.
+- Model each part at rest: wheel centered, lever at neutral, buttons out, guard closed. That is 0, and the limits are counted from there.
+- + Wheel: a positive turn is counterclockwise as the person sees it, and turns her to port. The page will take 270 degrees as the rudder hard over (35 degrees).
+- If a positive turn about the axis does not push the throttle ahead, or does not open the guard, say so in `docs/BOAT_UPDATES.md`.
+- + Do not put the stop button inside the guard's entry, or it would swing open with it.
+- + One texture for each part if possible: every texture on every part is one more thing for the Quest to draw, and there are 14 parts.
 - Displays at the stations go in `screens`, as the three at the seat do.
 - Keep the parts out of `collide`, or the hand's owner cannot get close.
+- Both wheels turn together. That is the intent of the design.
 
-**In `seafolk.json`**, where the pilot stands at each station, meters, boat axes, feet on the deck: `"stations": {"port": {"feet": [x, y, z], "facing": 0}, "starboard": {...}}`, with `facing` in degrees, 0 forward and 90 to port. The page will add both to its list of places.
+**In `seafolk.json`**, meters, boat axes: `"helmStations": {"port": {"feet": [x, y, z], "facing": 0, "eye": [x, y, z]}, "starboard": {...}}`. `feet` is on the deck, `eye` is the standing eye position in the same form as `helmEye`, and `facing` is in degrees, 0 forward and 90 to port. The name is not `stations`, because that already holds the 41 hull sections that `sim.js` floats her on. The page will add both to its list of places.
 
-**Not needed:** how far the wheel turns the rudder, unless the design sets it. The page will show both wheels turning together, since fly-by-wire wheels could be made to do that. Say so if they should not.
+**What the page will make the buttons do, unless the design says otherwise** (assumptions, not from the design):
 
-Nothing in the page reads these yet. It will be built when the parts arrive, and the old names (`wheel`) still work.
+- `thruster to ...`: runs the bow thruster for as long as it is held.
+- `take control`: makes that station the one that steers. The other station's controls then only follow.
+- `stop`: stops the motor and the thruster at once, and works from either station whoever has control. The guard has to be lifted first.
+
+Nothing in the page reads these yet. It will be built when the parts arrive.
