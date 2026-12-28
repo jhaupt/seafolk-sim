@@ -15,14 +15,18 @@ export const GEAR={motor:120e3,ahead:13e3,astern:8e3,spool:.7,walk:.13,prop:[-.3
 // added mass sideways (t) and in yaw (t m2) from the hull sections, drag of the hull going sideways, its lift at an angle, how far ahead that lift sits, the share of the drift and of her speed that reaches the rudder,
 // and the keel's extra resistance to turning: with her speed, with her drift, and with the rate of turn alone. The last three bring her to a published ship method
 export const HULL={sway:70,yaw:1300,cross:1.2,lift:.62,fore:.72,inflow:.75,wake:.85,turn:.055,drift:.7,spin:.022};
-const FEND=[3.2e4,3.5e5,4e4,.35]; // fenders: stiffness, how it grows, damping, friction. Estimates
+const FEND=[3.2e4,3.5e5,4e4,.35],BARE=[1.6e5,1.5e6,7e4,.5]; // a fender, and her bare hull against wood: stiffness, how it grows, damping, friction. Estimates
+// where the fenders hang, forward and aft of her center of gravity, and how far they stand off her side. A bow or a stern has none
+export const PAD={fore:5.6,aft:-5.6,off:.2};
+// speed square into something, in m/s, that ends the voyage: on a fender, on her bare hull. Judged, not worked out from her structure
+export const CRASH={fender:3*KN,bare:2*KN};
 export function makeSim(D){
  const S=D.stations,dz=D.dz,[,yc,zc]=D.cg,m=D.mass;
  const Mx=m*1.06,My=m+HULL.sway*1e3,Mh=m+45e3,Ix=310e3,Iy=1.35e6,Iz=625e3+HULL.yaw*1e3;
  // sections: port side bottom to top, then starboard top to bottom
  const sec=S.map(s=>{const p=s.p,n=p.length,x=new Float64Array(2*n),y=new Float64Array(2*n);p.forEach(([a,b],i)=>{x[i]=a;y[i]=b;x[2*n-1-i]=-a;y[2*n-1-i]=b});return{z:s.z-zc,x,y,low:p[0][1]-yc,n:2*n}});
  const Zm=sec.reduce((a,q)=>a+q.z*Math.max(0,.5-yc-q.low),0)/sec.reduce((a,q)=>a+Math.max(0,.5-yc-q.low),0);
- const s={mode:'sail',sea:'bay',kn:14,from:225,gusty:1,psi:300,phi:0,dphi:0,th:0,dth:0,hy:yc,dhy:0,u:2,v:0,r:0,x:0,z:0,t:0,rud:0,wheel:0,auto:true,want:300,trim:true,throttle:0,aws:0,awa:0,tws:0,twd:225,helm:'level',ha:0,dha:0,leeway:0,Hs:0,slam:0,power:0,gust:0,floor:null,tide:0,cur:0,curTo:90,ug:0,vg:0,fetch:0,thr:0,bow:0,bt:0,solids:null,lines:[],parted:null,touch:0,bump:0,ap:null,ground:0,depth:99,sails:{},dbg:{}};
+ const s={mode:'sail',sea:'bay',kn:14,from:225,gusty:1,psi:300,phi:0,dphi:0,th:0,dth:0,hy:yc,dhy:0,u:2,v:0,r:0,x:0,z:0,t:0,rud:0,wheel:0,auto:true,want:300,trim:true,throttle:0,aws:0,awa:0,tws:0,twd:225,helm:'level',ha:0,dha:0,leeway:0,Hs:0,slam:0,power:0,gust:0,floor:null,tide:0,cur:0,curTo:90,ug:0,vg:0,fetch:0,thr:0,bow:0,bt:0,solids:null,lines:[],parted:null,touch:0,bump:0,fend:{port:true,stbd:true},hits:[],rock:null,ap:null,ground:0,depth:99,sails:{},dbg:{}};
  // ---- sails
  const V=(a,b)=>[b[0]-a[0],b[1]-a[1],b[2]-a[2]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],len=a=>Math.hypot(...a),nrm=a=>{const l=len(a);return[a[0]/l,a[1]/l,a[2]/l]};
  const rot=(p,k,a)=>{const c=Math.cos(a),q=Math.sin(a),x=cr(k,p),d=dot(k,p)*(1-c);return[p[0]*c+x[0]*q+k[0]*d,p[1]*c+x[1]*q+k[1]*d,p[2]*c+x[2]*q+k[2]*d]};
@@ -54,6 +58,8 @@ export function makeSim(D){
  const RAIL=S.map(q=>[q.z-zc,Math.max(...q.p.filter(e=>e[1]<2.7).map(e=>e[0]))]),Rz=RAIL.map(q=>q[0]),Rb=RAIL.map(q=>q[1]),R0=Rz[0],R1=Rz[Rz.length-1]+.15;s.beam=b=>b<R0||b>R1?0:lerp(b,Rz,Rb);
  let near=[],nx_=1e9,nz_=0,nt=0,cx_=0,cz_=0;
  const bh=new Float64Array(80),bX=new Float64Array(80),bY=new Float64Array(80);
+ // a new knock: after half a second clear of everything, or a good deal harder than the last. The page empties the list
+ let kt=-9,kv=0;const knock=(v,soft,q)=>{if(v>.05&&(s.t-kt>.6||s.t<kt||v>kv*1.4+.05)){kv=v;s.hits.push({v,soft:!!soft,q,t:s.t})}kt=s.t};
  function step(dt){
   s.t+=dt;sea(dt);const cs=Math.cos(s.psi*D2),sn=Math.sin(s.psi*D2),cp=Math.cos(s.phi),sp=Math.sin(s.phi),ct=Math.cos(s.th),st=Math.sin(s.th);
   const to_=s.curTo*D2,cwx=-Math.sin(to_)*s.cur,cwz=Math.cos(to_)*s.cur,cF=-cwx*sn+cwz*cs,cP=cwx*cs+cwz*sn;
@@ -87,18 +93,19 @@ export function makeSim(D){
    for(const[x,y,z]of FEET){const a=cp*x-sp*y,b=sp*x+cp*y,yy=b*ct+z*st,zz=z*ct-b*st;if(s.hy+yy>lvl+12)continue;const f0=at(a,zz),pen=lvl+f0-s.hy-yy;if(pen<=0)continue;
     const vy=s.dhy+zz*s.dth+a*s.dphi,F=cl_(1.2e5*pen-4e4*vy,0,3e5),vx=vg-s.r*zz-s.dphi*yy,vz=ug+s.r*a+s.dth*yy,q=.45*F/(Math.hypot(vx,vz)+.15);
     const gx=cl_((at(a+2,zz)-at(a-2,zz))/4,-.6,.6),gz=cl_((at(a,zz+2)-at(a,zz-2))/4,-.6,.6),fx=-q*vx-gx*F,fz=-q*vz-gz*F;
-    Y+=F;P+=fx;X+=fz;K+=F*a-fx*yy;M+=F*zz-fz*yy;N+=fz*a-fx*zz;s.ground+=F/(m*G)}}
+    Y+=F;P+=fx;X+=fz;K+=F*a-fx*yy;M+=F*zz-fz*yy;N+=fz*a-fx*zz;s.ground+=F/(m*G);if(s.rock){const w=Math.hypot(vx,vz);if(w>.3&&s.t-kt>.6&&s.rock(s.x+cs*a-sn*zz,s.z+sn*a+cs*zz))knock(w,0,'rock')}}}
   // ---- docks, walls, piles and other boats: fenders all round her. Boxes against the hull, then corners and piles against the hull
   s.touch=0;if(s.solids){if(Math.hypot(s.x-nx_,s.z-nz_)>3||s.t-nt>2||s.t<nt){near=s.solids(s.x,s.z,22);nx_=s.x;nz_=s.z;nt=s.t}
-   const push=(a,b,na,nb,pen)=>{const va=vg-s.r*b,vb=ug+s.r*a,vn=va*na+vb*nb,F=cl_(FEND[0]*pen+FEND[1]*pen*pen-FEND[2]*vn,0,2.5e5),ta=va-vn*na,tb=vb-vn*nb,q=FEND[3]*F/(Math.hypot(ta,tb)+.06),fa=F*na-q*ta,fb=F*nb-q*tb;P+=fa;X+=fb;N+=fb*a-fa*b;K-=fa*.35;s.touch+=F;if(-vn>s.bump)s.bump=-vn};
+   const pad=(a,b)=>b<PAD.fore&&b>PAD.aft&&s.fend[a>0?'port':'stbd']?PAD.off:0;
+   const push=(a,b,na,nb,pen,soft,q_)=>{const Q=soft?FEND:BARE;const va=vg-s.r*b,vb=ug+s.r*a,vn=va*na+vb*nb,F=cl_(Q[0]*pen+Q[1]*pen*pen-Q[2]*vn,0,2.5e5),ta=va-vn*na,tb=vb-vn*nb,q=Q[3]*F/(Math.hypot(ta,tb)+.06),fa=F*na-q*ta,fb=F*nb-q*tb;P+=fa;X+=fb;N+=fb*a-fa*b;K-=fa*.35;s.touch+=F;if(-vn>s.bump)s.bump=-vn;knock(-vn,soft,q_)};
    for(const q of near){const dx=q.x-s.x,dz_=q.z-s.z,ca=cs*dx+sn*dz_,cb=-sn*dx+cs*dz_;
-    const inside=(a,b,rad)=>{if(b<R0-rad||b>R1+rad)return;const h=lerp(b,Rz,Rb),o=h+rad-Math.abs(a);if(o<=0)return;const e=b>0?R1+rad-b:b-R0+rad,sg=Math.sign(a)||1;if(b<0&&e<o)push(cl_(a,-h,h),R0,0,1,e);else push(sg*h,b,-sg,0,o)};
+    const inside=(a,b,rad)=>{if(b<R0-rad||b>R1+rad)return;const f=pad(a,b),h=lerp(b,Rz,Rb)+f,o=h+rad-Math.abs(a);if(o<=0)return;const e=b>0?R1+rad-b:b-R0+rad,sg=Math.sign(a)||1;if(b<0&&e<o)push(cl_(a,-h,h),R0,0,1,e,0,q);else push(sg*h,b,-sg,0,o,f,q)};
     if(q.r){inside(ca,cb,q.r);continue}
     // the box in boat axes: along u, across n
     const ua=cs*q.ux+sn*q.uz,ub=-sn*q.ux+cs*q.uz,cl=-(ca*ua+cb*ub),cn=-(-ca*ub+cb*ua); // where her center of gravity is, along and across the box
     if(Math.abs(cl)>q.l+13||Math.abs(cn)>q.w+13)continue;
-    const hit=(a,b)=>{const l=cl+a*ua+b*ub,n=cn-a*ub+b*ua;if(Math.abs(l)>=q.l||Math.abs(n)>=q.w)return;const oL=Math.abs(cl)>q.l?q.l-Math.sign(cl)*l:99,oN=Math.abs(cn)>q.w?q.w-Math.sign(cn)*n:99;if(oL>90&&oN>90)return;if(oL<oN){const g=Math.sign(cl);push(a,b,g*ua,g*ub,oL)}else{const g=Math.sign(cn);push(a,b,-g*ub,g*ua,oN)}};
-    for(let i=0;i<RAIL.length;i+=2){const h=RAIL[i][1],b=RAIL[i][0];hit(h,b);hit(-h,b)}
+    const hit=(a,b)=>{const l=cl+a*ua+b*ub,n=cn-a*ub+b*ua;if(Math.abs(l)>=q.l||Math.abs(n)>=q.w)return;const oL=Math.abs(cl)>q.l?q.l-Math.sign(cl)*l:99,oN=Math.abs(cn)>q.w?q.w-Math.sign(cn)*n:99;if(oL>90&&oN>90)return;if(oL<oN){const g=Math.sign(cl);push(a,b,g*ua,g*ub,oL,pad(a,b),q)}else{const g=Math.sign(cn);push(a,b,-g*ub,g*ua,oN,pad(a,b),q)}};
+    for(let i=0;i<RAIL.length;i+=2){const h=RAIL[i][1],b=RAIL[i][0];hit(h+pad(1,b),b);hit(-h-pad(-1,b),b)}
     for(const e of[-1,1])for(const f of[-1,1])inside(ca+e*q.l*ua-f*q.w*ub,cb+e*q.l*ub+f*q.w*ua,.02)}}
   // ---- docklines: nylon, so they only pull, give a good deal, get stiffer the more they stretch, and part when it is too much
   for(let i=s.lines.length;i--;){const l=s.lines[i],a=l.p[0],b=l.p[2]-zc,dx=l.q[0]-s.x,dz_=l.q[1]-s.z,ea=cs*dx+sn*dz_-a,eb=-sn*dx+cs*dz_-b,ey=.5+l.q[2]-(l.q[3]?0:s.tide)-(s.hy+l.p[1]-yc+b*st-a*sp),d=Math.hypot(ea,eb,ey)||1,na=ea/d,nb=eb/d,o=d-l.L,vn=(vg-s.r*b)*na+(ug+s.r*a)*nb+s.dhy*ey/d;l.d=d;l.T=o>0?Math.max(0,LINE.k1*o/l.L+LINE.k2*(o/l.L)**2-LINE.c*vn):0;
@@ -143,7 +150,8 @@ export function makeSim(D){
   // shorten sail for the wind
   if(s.trim&&s.crewReef!==false&&s.mode==='sail'){const a=s.sails,K_=s.kn;a.main.reef=K_>26?2:K_>17.5?1:0;a.top_foresail.want=K_>17.5?0:1;a.outer_jib.want=K_>17.5?0:1;a.jib.want=K_>27?0:K_>22?.6:1;a.main_staysail.want=K_>38?0:1;a.main.want=K_>42?0:1;a.inner_staysail.want=1}
   // ---- crew at the wheel
-  if(s.auto){if(s.hold==='wind')s.want=(s.twd-s.holdA+360)%360;let to=s.want;if(s.mode==='sail'){const lo=s.kn>24?54:48,a=wrap(to-s.twd);if(Math.abs(a)<lo)to=s.twd+(a<0?-lo:lo);
+  if(s.auto){if(s.hold==='wind')s.want=(s.twd-s.holdA+360)%360;let to=s.want;if(s.mode==='sail'&&s.throttle<.15){ // with the motor helping she can point where she likes
+   const lo=s.kn>24?54:48,a=wrap(to-s.twd);if(Math.abs(a)<lo)to=s.twd+(a<0?-lo:lo);
    // lost steerage close to the wind: bear away and get moving before coming back up
    const tw=wrap(s.psi-s.twd);if(s.u<.9&&Math.abs(tw)<55&&s.r*tw>-.02)s.irons=1;if(s.u>(s.wear?1:2.1)||Math.abs(tw)>85)s.irons=0;
    // missed the tack in a strong wind: go round the other way instead, downwind and through a gybe
@@ -162,7 +170,7 @@ export function makeSim(D){
   if(s.helm==='locked')s.dha=-s.ha*3;else{if(s.helm==='free')tq-=12*s.dha;else if(s.helm==='damped')tq-=850*s.dha;else tq+=cl_(-3200*a-900*da,-250,250);da+=tq/I*dt;s.dha=da-s.dphi}
   s.ha+=s.dha*dt;const hl=s.helmLim||[-25*D2,25*D2];if(s.ha<hl[0]||s.ha>hl[1]){s.ha=cl_(s.ha,...hl);s.dha*=-.2}}
  const spdN=v=>9e3+260*v*v;
- function reset(){Object.assign(s,{phi:0,dphi:0,th:0,dth:0,hy:yc,dhy:0,u:1,v:0,r:0,ha:0,dha:0,wheel:0,rud:0,thr:0,throttle:0,bow:0,bt:0,ap:null,lines:[],parted:null,bump:0,ug:0,vg:0});nx_=1e9}
+ function reset(){Object.assign(s,{phi:0,dphi:0,th:0,dth:0,hy:yc,dhy:0,u:1,v:0,r:0,ha:0,dha:0,wheel:0,rud:0,thr:0,throttle:0,bow:0,bt:0,ap:null,lines:[],parted:null,bump:0,hits:[],ug:0,vg:0});nx_=1e9}
  // tie up to whatever is close alongside: bow and stern lines and two springs. Where they lead from on deck is an estimate
  s.alongside=(reach=2.2,par0=.94)=>{if(!s.solids)return null;const cs=Math.cos(s.psi*D2),sn=Math.sin(s.psi*D2);let best=null;for(const q of s.solids(s.x,s.z,14)){if(q.r||!q.tie)continue;const dx=s.x-q.x,dz=s.z-q.z,l=dx*q.ux+dz*q.uz,n=-dx*q.uz+dz*q.ux,par=Math.abs(-sn*q.ux+cs*q.uz);if(par<par0||Math.abs(l)>q.l+6||q.l<4)continue;const gap=Math.abs(n)-q.w-2.73;if(gap<reach&&(!best||gap<best.gap))best={q,gap,g:Math.sign(n)}}return best};
  // one line, by its key in LINES. False when the dock is too far off or she is moving too fast to get it ashore

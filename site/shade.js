@@ -14,7 +14,7 @@ export function makeShade({U}){
  const blank=new T.DepthTexture(1,1,T.UnsignedIntType);blank.compareFunction=T.LessEqualCompare;blank.minFilter=blank.magFilter=T.LinearFilter;blank.needsUpdate=true;U.sh.value=blank;
  let rt=null,level=2,n=0,on=false,draws=0;scene.matrixWorldAutoUpdate=false;cam.matrixAutoUpdate=false;
  function size(){rt?.dispose();rt?.depthTexture.dispose();rt=null;const w=LEVELS[level][1];if(!w){U.sh.value=blank;U.shOn.value=0;return}
-  const d=new T.DepthTexture(w,w,T.UnsignedIntType);d.compareFunction=T.LessEqualCompare;d.minFilter=d.magFilter=T.LinearFilter;rt=new T.WebGLRenderTarget(w,w,{depthTexture:d,generateMipmaps:false,minFilter:T.NearestFilter,magFilter:T.NearestFilter});U.sh.value=d;U.shPx.value=1/w;n=0}
+  const d=new T.DepthTexture(w,w,T.UnsignedIntType);d.compareFunction=T.LessEqualCompare;d.minFilter=d.magFilter=T.LinearFilter;rt=new T.WebGLRenderTarget(w,w,{depthTexture:d,generateMipmaps:false,minFilter:T.NearestFilter,magFilter:T.NearestFilter});U.sh.value=blank;U.shOn.value=0;U.shPx.value=1/w;n=0}
  const api={set:0,get level(){return level},set level(v){level=Math.max(0,Math.min(2,v));size()},get name(){return LEVELS[level][0]},get draws(){return draws},get ready(){return on},get tris(){return items.reduce((a,q)=>a+q.o.geometry.index.count/3,0)},
   // g: a shape in her axes. from: the part it moves with, if it moves
   add(g,from){const o=new T.Mesh(g,mat);o.matrixAutoUpdate=false;o.matrixWorldAutoUpdate=false;o.frustumCulled=false;scene.add(o);items.push({o,from})},
@@ -26,5 +26,5 @@ export function makeShade({U}){
    cam.left=a[0];cam.right=b[0];cam.bottom=a[1];cam.top=b[1];cam.near=0;cam.far=b[2]-a[2]+.2;cam.updateProjectionMatrix();cam.matrixWorld.makeBasis(x,y,s).setPosition(P.copy(s).multiplyScalar(b[2]+.1));cam.matrixWorldInverse.copy(cam.matrixWorld).invert();cam.matrixWorldAutoUpdate=false;
    U.shM.value.copy(bias).multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse);
    for(const{o,from}of items)if(from){o.visible=from.visible;o.matrixWorld.copy(from.matrixWorld)}
-   const was=R.getRenderTarget(),xr=R.xr.enabled;R.xr.enabled=false;R.setRenderTarget(rt);R.clear();R.render(scene,cam);R.setRenderTarget(was);R.xr.enabled=xr;draws++}};
+   const was=R.getRenderTarget(),xr=R.xr.enabled;R.xr.enabled=false;R.setRenderTarget(rt);R.clear();R.render(scene,cam);R.setRenderTarget(was);R.xr.enabled=xr;U.sh.value=rt.depthTexture;draws++}};
  return api}

@@ -48,7 +48,7 @@ c=disp(c)*pow(ex/.62,.12);c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)
  // ---- stars, in their real places
  const L=stars(),sg=new T.BufferGeometry(),P=[],C=[];for(const[x,y,z,m,c]of L){P.push(x,y,z);const b=Math.pow(10,-.4*(m-1));C.push(cl(.85+.25*c,.7,1),.92,cl(1.12-.35*c,.55,1),b)}sg.setAttribute('position',new T.Float32BufferAttribute(P,3));sg.setAttribute('col',new T.Float32BufferAttribute(C,4));
  const SU={clouds:S.clouds,dark:{value:0},px:{value:1}},sky=new T.Points(sg,new T.ShaderMaterial({uniforms:SU,transparent:true,depthWrite:false,blending:T.AdditiveBlending,vertexShader:`attribute vec4 col;uniform sampler2D clouds;uniform float dark,px;uniform mat3 turn;varying vec3 k;void main(){vec3 d=turn*position;float e=asin(clamp(d.y,-1.,1.))/1.5707963,a=texture2D(clouds,vec2(atan(-d.x,d.z)/6.2831853,max(e,.0085))).r;
-float b=1.35*pow(col.a,.55)*dark*(1.-a*a)*smoothstep(.01,.18,d.y);k=col.rgb*min(1.,b*1.25+.02*dark);gl_Position=projectionMatrix*viewMatrix*vec4(cameraPosition+mat3(modelMatrix)*d*8000.,1.);gl_Position.z=gl_Position.w;gl_PointSize=b>.01?px*(1.5+1.5*min(1.4,b)):0.;}`,fragmentShader:'varying vec3 k;void main(){float r=length(gl_PointCoord-.5)*2.;if(r>1.)discard;gl_FragColor=vec4(k*(1.-r*r),1.);}'}));
+float b=1.35*pow(col.a,.55)*dark*(1.-a*a)*smoothstep(.01,.18,d.y);k=col.rgb*min(1.,b*2.1+.05*dark);gl_Position=projectionMatrix*viewMatrix*vec4(cameraPosition+mat3(modelMatrix)*d*8000.,1.);gl_Position.z=gl_Position.w;gl_PointSize=b>.01?px*(1.+.6*min(1.4,b)):0.;}`,fragmentShader:'varying vec3 k;void main(){vec2 r=gl_PointCoord-.5;gl_FragColor=vec4(k*(1.-1.2*dot(r,r)),1.);}'}));
  SU.turn={value:new T.Matrix3()};sky.renderOrder=5.5;sky.frustumCulled=false;out.add(sky);
  const api={dome,stars:sky,pic:rt.texture,rt,S,sun:null,moon:null,draws:0};
  const ways=(az,el,v)=>{const h=step(6,38,el),w=.5-.5*Math.sin(az*R);v.set(h,(1-h)*w,(1-h)*(1-w))};
@@ -65,6 +65,6 @@ float b=1.35*pow(col.a,.55)*dark*(1.-a*a)*smoothstep(.01,.18,d.y);k=col.rgb*min(
   const a=U.amb.value;U.day.value=cl(a.x*.3+a.y*.6+a.z*.1,0,1);U.dusk.value=step(1.5,-3.5,s.el);
   // sun or moon on the water
   U.glint.value.fromArray(q.G).multiplyScalar(byMoon?0:step(-1,2,s.el)*(1+.0*s.el));if(byMoon)U.glint.value.set(.15,.17,.20).multiplyScalar(mi);
-  const l=sidereal(ms,lon)*R,f=lat*R,cL=Math.cos(l),sL=Math.sin(l),cF=Math.cos(f),sF=Math.sin(f);SU.turn.value.set(sL,-cL,0,cF*cL,cF*sL,sF,-sF*cL,-sF*sL,cF);SU.dark.value=step(-5,-13,s.el)*(1-.45*mi);sky.visible=SU.dark.value>.01;SU.px.value=R_.xr.isPresenting?1.7:R_.getPixelRatio();
+  const l=sidereal(ms,lon)*R,f=lat*R,cL=Math.cos(l),sL=Math.sin(l),cF=Math.cos(f),sF=Math.sin(f);SU.turn.value.set(sL,-cL,0,cF*cL,cF*sL,sF,-sF*cL,-sF*sL,cF);SU.dark.value=step(-5,-13,s.el)*(1-.45*mi);sky.visible=SU.dark.value>.01;SU.px.value=R_.xr.isPresenting?1.25:R_.getPixelRatio();
   const sig=s.el*40+s.az*10+(night>0?m.el*10:0);if(Math.abs(sig-old)>1||old===1e9){old=sig;api.draws++;const was=R_.getRenderTarget(),xr=R_.xr.enabled;R_.xr.enabled=false;R_.setRenderTarget(rt);R_.render(qs,qc);R_.setRenderTarget(was);R_.xr.enabled=xr}};
  return api}

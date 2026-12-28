@@ -16,7 +16,7 @@ with sync_playwright() as pw:
     def shot(n,js,k=20): p.evaluate(js); p.evaluate(STEP,k); p.screenshot(path=f'{O}/map_{n}.png'); print(n,p.evaluate("[vr.shore.tiles(),vr.shore.tris,vr.R.info.render.calls,vr.R.info.render.triangles,vr.sim.depth.toFixed(1),JSON.stringify(vr.town.stat)]"))
     at=lambda lon,lat,psi,extra='':f"(()=>{{const s=vr.sim;vr.moveTo(['',...vr.bay.xz({lon},{lat})]);s.psi=s.want={psi};{extra}}})()"
     p.wait_for_function("!!vr.town",timeout=60000); p.wait_for_function('!!vr.harbor'); ok('Port Jefferson first on the map menu',p.evaluate("vr.bay.starts[0][0]").startswith('Port Jefferson')); p.evaluate("vr.moveTo(vr.bay.starts[1]);vr.start('anchor');vr.ui.orb||vr.chase()"); p.evaluate(STEP,30*300); ok('five minutes at anchor off New Suffolk without touching',p.evaluate('vr.sim.ground')==0); shot('new_suffolk','vr.ui.orb.a=1.2;vr.ui.orb.d=45;vr.ui.orb.e=.2')
-    p.evaluate("()=>{vr.start('sail');for(let i=0;i<30*240;i++)vr.float(1/30)}"); ok(f"sets sail from there and stays afloat four minutes, heading {p.evaluate('vr.sim.psi'):.0f}, {p.evaluate('Math.hypot(vr.sim.x-vr.bay.starts[1][1],vr.sim.z-vr.bay.starts[1][2])'):.0f} m off",p.evaluate('vr.sim.ground')==0)
+    p.evaluate("()=>{vr.crew(true);vr.sim.auto=true;vr.start('sail');for(let i=0;i<30*240;i++)vr.float(1/30)}"); ok(f"sets sail from there and stays afloat four minutes, heading {p.evaluate('vr.sim.psi'):.0f}, {p.evaluate('Math.hypot(vr.sim.x-vr.bay.starts[1][1],vr.sim.z-vr.bay.starts[1][2])'):.0f} m off",p.evaluate('vr.sim.ground')==0)
     p.evaluate("vr.moveTo(vr.bay.starts[2]);vr.ui.orb=null")
     shot('start',"vr.start('sail');vr.ui.orb||vr.chase()",60)
     shot('robins',at(-72.4475,40.955,300,"vr.ui.orb.a=1.2;vr.ui.orb.d=45"))

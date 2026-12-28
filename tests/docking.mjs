@@ -1,5 +1,5 @@
 // thruster, propeller walk, current, docklines and touching a dock. usage: node tests/docking.mjs
-import fs from'fs';import zlib from'zlib';import{makeSim,D2,KN,GEAR}from'../site/sim.js';import{makeBay,makeTown}from'../site/bay.js';
+import fs from'fs';import zlib from'zlib';import{makeSim,D2,KN,GEAR,CRASH}from'../site/sim.js';import{makeBay,makeTown}from'../site/bay.js';
 const at=f=>new URL('../site/'+f,import.meta.url),D=JSON.parse(fs.readFileSync(at('seafolk.json'))),rd=f=>{const b=zlib.gunzipSync(fs.readFileSync(at(f)));return b.buffer.slice(b.byteOffset,b.byteOffset+b.length)};
 let bad=0;const ok=(n,v)=>{console.log(v?'ok  ':'FAIL',n);if(!v)bad++};
 const mk=o=>{const s=makeSim(D);for(const q of Object.values(s.sails)){q.want=0;q.set=0}Object.assign(s,{mode:'motor',kn:0,gusty:0,trim:false,auto:false,u:0,psi:0,fetch:400},o);return s},turn=s=>((s.psi+540)%360)-180;
@@ -18,6 +18,11 @@ for(const[n,o]of[['calm',{}],['20 kn off the dock',{kn:20,from:P-90+360}],['20 k
 // out port side to, alongside: come in sideways at several speeds and see what the fenders do
 {const c=Math.cos(P*D2),n=Math.sin(P*D2);for(const k of[.2,.5,1,2]){const s=wharf({v:k*KN,x:X-c*4,z:Z-n*4});let g=0;for(let i=0;i<120*40;i++){s.step(1/120);g=Math.max(g,s.touch)}const off=(s.x-X)*c+(s.z-Z)*n;ok(`comes alongside at ${k} kn: ${(s.bump/KN).toFixed(2)} kn at contact, ${(g/9810).toFixed(1)} t at most, ends ${off.toFixed(2)} m from her berth`,off<.9&&!s.broken)}
  const s=wharf({});s.x+=-n*-1*0;s.u=1.5*KN;s.psi=P+18;s.x-=c*6;s.z-=n*6;s.psi=P-18;s.run(40);ok(`bow first at 1.5 kn and 18°: stays on the water side, hit at ${(s.bump/KN).toFixed(1)} kn`,(s.x-X)*c+(s.z-Z)*n<1.5&&!s.broken)}
+// fenders in or out, and what ends the voyage
+{const c=Math.cos(P*D2),n=Math.sin(P*D2),go=(v,f)=>{const s=wharf({v:v*KN,x:X-c*2.5,z:Z-n*2.5,fend:{port:f,stbd:f}});s.run(15);return Math.max(0,...s.hits.map(h=>h.v>(h.soft?CRASH.fender:CRASH.bare)?9:h.v))};
+ const T=[.5,1,2,3,4,6].map(v=>[v,go(v,true),go(v,false)]);for(const[v,a,b]of T)console.log(`     let go sideways 2.5 m off at ${v} kn: with fenders ${a===9?'game over':(a/KN).toFixed(1)+' kn'}, without ${b===9?'game over':(b/KN).toFixed(1)+' kn'}`);
+ ok('a normal landing is never game over, a hard one is, and fenders help',T[1][1]<9&&T[1][2]<9&&T[5][2]===9&&T.every(q=>q[1]<9||q[2]===9));
+ const s=wharf({fend:{port:false,stbd:false}});s.tie();s.mode='moored';s.hits=[];s.run(120);ok(`lying to her lines without fenders: ${s.hits.length} knocks in 2 minutes, none hard`,s.hits.every(h=>h.v<.3))}
 {const s=wharf({bow:-1});s.run(20);const a=s.psi-P;s.throttle=.35;s.bow=0;s.run(25);const c=Math.cos(P*D2),n=Math.sin(P*D2),o=-((s.x-X)*c+(s.z-Z)*n);ok(`leaves: thruster off the dock opens ${a.toFixed(0)}° in 20 s, then ahead: ${o.toFixed(0)} m clear`,a>5&&o>3)}
 {const c=Math.cos(P*D2),n=Math.sin(P*D2),s=wharf({x:X-c*2,z:Z-n*2,kn:10,from:P,cur:0});let ms=process.hrtime.bigint();s.run(20);console.log('     ms per step beside the dock',(Number(process.hrtime.bigint()-ms)/1e6/2400).toFixed(3))}
 console.log(bad?bad+' problems':'all good');process.exit(bad?1:0);

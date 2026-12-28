@@ -12,7 +12,7 @@ It is meant to show the design to people who have never seen it, so a link that 
 
 ## Where things stand
 
-Working and live: walking with collisions, doors, sitting at the helm, full rig, real buoyancy, six-direction boat motion, five sails with stall and luffing, swinging booms, sheets that can be hauled by hand, a crew that trims, tacks, gybes and reefs, wind and waves for the bay or open ocean, wind and water sound, mouse, keyboard, touch and headset controls.
+Working and live: walking with collisions, doors, sitting at the helm, full rig, real buoyancy, six-direction boat motion, five sails with stall and luffing, swinging booms, sheets that can be hauled by hand, a crew that trims, tacks, gybes and reefs when asked, wind and waves for the bay or open ocean, wind and water sound, mouse, keyboard, touch and headset controls.
 
 **The map.** Real shoreline, depths, buoys, beacons, lights and rocks from Riverhead to Gardiners Island, and along Long Island Sound west to 73.17 W, just past Port Jefferson, with the real houses, trees, docks, breakwaters and bridges along the shore, grounding on the keel, a chart on screen (C) and on the helm's right display. See "The map" below for what is real and what is invented.
 
@@ -82,7 +82,8 @@ Three scripts, run in this order (they need numpy, scipy, shapely, pyproj, raste
 - **Figures** for the thruster, motor, propeller, rudder and wind areas come from `docs/BOAT_DATA.md` and sit in `GEAR` at the top of `sim.js`. The thruster (10 kW, 1,800 N) and the propeller are provisional there.
 - **Throttle:** power goes with the cube of the lever, thrust with its square, so half a lever is 15 kW. Going astern walks the stern to port; 13% of the thrust goes sideways, an estimate.
 - **Current** is one uniform stream, speed and direction from the Dock menu, none to start with. `sim.u`, `sim.v` are through the water, `sim.ug`, `sim.vg` over the ground. **Tide** is a fixed level, not a cycle: the land, docks and marks are drawn lower as the water rises; floats, boats and buoys stay on it.
-- **Contact:** fenders all round her, against boxes and round piles. Stiffness, damping and friction (`FEND`) are estimates. `sim.bump` is the speed of the last touch.
+- **Contact:** boxes and round piles against her sides. Fenders are out or in, port and starboard (`sim.fend`), four a side between `PAD.fore` and `PAD.aft`; bow and stern have none. They hold her 0.2 m off. Out on the dock side to start with. Stiffness, damping and friction, `FEND` for a fender and `BARE` for her bare hull, are estimates. The fenders belong to the simulator and are not part of the boat's design.
+- **Collisions:** every new knock goes on `sim.hits` with its speed square into the thing, whether a fender took it, and what it was. The page plays it. Above `CRASH` in `sim.js`, **3 knots on a fender, 2 on the bare hull**, it is game over, with a choice of the wharf or open water near by. Rocks and breakwaters count as bare hull, by speed over the ground; soft bottom only grounds her. Both speeds are judged, not worked out from her structure.
 - **Lines:** `sim.tie()` puts out a bow line, a stern line and two springs when she lies within about 2 m of a dock and is nearly still; `sim.put(key)` puts out one. The bow spring leads aft from the bow, the stern spring forward from the stern. They act like 16 mm nylon: they only pull, stretch more the harder they are pulled, and part at about 6 tonnes. The motor and thruster work while she is tied up, so she can swing on a spring (`tests/lines.mjs`). Each line can be cast off, eased or hauled in; hauling stops at about 600 kg. When the tide setting changes, the lines are tended. Line size, stretch and where they lead from on deck are estimates.
 - **What the tests show** (`tests/docking.mjs`): from rest the thruster turns her 16 degrees in 10 s and 42 in 20 s. With 20 knots on the beam it still brings her bow up into the wind, which is stronger than the "roughly holds" in `BOAT_DATA.md`; in 25 knots it only just does.
 - **Port Jefferson, what is real:** shoreline and depths (NOAA), wharves, floats and slips (traced from a public USGS aerial photograph), charted rows of piles, about 160 moored boats and 125 in slips where the photograph shows them, the ferry and barges at their berths in it, buildings and roads (OpenStreetMap), the two 425 ft stacks and the tanks (positions and stack height from OpenStreetMap). **Invented:** which boats are sailboats, how all of them look, the ferry's details, dock heights, which docks float, tank heights, the number and width of the stripes. The chart draws wharves as land; `build_map.py` turns them back into water there (`WHARVES`).
@@ -95,7 +96,7 @@ Justine's idea (27 December 2026), after the rings in Pilotwings: gates of two b
 - `site/gates.js` draws them: toy buoys with dark outlines, no haze or light, the next gate magenta and glowing with numbered pins, later ones violet, passed ones gray, and a trail of lights along the leg.
 - Gates count in order, sailed in the direction of the course. The clock starts at gate 1 and gate 1 always starts it over. The best time stays in the browser. Boats pass through the buoys.
 - The way to the next gate shows at the top of the screen, on the chart and on the helm's right display. The Map menu hides the course or starts it over.
-- `tests/course.mjs`: every leg has 3 m or more at low water and is clear of moored boats and marks. It takes 16 to 17 minutes at 12 knots of wind from the southwest or at 85% throttle.
+- `tests/course.mjs`: every leg has 3 m or more at low water and is clear of moored boats and marks. At 85% throttle it takes 17 minutes, and under sail alone about 25 in 12 knots from the southwest. The 16 minutes noted here before was with the motor running as well, by mistake in the test. The test's helmsman cannot beat through the breakwaters, so with the wind from the west it motorsails.
 
 ## Physics, and how far to trust it
 
@@ -138,6 +139,16 @@ Justine suspected that she turned too easily for a heavy boat with a full keel, 
 - **Tacking:** the crew puts the helm hard over. In 6 knots of wind she takes 104 s to come through, 83 s in 8, 60 to 73 s in 10 to 14, and stops on the way. At 15 she can miss on one side; from 16 up the crew wears round instead, which takes 3 to 4 minutes.
 
 **Leave it so** (Justine, 27 December 2026, after trying it): this is a boat that is really being built, and it already turns better than Justine had imagined for this hull shape. If she does better in real life, all the better. CFD may come later with the boat design chat, and would replace these estimates.
+
+### Sound
+
+`site/sound.js` makes everything, there are no recordings. Justine's brief (27 December 2026): under sail almost nothing from the water, the gentle buffeting of the wind, perhaps sails and lines; no steady whoosh; the motor is electric, so only the labored wash of the propeller; docklines that moan under load. Docklines are silent below about 200 kg. `LOUD` has the levels. They were set by measuring rendered sound, not by listening.
+
+### By hand, and both kinds of drive
+
+- **Manual by default** (Justine, 27 December 2026): autopilot, sheets and reefs are off until someone turns them on (`pilot()`, `crew(on)`). Setting sail hoists all six with the sheets loose. A tack by hand works in 12 knots if the main is hauled in first and the headsails are held aback. `sim.js` itself still starts with both on, which the physics tests use.
+- **Motorsailing:** `mode` is `sail`, `motor` (sails down), `anchor` or `moored`; throttle and thruster work in all but `anchor`. With more than 15% throttle the autopilot steers straight upwind if asked.
+- **Same abilities on a screen and in a headset** (Justine): both use the same lists `P0` to `P4`. The headset has the chart as menu page 6 and an outside view from above; the screen has sit or stand. Put new controls in those lists.
 
 ### Controls
 
