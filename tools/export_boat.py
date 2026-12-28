@@ -17,7 +17,7 @@ G2=[('partitions.louver_door_port','Louver door, port'),('partitions.louver_door
 CW=('hatch','hatch_pane','hatch_oring','dog_stbd','dog_port','dog_top','hatch_pane_frame')
 RUD=('rudder','rudder_skins','quadrant','quadrant_port','head','hub','handle','rod','rod_bolt_front','rod_bolt_back','lock_pin','extension_stop','tab_tendons_tiller')
 SAIL={'main':'Main','main_staysail':'Main staysail','fore_staysail':'Fore staysail','top_foresail':'Top foresail','jib':'Jib','flying_jib':'Flying jib'}
-OUT='pilothouse.outside_helm.'; WORD={'port':'port','stbd':'starboard'}
+OUT='pilothouse.outside_helm.'; WORD={'port':'port','stbd':'starboard'}; ANCHOR=re.compile(r'anchor\.part')
 def outside(n):
     # helm stations on the aft wall: (mover name, joint name), or None for the parts that stay still
     if not n.startswith(OUT): return None
@@ -28,16 +28,23 @@ def recolor(bodies):
     # these parts carry colors face by face: hand them on as one piece per color
     for b in bodies:
         s=d['shapes'].get(b['shape'])
-        if not s or not b['id'].split('#')[-1].startswith(OUT): yield b,None; continue
+        if not s or not b['id'].split('#')[-1].startswith((OUT,'deck.dodger.','deck.fittings_')): yield b,None; continue
         F=len(base64.b64decode(s['indices']))//12; cs=np.full(F,b['color'],object)
         for f in s['faces']:
             if f.get('color'): cs[f['first']:f['first']+f['count']]=f['color']
         for i,f in enumerate(b.get('faces') or []):
             if f.get('color'): q=s['faces'][i]; cs[q['first']:q['first']+q['count']]=f['color']
-        for c in sorted(set(cs)): yield dict(b,color=c),cs==c
+        keep=np.ones(F,bool)
+        if b['id'].endswith('deck.dodger.sheet_car'):
+            # drawn with the boom amidships: the car stays, the fitting on the boom goes with the boom, the rope between is the page's
+            v,_,f=soup(b); y=v[f][:,:,1]; keep=y.max(1)<4520; up=y.min(1)>4700
+            if up.any(): yield dict(b,id='x#rig.main_boom'),up
+        for c in sorted(set(cs)):
+            if (keep&(cs==c)).any(): yield dict(b,color=c),keep&(cs==c)
 def mover(n):
     k=n.split('.')[-1]
     if outside(n): return outside(n)[0]
+    if ANCHOR.match(n): return '~anchor'
     if n.startswith('steering.canting_helm.'): return '~wheel' if 'wheel' in k else '~helm'
     if n.startswith('steering.') and n.count('.')==1:
         if k=='tab': return '~tab'
@@ -93,7 +100,7 @@ for b,pick in recolor(d['bodies']):
     if len(F)>30000: V,N,F=simp(V,F,.88 if 'plating' in n else .9)
     if top=='hull_shell': HULL.append(V[F])
     P,Q=V[F],N[F]; mat=b.get('material') or ''; c=lin(b['color'])
-    glass=b['color'].lower() in('#9fc6d8','#cfe6e6'); D=door(n)
+    glass=b['color'].lower() in('#9fc6d8','#cfe6e6') or n=='deck.dodger.windows'; D=door(n)
     kind=1 if ('varnish' in mat or b['color'] in('#8a4a22','#8a4b2a','#b98f5e','#a9793f','#a67c4e')) else 2 if ('alum' in mat.lower() or 'steel' in mat.lower() or 'stainless' in mat.lower() or n in('aft_head.aft_head_white','sleeping_cabin.vanity_mirror')) else 0
     if glass: kind=3
     if n.startswith(('interior.sole_','interior.pump_hatch')): kind=4
@@ -283,6 +290,7 @@ for m,bs in MB.items():
         if 'wheel' in m: rr=np.linalg.norm(q-np.outer(q@k,k),axis=1); a=rr>.8*rr.max(); e['r']=float(np.median(rr[a])); e['axis']=[(o+k*np.median((q@k)[a])).tolist(),j['axis'][1]]
         elif j['slides']: c_=o+k*(q@k).max(); e['axis']=[c_.tolist(),(-k).tolist()]; e['limits']=[0,-j['limits'][0]]; e['grip']=c_.tolist()
         else: rr=np.linalg.norm(q,axis=1); a=rr>rr.max()-(22 if 'throttle' in m else 6); e['grip']=((v[a].min(0)+v[a].max(0))/2).tolist()
+    if m=='~anchor': v=np.concatenate([b[1] for b in bs]); e['axis']=[((v.min(0)+v.max(0))/2).tolist(),[1,0,0]]
     if m=='~tab': e['parent']='~rudder'
     if m=='~wheel':
         e['parent']='~helm'; v=np.concatenate([b[1] for b in bs]); hi_=v.mean(0)

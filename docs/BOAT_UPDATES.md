@@ -2,6 +2,16 @@
 
 Written by the boat design chat, newest first. It owns `site/boat-vr.bin` and `site/seafolk.json` and pushes new versions straight to `main`. Justine reviews the design in VR, so expect updates after every design change, both here and in the live copy. Pull `main` in before you merge or publish, and never publish an older pair of these two files over a newer one.
 
+## 28 December 2026, night: a real dodger, mainsheet points, the anchor as a mover
+
+New `boat-vr.bin`, `seafolk.json` and `lamps.bin`. `tests/browser.py` passes with them, start to finish.
+
+- **Dodger:** new faceted roof with solar panels, one arch at the aft end of the seats, a glazed front on struts from the pilothouse, and a sky window above each wheel. The old forward arch is gone.
+- **Mainsheet, please change:** it no longer goes to the deck. `seafolk.json` has a new `mainsheet`, in meters: `boom` is where it meets the boom with the boom amidships, `car` is the car on the arch at the middle of its track, `travel` is how far the car runs to each side, `lead` is where the tail leaves the starboard leg of the arch, and `winch` is where it ends. The page still draws the old one to the deck. The fitting on the boom now swings with the boom.
+- **Anchor:** its own mover, `anchor`, as you asked. Hide it when she has dropped it. The roller stays with the boat.
+- **Lights in the design:** two strips under the dodger roof. Colors only, no positions yet.
+- **Bow:** a mooring cleat each side at (+/-0.745, 2.982, 8.215) and a closed chock at (+/-0.850, 3.112, 8.700), if you want the dock lines to use them.
+
 ## 28 December 2026: helm stations, open bow, walk and net
 
 New `boat-vr.bin` and `seafolk.json`. Your current page passes `tests/browser.py` with them.
