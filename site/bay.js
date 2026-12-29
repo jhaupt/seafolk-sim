@@ -29,7 +29,7 @@ export function makeBay(buf){
   for(const s of L){const[k,x,z,X,Z,w,top]=s;if(k===3)continue;if(k===1){cells(x,z,X,Z,6,c=>into(W,c,s));continue}if(k===5){const o={x,z,r:w>.5?.85:w/2,top};cells(x,z,x,z,1,c=>into(U,c,o));continue}
   const l=Math.hypot(X-x,Z-z)||.01,o={x:(x+X)/2,z:(z+Z)/2,ux:(X-x)/l,uz:(Z-z)/l,l:l/2,w:w/2,top,top2:s[7]??top,float:k===4,tie:k!==6,k};cells(x,z,X,Z,w/2+1,c=>into(U,c,o))}};
  // boats and barges, as harbor.py lists them: [x, z, length, beam, direction, kind]; kinds: 0 1 on a mooring, 2 3 in a slip, 4 barge, 5 ferry, 6 dragger. The boats closest to WORK become lobster boats, kind 7: which ones is invented
- b.boats=[];b.addBoats=L=>{for(const[x,z,len,beam,a,k]of L){if(k===5)continue; // no ferry: it is out on the Sound (Justine, 28 December 2026)
+ b.boats=[];b.addBoats=L=>{for(const[x,z,len,beam,a,k]of L){if(k===5)continue; // the ferry comes and goes, see traffic.js
  const o={x,z,len,beam,k:k===2&&len>8&&(x*3|0)%3===0?3:k,ux:Math.cos(a),uz:Math.sin(a),l:len/2,w:beam/2,top:2,float:true,tie:false};o.rank=(Math.sin((b.boats.length+1)*12.9898)*43758.5453%1+1)%1;b.boats.push(o);cells(x-len/2,z,x+len/2,z,len/2,c=>into(U,c,o))}
   for(const[x,z]of WORK){let m=null,d=60;for(const o of b.boats){const e=Math.hypot(o.x-x,o.z-z);if((o.k===2||o.k===3)&&o.len>8.5&&e<d){d=e;m=o}}if(m){m.k=7;m.len=Math.min(m.len,11);m.l=m.len/2;m.beam=m.len*.35;m.w=m.beam/2}}b.crowd(b.time||1);return b.boats};
  const WORK=[[-11727,18359],[-11730,18393],[-11808,18424],[-11844,18355],[45462,3120],[45520,3060],[46630,970]];

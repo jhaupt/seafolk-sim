@@ -1,7 +1,7 @@
 // What you hear. Gulls, halyards, ropes, thumps and the marina are recordings, short clips named in sounds/sounds.json (see docs/SOUNDS.md); drop in others
 // there to change them. What follows the conditions all the time is made here: wind, a sail that luffs, the wash of the propeller, splashes.
 // The motor is electric, so under power it is the wash that is heard. Levels are judged from the sums and not by ear: LOUD is the place to change them.
-export const LOUD={wind:.45,luff:.42,wash:.42,thruster:.55,splash:.10,mast:.11,thump:.9,gull:.13,pole:.10,rope:.32,creak:.16,marina:.09,flop:.8};
+export const LOUD={wind:.45,luff:.42,wash:.42,thruster:.55,splash:.10,mast:.11,thump:.9,gull:.13,pole:.10,rope:.32,creak:.16,marina:.09,flop:.8,horn:.30};
 const cl=(x,a,b)=>x<a?a:x>b?b:x;
 export function makeSound(A,out=A.destination){
  const rate=A.sampleRate,buf=(sec,f)=>{const b=A.createBuffer(1,Math.round(rate*sec),rate),d=b.getChannelData(0);f(d);return b};
@@ -44,6 +44,8 @@ export function makeSound(A,out=A.destination){
    if(edge){const c=src(white,false),cg=gain(0);env(cg,t,.001,k*edge,.035);chain(c,filt('bandpass',650,.6),cg,master);c.start(t,Math.random()*3,.2)}},
   scrape(t,k,d){const n=src(white,false),g=gain(0),w=src(),wg=gain(k*.6);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(k,t+.08);g.gain.linearRampToValueAtTime(0,t+d);chain(n,filt('bandpass',330,.8),g,master);chain(w,filt('lowpass',18),wg);wg.connect(g.gain);n.start(t,Math.random()*2,d+.1);w.stop(t+d)},
   // the hull itself, recorded from inside, over a low push that is made here. On a fender only the dull part of it
+  // a ferry's horn, made here: two low notes together. One long blast on leaving, five short ones when somebody is in the way. small: 1 for the North Ferry, higher
+  horn(small,n,v){for(let i=0;i<n;i++){const t=A.currentTime+.05+i*1.15,d=n>1?.7:4.2,g=gain(0),f=filt('lowpass',300+900*v,.5);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(LOUD.horn*v,t+.12);g.gain.setValueAtTime(LOUD.horn*v,t+d);g.gain.linearRampToValueAtTime(0,t+d+.35);chain(f,g,deck);for(const[q,a]of small?[[185,.5],[233,.4]]:[[110,.55],[147,.4],[220,.12]]){const o=A.createOscillator();o.type='sawtooth';o.frequency.setValueAtTime(q*.96,t);o.frequency.linearRampToValueAtTime(q,t+.18);chain(o,gain(a),f);o.start(t);o.stop(t+d+.5)}}},
   bump(v,soft){const t=A.currentTime+.005,k=cl(v/.9,.06,1);if(soft){api.play('thump',k*.55,{rate:.62+Math.random()*.1,wide:.3,dull:260,dry:1});api.thump(t,k*.32,52,.2,0);if(v>.12)api.play('creak',k*.8,{rate:.8,at:.12})}else{api.play('thump',k,{rate:.8+Math.random()*.15,wide:.3,dry:1});api.thump(t,k*.42,66,.16,0);if(v>.25)api.play('thump',k*.45,{rate:.7,at:.16+Math.random()*.06,dry:1});if(v>.35)api.scrape(t+.1,k*.10,.35+.5*cl(v,0,1))}},
   crash(){const t=A.currentTime+.005;api.thump(t,.62,62,.4,0);api.scrape(t+.08,.16,1.5);for(const[v,q,a]of[[1.1,.55,0],[.9,.8,.05],[.7,.6,.2],[.5,.72,.47]])api.play('thump',v,{rate:q,at:a,wide:.5,dry:1});api.play('creak',2.2,{rate:.55,at:.15,dry:1});api.play('creak',1.4,{rate:.7,at:.7,dry:1})}};
  // ---- once a frame. in_: below decks

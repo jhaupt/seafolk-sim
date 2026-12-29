@@ -1,0 +1,92 @@
+// Other boats under way (Justine, 28 December 2026): the Port Jefferson ferry, the North Ferry between Greenport and Shelter Island, a lobsterman at his pots, boats that sail or motor by, and in summer
+// kids in Optimist dinghies in the harbors. No graphics in here. World axes as in bay.js, headings as unit vectors, seconds.
+// Real: the ferries' routes and slips (OpenStreetMap), their crossing times, hourly boats in summer and every 90 minutes otherwise. Invented: the minutes of each departure, everything about the other boats.
+const cl=(x,a,b)=>x<a?a:x>b?b:x,ease=u=>{const f=.14;return u<=0?0:u>=1?1:u<f?u*u/(2*f*(1-f)):u>1-f?1-(1-u)**2/(2*f*(1-f)):(u-f/2)/(1-f)},hash=n=>{const s=Math.sin(n*12.9898)*43758.5453;return s-Math.floor(s)};
+// a smooth line through the points, with its length
+export function route(P){const o=[];for(let i=0;i<P.length-1;i++){const a=P[Math.max(0,i-1)],b=P[i],c=P[i+1],d=P[Math.min(P.length-1,i+2)],l=Math.hypot(c[0]-b[0],c[1]-b[1]),n=Math.ceil(l/8),t=(p,q)=>Math.max(.01,Math.sqrt(Math.hypot(q[0]-p[0],q[1]-p[1]))),t1=t(a,b),t2=t(b,c),t3=t(c,d);
+  for(let j=0;j<n;j++){const u=j/n;o.push([0,1].map(k=>{const m1=(c[k]-b[k])+t2*((b[k]-a[k])/t1-(c[k]-a[k])/(t1+t2)),m2=(c[k]-b[k])+t2*((d[k]-c[k])/t3-(d[k]-b[k])/(t2+t3));return b[k]*(2*u**3-3*u*u+1)+(i?m1:c[k]-b[k])*(u**3-2*u*u+u)+c[k]*(3*u*u-2*u**3)+(i<P.length-2?m2:c[k]-b[k])*(u**3-u*u)}))}}
+ o.push(P.at(-1));const S=[0];for(let i=1;i<o.length;i++)S.push(S[i-1]+Math.hypot(o[i][0]-o[i-1][0],o[i][1]-o[i-1][1]));const L=S.at(-1);
+ const at=s=>{s=cl(s,0,L);let a=0,b=S.length-1;while(b-a>1){const m=a+b>>1;S[m]>s?b=m:a=m}const f=(s-S[a])/(S[b]-S[a]||1);return[o[a][0]+(o[b][0]-o[a][0])*f,o[a][1]+(o[b][1]-o[a][1])*f]};
+ return{L,at,dir(s,w=14){const p=at(Math.max(0,s-w)),q=at(Math.min(L,s+w)),l=Math.hypot(q[0]-p[0],q[1]-p[1])||1;return[(q[0]-p[0])/l,(q[1]-p[1])/l]}}}
+const back=(P,m)=>{const a=P[1],b=P[0],l=Math.hypot(a[0]-b[0],a[1]-b[1]);return[[b[0]+(a[0]-b[0])/l*m,b[1]+(a[1]-b[1])/l*m],[b[0]+(a[0]-b[0])/l*(m+14),b[1]+(a[1]-b[1])/l*(m+14)],...P.slice(1).filter(p=>Math.hypot(p[0]-b[0],p[1]-b[1])>m+22)]};
+const both=(P,m)=>back(back(P,m).reverse(),m).reverse();
+const BIG={len:91.4,beam:15.9,k:5,top:2.2},SMALL={len:39.6,beam:12.2,k:8,top:1.5};
+// Port Jefferson to Bridgeport. The slip is where the aerial photograph shows a ferry lying
+const PJ=route([[47934.8,1448.1],[47949,1471],[47990,1540],[48140,1740],[48390,2080],[48784,2652],[49583,3615],[49712,3744],[49783,3859],[49912,4286],[51600,8730],[57007,22956],[57200,23848],[57053,24823]]);
+const NF=[both([[-11629,18349],[-11670,18341],[-11728,18330],[-11756,18320],[-11787,18296],[-11818,18257],[-11836,18216],[-11844,18164],[-11896,17598],[-11900,17511],[-11919,17218],[-11927,16966],[-11932,16940],[-11933,16919]],20.6),
+ both([[-11630,18331],[-11677,18318],[-11724,18312],[-11758,18292],[-11782,18268],[-11810,18213],[-11823,18160],[-11835,18070],[-11888,17572],[-11899,17223],[-11895,17021],[-11880,16945],[-11874,16912],[-11911,16888]],20.6)].map(route);
+// where kids sail: name, x, z, how far the marks are from the middle. Which harbors have a class, and where, is invented
+export const CLASS=[['Port Jefferson Harbor',48760,2790,62],['Mt. Sinai Harbor',45600,2760,45],['Greenport',-11980,18030,60],['Dering Harbor',-12190,17010,45],['Great Peconic Bay',6950,560,70]];
+const POTS=[[45300,4700,43700,4950],[-22700,24900,-23900,24200]];
+export function makeTraffic({bay}){
+ const F=[],pots=[];let T=0,key=null,year=1,seed=1;
+ const box=(o,x,z,ux,uz)=>{o.x=x;o.z=z;o.ux=ux;o.uz=uz},ferry=(q,f)=>{const o={...q,l:q.len/2,w:q.beam/2,float:true,tie:false,x:0,z:0,ux:1,uz:0,v:0,late:0,go:1,fresh:true,...f};F.push(o);return o};
+ for(let i=0;i<3;i++)ferry(BIG,{name:'PJ',i});for(let i=0;i<2;i++)ferry(SMALL,{name:'NF',i});
+ // where a ferry is t seconds after midnight
+ const harborT=4300/4.4,crossT=75*60,far=(PJ.L-4300)/(crossT-harborT);
+ const place=(o,t)=>{if(o.name==='PJ'){const n=year===1?3:2;if(o.i>=n)return null;const C=180*60,u=((t-o.i*C/n)%C+C)%C,run=u=>u<harborT?4300*(u/harborT)**1.12:4300+(u-harborT)*far;
+   if(u<crossT){const s=run(u),d=PJ.dir(s,30);return[...PJ.at(s),...d,u<8]}if(u<90*60||u>=165*60){const s=u<90*60?PJ.L:0,d=PJ.dir(s,30);return[...PJ.at(s),...d]}
+   // coming in she turns in the harbor and backs into her slip: a guess, from the bow lying outward
+   const s=run(165*60-u),d=PJ.dir(s,30),a=Math.PI*cl((s-520)/260,0,1),e=a*a*(3-2*a/Math.PI)/Math.PI,c=Math.cos(e),q=Math.sin(e);return[...PJ.at(s),d[0]*c-d[1]*q,d[0]*q+d[1]*c]}
+  const R=NF[o.i],C=30*60,u=((t+o.i*C/2)%C+C)%C,X=7.5*60,s=u<X?R.L*ease(u/X):u<C/2?R.L:u<C/2+X?R.L*(1-ease((u-C/2)/X)):0;const d=R.dir(s);return[...R.at(s),d[0],d[1]]};
+ // is she in the way during the next minute
+ const ahead=(o,t,h)=>{for(let q=4;q<=(o.k===5?72:44);q+=4){const p=place(o,t+q);if(!p)return false;const dx=h.x-p[0],dz=h.z-p[1],a=dx*p[2]+dz*p[3],b=-dx*p[3]+dz*p[2];if(Math.abs(a)<o.l+22&&Math.abs(b)<o.w+(o.k===5?14:10))return true}return false};
+ // ---- the small boats. kind: 'opti' 'coach' 'sail' 'power' 'pots'
+ const S=[];let classes=[],hour=-1;
+ const wet=(x,z,d)=>-bay.floor(x,z)-0>d;
+ function school(day){for(let i=S.length-1;i>=0;i--)if(S[i].kind==='opti'||S[i].kind==='coach')S.splice(i,1);classes=[];if(year!==1)return;CLASS.forEach(([n,x,z,r],c)=>{if(hash(day*3.1+c*7.7+seed)>.62)return;const m=5+(hash(day+c*3)*6|0),marks=[0,1,2].map(i=>{const a=i*2.094+hash(c+day)*6;return[x+r*Math.cos(a),z+r*Math.sin(a)]}),g={n,x,z,r,marks,day};classes.push(g);
+   for(let i=0;i<m;i++){const a=i/m*6.28;S.push({kind:'opti',g,len:2.36,beam:1.13,x:x+r*.6*Math.cos(a),z:z+r*.6*Math.sin(a),ux:1,uz:0,v:1,m:i%3,tack:1,flip:hash(i)*15,id:i+c*20,boom:0,heel:0,wave:0,pace:.8+.4*hash(i+c)})}S.push({kind:'coach',g,len:5.2,beam:2.1,x,z,ux:0,uz:1,v:0,id:900+c,boom:0,heel:0,wave:0})})}
+ for(const[x,z,X,Z]of POTS)for(let i=0;i<14;i++)pots.push([x+(X-x)*i/13+40*(hash(i)-.5),z+(Z-z)*i/13+40*(hash(i+9)-.5)]);
+ const lob=POTS.map((_,i)=>({kind:'pots',i,len:11,beam:3.85,x:0,z:0,ux:1,uz:0,v:0,id:800+i,boom:0,heel:0,wave:0}));S.push(...lob);
+ // turn toward a way to go, no faster than w
+ const turn=(o,x,z,w)=>{const a=Math.atan2(o.ux*z-o.uz*x,o.ux*x+o.uz*z),d=cl(a,-w,w),c=Math.cos(d),s=Math.sin(d);[o.ux,o.uz]=[o.ux*c-o.uz*s,o.ux*s+o.uz*c];return a};
+ // out of her way: how strongly, and which way to go. h: her place, heading and speed over the ground
+ const shun=(o,h,R)=>{const dx=o.x-h.x,dz=o.z-h.z,d=Math.hypot(dx,dz);if(d>R)return null;const a=dx*h.ux+dz*h.uz,b=-dx*h.uz+dz*h.ux,g=b>=0?1:-1,k=cl(1.25-d/R,0,1);
+  // off to the side of her track if she is coming, else simply away
+  const f=h.v>.3&&a>-12?1:0;let x=dx/d*(1-f*.75)-h.uz*g*f,z=dz/d*(1-f*.75)+h.ux*g*f;const l=Math.hypot(x,z)||1;return[x/l,z/l,k,d]};
+ // nobody ever touches her: whoever would be inside this outline is put beside it. Half her length with bowsprit, half her beam, and a gap
+ // it slides aside, and only right against her is it moved at once
+ const keep=(o,h,gap,dt=9)=>{if(dt<1){const x=o.x,z=o.z;if(!keep(o,h,gap))return false;const X=o.x-x,Z=o.z-z,l=Math.hypot(X,Z),m=(2.5+h.v*1.3)*dt;if(l>m){o.x=x+X/l*m;o.z=z+Z/l*m;keep(o,h,.5)}return true}const dx=o.x-h.x,dz=o.z-h.z,L=(h.L||10.6)+gap+o.len*.6,W=(h.W||2.8)+gap+o.len*.5,a=dx*h.ux+dz*h.uz-(h.L?0:1.4),b=-dx*h.uz+dz*h.ux;if(Math.abs(a)<L&&Math.abs(b)<W){const g=b>=0?1:-1;const e=W-Math.abs(b);o.x-=h.uz*g*e;o.z+=h.ux*g*e;return true}return false};
+ const wind=s=>{const f=s.from*Math.PI/180;return[Math.sin(f),-Math.cos(f)]}; // which way it blows to: x is west
+ function sailing(o,tx,tz,w,s,dt,rate){// w: toward where the wind goes. A sail does not drive closer to the wind than about 45 degrees
+  const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;const up=-(tx*w[0]+tz*w[1]);if(up>.68){o.flip-=dt;if(o.flip<0){o.flip=9+14*hash(o.id+s.t);o.tack=-o.tack}const c=.70,q=.714*o.tack;[tx,tz]=[-w[0]*c+w[1]*q,-w[1]*c-w[0]*q]}turn(o,tx,tz,rate*dt);
+  const a=Math.atan2(-(o.ux*w[1]-o.uz*w[0]),-(o.ux*w[0]+o.uz*w[1])),b=Math.abs(a);o.boom+=(Math.sign(a)*cl((b-.6)*.62+.12,.10,1.4)-o.boom)*Math.min(1,dt*2);o.heel+=(-Math.sign(a)*Math.max(0,Math.sin(b))*cl(s.kn/60,.03,.30)-o.heel)*Math.min(1,dt);return b<.5?.25:.6+.4*Math.sin(Math.min(b,1.9))}
+ // the ends of the North Ferry's slips: where, and which way is out. The ferry's end stops 20 m from its middle
+ const slips=NF.flatMap(R=>[0,1].map(e=>{const p=R.at(e?R.L:0),d=R.dir(e?R.L:0),g=e?-1:1;return{x:p[0]-g*d[0]*22,z:p[1]-g*d[1]*22,ux:g*d[0],uz:g*d[1],len:1,beam:1}}));
+ const api={F,S,pots,slips,get classes(){return classes},POTS,
+  // what she can run into, for bay.solids: only the ferries
+  near(x,z,r){return F.filter(o=>!o.away&&Math.hypot(o.x-x,o.z-z)<r+o.l)},
+  season(n){year=n;key=null},
+  // s: the simulation. now: the clock, in ms. k: changes when somebody sets the clock. dayl: 1 by day, 0 at night
+  update(s,dt,now,k,dayl){
+   const day=new Date(now-4*36e5),sec=day.getUTCHours()*3600+day.getUTCMinutes()*60+day.getUTCSeconds()+day.getUTCMilliseconds()/1e3;T+=dt;const off=Math.abs(((sec-T)%86400+86400+43200)%86400-43200);
+   const c0=Math.cos(s.psi*Math.PI/180),s0=Math.sin(s.psi*Math.PI/180),h={x:s.x,z:s.z,ux:-s0,uz:c0,v:Math.hypot(s.ug,s.vg)};
+   if(key!==k||off>90&&!F.some(o=>!o.away&&Math.hypot(o.x-s.x,o.z-s.z)<2500)){if(key!==k)for(const o of F){o.late=0;o.fresh=true}T=sec;if(key!==k)hour=-1;key=k}
+   // she has been put somewhere else, or the clock was set: a ferry that would be on top of her or coming at her starts that much later, so that it is well clear
+   const far_=Math.hypot(s.x-(this.hx??1e9),s.z-(this.hz??0))>40;this.hx=s.x;this.hz=s.z;if(far_||F[0].fresh)for(const o of F){if(!place(o,T-o.late))continue;const close=()=>{const p=place(o,T-o.late);return Math.hypot(p[0]-h.x,p[1]-h.z)<o.l+60||ahead(o,T-o.late,h)};for(let i=0;i<60&&close();i++){o.late+=20;o.fresh=true}}
+   for(const o of F){const p0=place(o,T-o.late);if(!p0){o.away=true;continue}o.away=false;const hold=ahead(o,T-o.late,h);o.go+=cl((hold?0:o.late>1?1.12:1)-o.go,-dt*.10,dt*.07);if(hold&&!o.held&&o.go>.8&&o.v>1)o.horn=5;o.held=hold;o.late+=dt*(1-o.go);if(o.late<0)o.late=0;const p=place(o,T-o.late);
+    const v=dt?Math.hypot(p[0]-o.x,p[1]-o.z)/dt:0;o.back=(p[0]-o.x)*p[2]+(p[1]-o.z)*p[3]<0;if(o.v<.03&&v>=.03&&!o.fresh&&(o.k===8||Math.hypot(p[0]-PJ.at(0)[0],p[1]-PJ.at(0)[1])<20))o.horn=1;o.v=o.fresh||v>25?0:v;o.fresh=false;box(o,p[0],p[1],p[2],p[3])}
+   const H=Math.floor(T/5400)+day.getUTCDate()*16;if(H!==hour){hour=H;school(H)}
+   // the small boats keep clear of the ferries as well. Hers comes first, so that she always has the last word
+   const big=F.filter(o=>!o.away&&Math.hypot(o.x-s.x,o.z-s.z)<4500).map(o=>({x:o.x,z:o.z,ux:o.ux,uz:o.uz,v:o.v,L:o.l,W:o.w})),near=(o,R)=>{const a=shun(o,h,42*R+h.v*9);for(const f of big){const b=shun(o,f,f.L+30*R);if(b&&(!a||b[2]>a[2]))return b}return a};
+   const w=wind(s),out=dayl>.4&&s.kn<24;
+   for(const g of classes){g.on=out;// the whole class moves off when she comes among them, and comes back afterwards
+    const dx=g.x-s.x,dz=g.z-s.z,d=Math.hypot(dx,dz)||1;g.push=cl((g.r+35-d)/(g.r+35),0,1);g.px=dx/d*g.push*40;g.pz=dz/d*g.push*40}
+   for(const o of S){for(const f of big)if(o.kind!=='pots'&&!o.gone)keep(o,f,3,dt);
+    if(o.kind==='opti'){o.gone=!o.g.on;if(o.gone)continue;const m=o.g.marks[o.m];let tx=m[0]+o.g.px-o.x,tz=m[1]+o.g.pz-o.z;if(Math.hypot(tx,tz)<9)o.m=(o.m+1)%3;const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;
+     for(const q of S)if(q!==o&&q.g===o.g){const x=o.x-q.x,z=o.z-q.z,e=Math.hypot(x,z)||.1;if(e<7){tx+=x/e*(7-e)*.3;tz+=z/e*(7-e)*.3}}
+     const a=near(o,1);let sp=cl(.5+s.kn*.09,.5,2.2)*o.pace;if(a){tx=tx*(1-a[2])+a[0]*a[2]*3;tz=tz*(1-a[2])+a[1]*a[2]*3}
+     const f=sailing(o,tx,tz,a&&a[2]>.4?[0,0]:w,s,dt,a?1.6:.8);if(a)sp=Math.max(sp,Math.min(1,a[2]*1.5)*(h.v*1.25+1));o.v+=(sp*(a?1:f)-o.v)*Math.min(1,dt*(a?1.6:.8));let nx=o.x+o.ux*o.v*dt,nz=o.z+o.uz*o.v*dt;
+     if(!wet(nx+o.ux*3,nz+o.uz*3,.5)&&wet(o.x,o.z,.5)){// the shore: along it, toward the middle
+      const x=o.g.x-o.x,z=o.g.z-o.z;turn(o,x,z,2.5*dt);nx=o.x+o.ux*o.v*dt*.4;nz=o.z+o.uz*o.v*dt*.4}o.x=nx;o.z=nz;keep(o,h,3.5,dt);o.wave+=((a&&a[3]<48&&hash(o.id*3)<.6?1:0)-o.wave)*Math.min(1,dt*2);continue}
+    if(o.kind==='coach'){o.gone=!o.g.on;if(o.gone)continue;let tx=o.g.x+o.g.px+Math.cos(s.t*.02+o.id)*o.g.r*.45-o.x,tz=o.g.z+o.g.pz+Math.sin(s.t*.02+o.id)*o.g.r*.45-o.z;const l=Math.hypot(tx,tz);let sp=cl(l*.12,0,1.6);const a=shun(o,h,40+h.v*8);if(a){tx=a[0];tz=a[1];sp=Math.max(sp,a[2]*(h.v*1.3+1))}if(l>1||a)turn(o,tx,tz,.7*dt);o.v+=(sp-o.v)*Math.min(1,dt);const x=o.x+o.ux*o.v*dt,z=o.z+o.uz*o.v*dt;if(wet(x,z,.6)){o.x=x;o.z=z}keep(o,h,3.5,dt);continue}
+    if(o.kind==='pots'){// from pot to pot, a minute at each, and back along the string
+     o.gone=dayl<.3||s.kn>28;const P=pots.slice(o.i*14,o.i*14+14),leg=95,u=(T+o.i*700)/leg%26,i=u|0,f=u-i,a=P[i<13?i:26-i],b=P[i<13?i+1:25-i],e=ease(cl((f-.55)/.45,0,1)),x=a[0]+(b[0]-a[0])*e+3.2,z=a[1]+(b[1]-a[1])*e;const vx=x-(o.tx??x),vz=z-(o.tz??z),v=dt?Math.hypot(vx,vz)/dt:0;o.tx=x;o.tz=z;o.off??=[0,0];o.v=v<20?v:0;if(v>.2&&v<20)turn(o,vx,vz,.5*dt);else if(o.x===0){o.ux=.7;o.uz=.7}
+     o.x=x+o.off[0];o.z=z+o.off[1];const X=o.x,Z=o.z;keep(o,h,5);o.off[0]+=o.x-X-o.off[0]*Math.min(1,dt*.05);o.off[1]+=o.z-Z-o.off[1]*Math.min(1,dt*.05);continue}
+    // passing by, spring to fall
+    const a=near(o,2);let tx=o.wx,tz=o.wz,sp=o.kind==='sail'?cl(1+s.kn*.14,1,3.6):o.cruise;o.look=(o.look??0)-dt;if(o.look<0){o.look=1.5;o.bad=0;for(const g of[0,.5,-.5,1,-1,1.7,-1.7,2.6,-2.6]){const c=Math.cos(g),q=Math.sin(g),x=o.ux*c-o.uz*q,z=o.ux*q+o.uz*c;let ok=true;for(const d of[40,110,200])if(!wet(o.x+x*d,o.z+z*d,2.2)||d<200&&bay.solids(o.x+x*d,o.z+z*d,14).length){ok=false;break}if(ok){if(g){o.wx=x;o.wz=z;o.bad=Math.abs(g)}break}}}
+    if(a){tx=tx*(1-a[2])+a[0]*a[2]*2;tz=tz*(1-a[2])+a[1]*a[2]*2}const f=o.kind==='sail'?sailing(o,tx,tz,o.bad||a&&a[2]>.5?[0,0]:w,s,dt,.22+.4*(a?a[2]:0)):(turn(o,tx,tz,(.18+.4*(a?a[2]:0))*dt),1);if(o.bad>1)sp*=.5;o.v+=(sp*f-o.v)*Math.min(1,dt*.4);o.x+=o.ux*o.v*dt;o.z+=o.uz*o.v*dt;keep(o,h,6)}
+   // a few of them around her, on open water, never appearing close by
+   const L=S.filter(o=>o.kind==='sail'||o.kind==='power');for(const o of L)if(Math.hypot(o.x-s.x,o.z-s.z)>4200||year===3||!wet(o.x,o.z,1.2))S.splice(S.indexOf(o),1);
+   if(L.length<(year===1?7:year===3?0:4)&&(this.wait=(this.wait??0)-dt)<0){this.wait=.7;const a=Math.random()*6.283,r=(this.first??0)<6?700+Math.random()*2200:1900+Math.random()*1500;this.first=(this.first??0)+1;const x=s.x+r*Math.cos(a),z=s.z+r*Math.sin(a);if(bay.inside(x,z)&&!bay.solids(x,z,60).length&&[0,1,2,3,4,5].every(i=>wet(x+90*Math.cos(i),z+90*Math.sin(i),2.5))){const b=Math.random()*6.283,sail=Math.random()<.62&&s.kn>4;S.push({kind:sail?'sail':'power',len:sail?8.4+Math.random()*4:Math.random()<.5?6.8:9.5+Math.random()*3,beam:0,x,z,ux:Math.cos(b),uz:Math.sin(b),wx:Math.cos(b),wz:Math.sin(b),v:1,cruise:4+Math.random()*6,tack:1,flip:20,id:Math.random()*900|0,boom:0,heel:0,wave:0});const o=S.at(-1);o.beam=o.len*(sail?.33:.35)}}}};
+ return api}
