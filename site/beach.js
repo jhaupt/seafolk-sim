@@ -1,7 +1,7 @@
 // Boulders at the foot of the bluffs, and beach grass. Where they stand is invented: the rule is in here, the shore itself is real.
 import * as T from 'three';
 import {PLACE,PULL,NOISE,bluff} from './shore.js';
-export const FAR={rock:750,grass:110,most:1300,jetty:320,tufts:2200}; // meters, and most at once. Lower these first if a headset struggles
+export const FAR={rock:750,grass:110,most:1300,jetty:750,tufts:2200}; // meters, and most at once. Lower these first if a headset struggles
 const hash=(a,b)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.floor(s)};
 export function drawBeach({PIC,U,bay,town,shore,out,sun}){
  const SU={...shore.SU,sun:{value:sun},eye:{value:new T.Vector3()},t:{value:0},blow:{value:new T.Vector2()}},grp=new T.Group();out.add(grp);
