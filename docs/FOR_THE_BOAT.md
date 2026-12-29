@@ -2,6 +2,12 @@
 
 Written by the simulator, newest first. What the page needs in `boat-vr.bin` and `seafolk.json` so that new parts work when they arrive.
 
+## 28 December 2026, night: the ropes across the stern open
+
+- Justine comes aboard over a gangplank at the two ropes across the stern. The page finds those ropes in `chunks` and `collide` by their shape and lets them be unhooked, so nothing is needed now. **Please keep them** longer than 2.5 m, level, thinner than 0.12 m, aft of z = -7.6 m, and not joined to the posts by shared corners.
+- Better, when you next export: the two ropes as their own entry in `movers`, named `stern ropes`, left out of `chunks` and `collide`.
+- The plank (2.25 m stowed, 5.6 m out, 0.6 m wide) is the page's own. Justine is thinking about designing one into the boat; it would need its stowed place and the line it hinges on.
+
 ## 28 December 2026, later: thank you, all in use
 
 - **The mainsheet** is drawn and pulls from `mainsheet` in `seafolk.json`, with nothing copied into the code, so the next arch needs nothing done here. The car stays in the middle of its track for now.

@@ -9,9 +9,10 @@ export function makeAshore({bay,s}){
   // the houses and bridges, once town.bin is there
   town(t){const h=t.houses,S=t.size;for(const[a,c,o,n]of t.houseSquares)for(let i=o;i<o+n;i++){const x=a*S+h.x[i]/50,z=c*S+h.z[i]/50,k=h.a[i]/255*Math.PI,q={x,z,ux:Math.cos(k),uz:Math.sin(k),l:h.w[i]/40,w:h.d[i]/40,y:h.y[i]/20,h:h.h[i]/10},m=Math.floor(x/Q)+','+Math.floor(z/Q);H.has(m)?H.get(m).push(q):H.set(m,[q])}
    for(const[k,x,z,X,Z,w,a,b]of t.lines)if(k===3){const l=Math.hypot(X-x,Z-z)||.01;BR.push({x:(x+X)/2,z:(z+Z)/2,ux:(X-x)/l,uz:(Z-z)/l,l:l/2,w:w/2,top:a,top2:b,k})}cx=1e9},
+  // rail: a wide wharf has a timber .30 m high along its edge, which town.js draws
   // the highest thing under somebody whose feet are at y. A dock can be climbed from the water, a bridge cannot
   top(x,z,y=3.5){near(x,z);const g=.5+bay.floor(x,z)-s.tide,w=.5+(s.height(x-s.x,z-s.z)-.5)*.5;let r=g>w?{y:g+.03,k:'land'}:{y:w+.02,k:'water'};
-   const deck=(q,up)=>{const e=box(q,x,z);if(!e)return;const t=q.top+((q.top2??q.top)-q.top)*cl((e[0]+q.l)/(2*q.l),0,1),h=.5+t-(q.float?0:s.tide);if(h>r.y&&h<y+up)r={y:h,k:'dock'}};
+   const deck=(q,up)=>{const e=box(q,x,z);if(!e)return;const t=q.top+((q.top2??q.top)-q.top)*cl((e[0]+q.l)/(2*q.l),0,1),h=.5+t-(q.float?0:s.tide);if(h>r.y&&h<y+up)r={y:h,k:'dock',rail:q.k===0&&q.w>=2.5&&!q.float}};
    for(const q of L)if(!q.r&&q.tie)deck(q,3);for(const q of BN)deck(q,.6);return r},
   // moves [x,z] out of whatever it is in. True if it had to
   block(p,y,r=.2){near(p[0],p[1]);let hit=false;const out=q=>{const e=box(q,p[0],p[1],r);if(!e)return;hit=true;const a=q.l+r-Math.abs(e[0]),b=q.w+r-Math.abs(e[1]);let[l,n]=e;if(a<b)l=Math.sign(l||1)*(q.l+r);else n=Math.sign(n||1)*(q.w+r);p[0]=q.x+q.ux*l-q.uz*n;p[1]=q.z+q.uz*l+q.ux*n};
