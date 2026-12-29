@@ -28,7 +28,7 @@ const HANG=()=>[-5,-1.7,1.7,5].map(z=>({z,on:true})); // four to a side: where a
 // where the fenders hang, forward and aft of her center of gravity, and how far they stand off her side. A bow or a stern has none
 export const PAD={fore:5.6,aft:-5.6,off:.2,each:1.9}; // each: how far to either side one fender keeps her off, an estimate
 // speed square into something, in m/s, that ends the voyage: on a fender, on her bare hull. Judged, not worked out from her structure
-export const CRASH={fender:3*KN,bare:2*KN};
+export const CRASH={fender:1.3*KN,bare:1*KN}; // Justine, 28 December 2026
 export function makeSim(D){
  const S=D.stations,dz=D.dz,[,yc,zc]=D.cg,m=D.mass;
  const Mx=m*1.06,My=m+HULL.sway*1e3,Mh=m+45e3,Ix=310e3,Iy=1.35e6,Iz=625e3+HULL.yaw*1e3;
