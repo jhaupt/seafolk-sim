@@ -10,6 +10,8 @@ export function makeBay(buf){
  b.y=y;b.kind=kind; // kind of ground: 0 water 1 woods (heights are the tree tops) 2 grass 3 crops 4 built up 5 sand 6 marsh 7 scrub 8 scattered trees 9 paved
  // height of the ground, between grid points
  const fine=(f,x,z)=>{const u=(f.x0-x)/f.cell,v=(f.z0-z)/f.cell;if(!(u>=0&&v>=0&&u<f.nx-1&&v<f.nz-1))return null;const i=u|0,j=v|0,p=u-i,q=v-j,k=j*f.nx+i,y=f.y,n=f.nx;return((y[k]*(1-p)+y[k+1]*p)*(1-q)+(y[k+n]*(1-p)+y[k+n+1]*p)*q)/10};
+ // the kind of ground at a place
+ b.kindAt=(x,z)=>{for(const f of b.fine){const i=Math.round((f.x0-x)/f.cell),j=Math.round((f.z0-z)/f.cell);if(i>=0&&j>=0&&i<f.nx&&j<f.nz)return f.kind[j*f.nx+i]}return kind[cl(Math.round((z0-z)/cell),0,nz-1)*nx+cl(Math.round((x0-x)/cell),0,nx-1)]};
  b.height=(x,z)=>{for(const f of b.fine){const h=fine(f,x,z);if(h!==null)return h}const u=cl((x0-x)/cell,0,nx-1.001),v=cl((z0-z)/cell,0,nz-1.001),i=u|0,j=v|0,f=u-i,g=v-j,k=j*nx+i;return((y[k]*(1-f)+y[k+1]*f)*(1-g)+(y[k+nx]*(1-f)+y[k+nx+1]*f)*g)/10};
  // mean high water above the chart's zero: Long Island Sound north of the line down the North Fork, one value for the Peconics
  const along=(L,x)=>{let i=0;if(x>=L[0][0])return L[0][1];while(i<L.length-2&&x<L[i+1][0])i++;const[a,p]=L[i],[c,q]=L[i+1];return x<=c?q:p+(q-p)*(x-a)/(c-a)};
