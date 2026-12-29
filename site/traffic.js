@@ -1,6 +1,7 @@
 // Other boats under way (Justine, 28 December 2026): the Port Jefferson ferry, the North Ferry between Greenport and Shelter Island, a lobsterman at his pots, boats that sail or motor by, and in summer
 // kids in Optimist dinghies in the harbors. No graphics in here. World axes as in bay.js, headings as unit vectors, seconds.
 // Real: the ferries' routes and slips (OpenStreetMap), their crossing times, hourly boats in summer and every 90 minutes otherwise. Invented: the minutes of each departure, everything about the other boats.
+import {makeShips} from './ships.js';
 const cl=(x,a,b)=>x<a?a:x>b?b:x,ease=u=>{const f=.14;return u<=0?0:u>=1?1:u<f?u*u/(2*f*(1-f)):u>1-f?1-(1-u)**2/(2*f*(1-f)):(u-f/2)/(1-f)},hash=n=>{const s=Math.sin(n*12.9898)*43758.5453;return s-Math.floor(s)};
 // a smooth line through the points, with its length
 export function route(P){const o=[];for(let i=0;i<P.length-1;i++){const a=P[Math.max(0,i-1)],b=P[i],c=P[i+1],d=P[Math.min(P.length-1,i+2)],l=Math.hypot(c[0]-b[0],c[1]-b[1]),n=Math.ceil(l/8),t=(p,q)=>Math.max(.01,Math.sqrt(Math.hypot(q[0]-p[0],q[1]-p[1]))),t1=t(a,b),t2=t(b,c),t3=t(c,d);
@@ -19,6 +20,7 @@ const NF=[both([[-11629,18349],[-11670,18341],[-11728,18330],[-11756,18320],[-11
 export const CLASS=[['Port Jefferson Harbor',48760,2790,62],['Mt. Sinai Harbor',45600,2760,45],['Greenport',-11980,18030,60],['Dering Harbor',-12190,17010,45],['Great Peconic Bay',6950,560,70]];
 const POTS=[[45300,4700,43700,4950],[-22700,24900,-23900,24200]];
 export function makeTraffic({bay}){
+ const ships=makeShips();
  const F=[],pots=[];let T=0,key=null,year=1,seed=1;
  const box=(o,x,z,ux,uz)=>{o.x=x;o.z=z;o.ux=ux;o.uz=uz},ferry=(q,f)=>{const o={...q,l:q.len/2,w:q.beam/2,float:true,tie:false,x:0,z:0,ux:1,uz:0,v:0,late:0,go:1,fresh:true,...f};F.push(o);return o};
  for(let i=0;i<3;i++)ferry(BIG,{name:'PJ',i});for(let i=0;i<2;i++)ferry(SMALL,{name:'NF',i});
@@ -53,22 +55,22 @@ export function makeTraffic({bay}){
   const a=Math.atan2(-(o.ux*w[1]-o.uz*w[0]),-(o.ux*w[0]+o.uz*w[1])),b=Math.abs(a);o.boom+=(Math.sign(a)*cl((b-.6)*.62+.12,.10,1.4)-o.boom)*Math.min(1,dt*2);o.heel+=(-Math.sign(a)*Math.max(0,Math.sin(b))*cl(s.kn/60,.03,.30)-o.heel)*Math.min(1,dt);return b<.5?.25:.6+.4*Math.sin(Math.min(b,1.9))}
  // the ends of the North Ferry's slips: where, and which way is out. The ferry's end stops 20 m from its middle
  const slips=NF.flatMap(R=>[0,1].map(e=>{const p=R.at(e?R.L:0),d=R.dir(e?R.L:0),g=e?-1:1;return{x:p[0]-g*d[0]*22,z:p[1]-g*d[1]*22,ux:g*d[0],uz:g*d[1],len:1,beam:1}}));
- const api={F,S,pots,slips,get classes(){return classes},POTS,
-  // what she can run into, for bay.solids: only the ferries
-  near(x,z,r){return F.filter(o=>!o.away&&Math.hypot(o.x-x,o.z-z)<r+o.l)},
+ const api={F,S,pots,slips,ships,get classes(){return classes},POTS,
+  // what she can run into, for bay.solids: the ferries and the ships
+  near(x,z,r){return[...F.filter(o=>!o.away&&Math.hypot(o.x-x,o.z-z)<r+o.l),...ships.near(x,z,r)]},
   season(n){year=n;key=null},
   // s: the simulation. now: the clock, in ms. k: changes when somebody sets the clock. dayl: 1 by day, 0 at night
   update(s,dt,now,k,dayl){
    const day=new Date(now-4*36e5),sec=day.getUTCHours()*3600+day.getUTCMinutes()*60+day.getUTCSeconds()+day.getUTCMilliseconds()/1e3;T+=dt;const off=Math.abs(((sec-T)%86400+86400+43200)%86400-43200);
    const c0=Math.cos(s.psi*Math.PI/180),s0=Math.sin(s.psi*Math.PI/180),h={x:s.x,z:s.z,ux:-s0,uz:c0,v:Math.hypot(s.ug,s.vg)};
-   if(key!==k||off>90&&!F.some(o=>!o.away&&Math.hypot(o.x-s.x,o.z-s.z)<2500)){if(key!==k)for(const o of F){o.late=0;o.fresh=true}T=sec;if(key!==k)hour=-1;key=k}
+   if(key!==k||off>90&&!F.some(o=>!o.away&&Math.hypot(o.x-s.x,o.z-s.z)<2500)&&!ships.L.some(o=>!o.away&&Math.hypot(o.x-s.x,o.z-s.z)<8000)){this.skip=true;if(key!==k)for(const o of F){o.late=0;o.fresh=true}T=sec;if(key!==k)hour=-1;this.set=key!==k;key=k}
    // she has been put somewhere else, or the clock was set: a ferry that would be on top of her or coming at her starts that much later, so that it is well clear
-   const far_=Math.hypot(s.x-(this.hx??1e9),s.z-(this.hz??0))>40;this.hx=s.x;this.hz=s.z;if(far_||F[0].fresh)for(const o of F){if(!place(o,T-o.late))continue;const close=()=>{const p=place(o,T-o.late);return Math.hypot(p[0]-h.x,p[1]-h.z)<o.l+60||ahead(o,T-o.late,h)};for(let i=0;i<60&&close();i++){o.late+=20;o.fresh=true}}
+   const far_=Math.hypot(s.x-(this.hx??1e9),s.z-(this.hz??0))>40;this.hx=s.x;this.hz=s.z;ships.update(T,dt,h,far_||F[0].fresh||this.skip,this.set);this.set=this.skip=false;if(far_||F[0].fresh)for(const o of F){if(!place(o,T-o.late))continue;const close=()=>{const p=place(o,T-o.late);return Math.hypot(p[0]-h.x,p[1]-h.z)<o.l+60||ahead(o,T-o.late,h)};for(let i=0;i<60&&close();i++){o.late+=20;o.fresh=true}}
    for(const o of F){const p0=place(o,T-o.late);if(!p0){o.away=true;continue}o.away=false;const hold=ahead(o,T-o.late,h);o.go+=cl((hold?0:o.late>1?1.12:1)-o.go,-dt*.10,dt*.07);if(hold&&!o.held&&o.go>.8&&o.v>1)o.horn=5;o.held=hold;o.late+=dt*(1-o.go);if(o.late<0)o.late=0;const p=place(o,T-o.late);
     const v=dt?Math.hypot(p[0]-o.x,p[1]-o.z)/dt:0;o.back=(p[0]-o.x)*p[2]+(p[1]-o.z)*p[3]<0;if(o.v<.03&&v>=.03&&!o.fresh&&(o.k===8||Math.hypot(p[0]-PJ.at(0)[0],p[1]-PJ.at(0)[1])<20))o.horn=1;o.v=o.fresh||v>25?0:v;o.fresh=false;box(o,p[0],p[1],p[2],p[3])}
    const H=Math.floor(T/5400)+day.getUTCDate()*16;if(H!==hour){hour=H;school(H)}
    // the small boats keep clear of the ferries as well. Hers comes first, so that she always has the last word
-   const big=F.filter(o=>!o.away&&Math.hypot(o.x-s.x,o.z-s.z)<4500).map(o=>({x:o.x,z:o.z,ux:o.ux,uz:o.uz,v:o.v,L:o.l,W:o.w})),near=(o,R)=>{const a=shun(o,h,42*R+h.v*9);for(const f of big){const b=shun(o,f,f.L+30*R);if(b&&(!a||b[2]>a[2]))return b}return a};
+   const big=[...F,...ships.L].filter(o=>!o.away&&Math.hypot(o.x-s.x,o.z-s.z)<4500).map(o=>({x:o.x,z:o.z,ux:o.ux,uz:o.uz,v:o.v,L:o.l,W:o.w})),near=(o,R)=>{const a=shun(o,h,42*R+h.v*9);for(const f of big){const b=shun(o,f,f.L+30*R);if(b&&(!a||b[2]>a[2]))return b}return a};
    const w=wind(s),out=dayl>.4&&s.kn<24;
    for(const g of classes){g.on=out;// the whole class moves off when she comes among them, and comes back afterwards
     const dx=g.x-s.x,dz=g.z-s.z,d=Math.hypot(dx,dz)||1;g.push=cl((g.r+35-d)/(g.r+35),0,1);g.px=dx/d*g.push*40;g.pz=dz/d*g.push*40}
