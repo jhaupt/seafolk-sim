@@ -16,8 +16,20 @@ const LOOK=[
  [-4, {Z:[.019,.042,.125],H:[.085,.070,.10],M:[.025,.03,.05],G:[.30,.10,.03],W:[.42,.11,-.04],K:[.30,.09,.07],A:[.095,.10,.16],amb:[.29,.30,.41],key:[0,0,0]}],
  [-8, {Z:[.007,.016,.048],H:[.030,.035,.060],M:[.008,.012,.02],G:[.05,.02,.01],W:[.115,.036,.016],K:[.03,.01,.01],A:[.028,.033,.058],amb:[.16,.18,.27],key:[0,0,0]}],
  [-15,{Z:[.0026,.0052,.0145],H:[.0065,.009,.016],M:[.001,.0015,.003],G:[0,0,0],W:[.004,.0016,.001],K:[0,0,0],A:[.0055,.0065,.011],amb:[.125,.145,.215],key:[0,0,0]}]];
+// Seasons and skies (Justine, 28 December 2026). Clear, partly cloudy and overcast in every season; the kind of cloud and the feel of the light go with the season.
+// file: which picture of clouds, null for none. The rest turns the colors above, which are a summer day's: Z overhead, H the horizon, A skylight and K sunlight on the clouds, amb and key the light on everything else.
+// gray: how much color a closed sky takes out. sun: how much of the sun itself comes through. halo: the ring that ice draws around it. Judged by eye, all of it
+export const SEASONS=['Spring','Summer','Fall','Winter'],SKIES=['Clear','Partly cloudy','Overcast'];
+const W1=[1,1,1],WEATHER={
+ Spring:{Clear:{Z:[.98,1.04,1.04],H:[1.02,1.02,1.02]},'Partly cloudy':{file:'-spring',Z:[1.02,1.05,1.02]},Overcast:{file:'-gray',gray:1,sky:[.62,.68,.74],A:[.70,.74,.77],amb:[1.0,1.04,1.07]}},
+ Summer:{Clear:{},'Partly cloudy':{file:''},Overcast:{file:'-storm',gray:1,sky:[.30,.345,.34],A:[.265,.305,.325],amb:[.70,.76,.79]}},
+ Fall:{Clear:{Z:[.80,.86,1.0],H:[.80,.86,.98],key:[1.06,.98,.86]},'Partly cloudy':{file:'-fall',Z:[.72,.82,1.0],H:[.86,.88,.96],K:[1.08,1.02,.94],key:[1.07,.97,.82],amb:[.95,.96,1.03],halo:.25},Overcast:{file:'-gray',gray:1,sky:[.54,.54,.56],A:[.60,.595,.61],amb:[.94,.94,.97]}},
+ Winter:{Clear:{Z:[.92,.96,.98],H:[1.10,1.12,1.14],key:[1.02,.98,.94],amb:[.96,1,1.07]},'Partly cloudy':{file:'-winter',Z:[1.02,.98,.94],H:[1.18,1.18,1.18],K:[1,1,1.02],key:[.90,.88,.88],amb:[.98,1.01,1.09],halo:1},Overcast:{file:'-snow',gray:1,sky:[.68,.71,.76],A:[.74,.77,.82],amb:[1.08,1.12,1.20]}}};
+const lum=v=>v[0]*.3+v[1]*.6+v[2]*.1;
+function grade(q,w){if(w.gray){const l=lum(q.Z)+lum(q.H)*.55+lum(q.M)*.4,a=lum(q.amb),c=lum(q.A);q.Z=(w.sky).map(v=>v*l*1.15);q.H=w.sky.map(v=>v*l*.35);q.M=[0,0,0];q.G=[0,0,0];q.W=q.W.map(v=>v*.10);q.K=q.K.map(v=>v*.10);q.A=w.A.map(v=>v*c);q.amb=q.amb.map((v,i)=>(v*.35+a*.65)*w.amb[i]);q.key=[0,0,0]}
+ else for(const k of['Z','H','A','K','amb','key'])if(w[k])q[k]=q[k].map((v,i)=>v*w[k][i]);return q}
 function look(el){let i=0;while(i<LOOK.length-2&&el<LOOK[i+1][0])i++;const[a,p]=LOOK[i],[b,q]=LOOK[i+1],f=cl((a-el)/(a-b),0,1),o={};for(const k in p)o[k]=p[k].map((v,j)=>v+(q[k][j]-v)*f);return o}
-const GL=`uniform sampler2D clouds,rays,own;uniform vec3 sS,sM,Z,H,M,G,W,K,A,mK,mG,town,wS,wM,amb;uniform float mine;
+const GL=`uniform sampler2D clouds,rays,own;uniform vec3 sS,sM,Z,H,M,G,W,K,A,mK,mG,town,wS,wM,amb;uniform float mine,halo;
 vec3 disp(vec3 a){vec3 b=max(a,0.)*1.12;b=b*(2.51*b+.03)/(b*(2.43*b+.59)+.14)*1.02;return pow(clamp(b,0.,1.),vec3(1./2.2));}
 float hg(float c,float g){float d=1.+g*g-2.*g*c;return(1.-g*g)/(12.566*d*sqrt(d));}
 float phase(float m){return .62+.5*7.5*(.65*hg(m,.55)+.35*hg(m,-.15));}
@@ -28,13 +40,16 @@ float s=max(m,0.),l=max(n,0.);c+=G*(pow(s,6.)*.10+pow(s,60.)*.28+pow(s,900.)*1.2
 float az=atan(-d.x,d.z)/6.2831853,e=asin(clamp(d.y,-1.,1.))/1.5707963;vec2 q=vec2(az,max(e,.0085));thru=1.;
 if(mine>.5){return pow(max(texture2D(own,vec2(az,max(e,.0085))).rgb*amb,0.),vec3(2.2));}
 vec3 k=texture2D(clouds,q).rgb,r=texture2D(rays,q).rgb;k*=k;r*=r*1.4;float a=k.r*smoothstep(-.004,.02,e);
-vec3 w=K*dot(r,wS)*phase(m)+mK*dot(r,wM)*phase(n)+A*k.g+town*.8*(1.-e);w=mix(w,g,k.b);thru=1.-a;return mix(c,w,a);}
+vec3 w=K*dot(r,wS)*phase(m)+mK*dot(r,wM)*phase(n)+A*k.g+town*.8*(1.-e);w=mix(w,g,k.b);if(halo>0.&&m>.7){float o=acos(min(m,1.));w+=G*halo*.42*smoothstep(.366,.386,o)*exp(-max(o-.386,0.)*26.)*mix(vec3(1.15,.86,.70),vec3(.85,1.,1.2),smoothstep(.375,.41,o));}thru=1.-a;return mix(c,w,a);}
 `;
 export function makeSky({U,sun,out,OUTSIDE,LIFT}){
  const white=new T.DataTexture(new Uint8Array([0,120,0,255]),1,1);white.needsUpdate=true;
- const S={clouds:{value:white},rays:{value:white},own:{value:white},mine:{value:0},sS:{value:V3(0,1,0)},sM:{value:V3(0,-1,0)},wS:{value:V3(1,0,0)},wM:{value:V3(1,0,0)},town:{value:V3()},mK:{value:V3()},mG:{value:V3()},phaseTo:{value:V3()},mlit:{value:1},amb:U.amb,ex:U.ex};for(const k of'ZHMGWKA')S[k]={value:V3()};
+ const S={clouds:{value:white},rays:{value:white},own:{value:white},mine:{value:0},halo:{value:0},sS:{value:V3(0,1,0)},sM:{value:V3(0,-1,0)},wS:{value:V3(1,0,0)},wM:{value:V3(1,0,0)},town:{value:V3()},mK:{value:V3()},mG:{value:V3()},phaseTo:{value:V3()},mlit:{value:1},amb:U.amb,ex:U.ex};for(const k of'ZHMGWKA')S[k]={value:V3()};
  const tex=(f,k)=>new T.TextureLoader().load(f,t=>{t.wrapS=T.RepeatWrapping;t.generateMipmaps=false;t.minFilter=t.magFilter=T.LinearFilter;t.needsUpdate=true;S[k].value=t;if(k==='own')S.mine.value=1;old=1e9},undefined,()=>console.warn('no '+f));
- let old=1e9;if(OUTSIDE.image)tex(OUTSIDE.image,'own');else{tex('clouds.jpg','clouds');tex('cloudlight.jpg','rays')}
+ let old=1e9,want=0,W_=WEATHER.Summer['Partly cloudy'],how=['Summer','Partly cloudy'];
+ // both pictures of a sky are loaded before it changes, so that clouds are never lit by another sky's light. The old ones are let go
+ const load=()=>{const f=W_.file,n=++want,k=W_,set=(a,b)=>{if(n!==want){for(const t of[a,b])if(t!==white)t.dispose();return}for(const[q,t]of[['clouds',a],['rays',b]]){const o=S[q].value;S[q].value=t;if(o!==white&&o!==t)o.dispose()}on=k;old=1e9};
+  if(f===undefined)return set(white,white);const g=q=>new T.TextureLoader().loadAsync(q+f+'.jpg').then(t=>{t.wrapS=T.RepeatWrapping;t.generateMipmaps=false;t.minFilter=t.magFilter=T.LinearFilter;return t});Promise.all([g('clouds'),g('cloudlight')]).then(q=>set(...q),()=>console.warn('no clouds'+f))};let on=W_;if(OUTSIDE.image)tex(OUTSIDE.image,'own');else load();
  const dome=new T.Mesh(new T.SphereGeometry(8000,48,32),new T.ShaderMaterial({uniforms:S,side:T.BackSide,depthWrite:false,vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*viewMatrix*vec4(cameraPosition+mat3(modelMatrix)*position,1.);gl_Position.z=gl_Position.w;}',
   fragmentShader:GL+`uniform float ex,mlit;uniform vec3 phaseTo;varying vec3 d;void main(){vec3 v=normalize(d);float thru;vec3 c=sky(v,thru);
 float s=distance(v,sS);c+=thru*(G*24.*(1.-smoothstep(.0052,.0062,s)));
@@ -52,11 +67,11 @@ float b=1.35*pow(col.a,.55)*dark*(1.-a*a)*smoothstep(.01,.18,d.y);float h=fract(
  SU.turn={value:new T.Matrix3()};sky.renderOrder=5.5;
  // One whole pixel each, brighter or fainter and never bigger (Justine). A point that falls between pixels is smeared over four of them by the smoothing of edges, so each star is moved to the middle of its pixel
  sky.onBeforeRender=(R_,s,c)=>{if(c.viewport)SU.view.value.set(Math.max(1,c.viewport.z),Math.max(1,c.viewport.w));else R_.getDrawingBufferSize(SU.view.value);sky.material.uniformsNeedUpdate=true};sky.frustumCulled=false;out.add(sky);
- const api={dome,stars:sky,pic:rt.texture,rt,S,sun:null,moon:null,draws:0};
+ const api={dome,stars:sky,pic:rt.texture,rt,S,sun:null,moon:null,draws:0,get how(){return how},get closed(){return!!on.gray},get loaded(){return on===W_},change(season,sky){how=[season,sky];W_=WEATHER[season][sky];load()}};
  const ways=(az,el,v)=>{const h=step(6,38,el),w=.5-.5*Math.sin(az*R);v.set(h,(1-h)*w,(1-h)*(1-w))};
  // ms: the time, as computers count it
- api.set=(ms,lat,lon,R_)=>{const s=api.sun=sunAt(ms,lat,lon),m=api.moon=moonAt(ms,lat,lon),q=look(s.el);
-  const mi=Math.pow(m.lit,1.4)*step(-1,14,m.el)*step(-5,-11,s.el),night=step(-3,-10,s.el);api.moonlight=mi;api.night=night;
+ api.set=(ms,lat,lon,R_)=>{const s=api.sun=sunAt(ms,lat,lon),m=api.moon=moonAt(ms,lat,lon),q=grade(look(s.el),on);S.halo.value=on.halo||0;
+  const mi=(on.gray?.25:1)*Math.pow(m.lit,1.4)*step(-1,14,m.el)*step(-5,-11,s.el),night=step(-3,-10,s.el);api.moonlight=mi;api.night=night;
   for(const k of'ZHMGWKA')S[k].value.fromArray(q[k]);S.Z.value.add(V3(.0035,.008,.020).multiplyScalar(mi));S.H.value.add(V3(.008,.012,.021).multiplyScalar(mi));S.A.value.add(V3(.012,.017,.028).multiplyScalar(mi));
   toward(s.az,s.el,S.sS.value);toward(m.az,m.el,S.sM.value);ways(s.az,s.el,S.wS.value);ways(m.az,m.el,S.wM.value);S.town.value.set(.010,.0066,.0032).multiplyScalar(night);
   const up_=step(-2,1,m.el),dk=step(4,-6,s.el);S.mK.value.set(.050,.058,.072).multiplyScalar(mi);S.mG.value.set(.10,.115,.14).multiplyScalar(Math.max(.02,dk)*m.lit*up_);

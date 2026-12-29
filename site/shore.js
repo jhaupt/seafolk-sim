@@ -9,16 +9,18 @@ export const NOISE=`float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(
 float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
 `;
 // what each kind of ground looks like
+// in the order spring, summer, fall, winter; winter is what shows through the snow. Then how much of the snow stays on each kind
+const SEASONAL={1:[[.29,.35,.15],0,[.44,.27,.12],[.33,.28,.24]],2:[[.42,.55,.23],0,[.46,.48,.24],[.47,.44,.30]],3:[[.42,.35,.25],0,[.52,.43,.27],[.44,.37,.27]],4:[[.49,.55,.34],0,[.52,.48,.31],[.50,.47,.38]],6:[[.47,.47,.28],0,[.64,.51,.25],[.60,.51,.33]],7:[[.40,.47,.22],0,[.46,.36,.20],[.42,.36,.27]],8:[[.35,.44,.19],0,[.45,.33,.15],[.37,.33,.26]]},LIES=[0,.72,1,1,.92,.62,.55,.80,.92,.34];
 const GROUND=[[.55,.50,.38],[.20,.28,.13],[.43,.51,.25],[.55,.55,.31],[.50,.53,.36],[.82,.76,.62],[.52,.54,.30],[.38,.44,.23],[.30,.39,.19],[.40,.40,.39]];
 export function makeShore({PIC,bay,U,sea,sun,out}){
- const SU={...U,pic:{value:null},sun:{value:sun},eye:{value:V3()},tide:{value:0}};
+ const SU={...U,pic:{value:null},sun:{value:sun},eye:{value:V3()},tide:{value:0},snow:{value:0},leaf:{value:1}};let year=1;const soil=k=>year!==1&&SEASONAL[k]?SEASONAL[k][year]:GROUND[k];
  const haze=`vec3 hazy(vec3 c,vec3 v){vec3 h=photo(vec3(v.x,0.,v.z),.0086);return show(mix(c,h*.93,1.-exp(-far/11000.)));}`;
  // ---- land
- const LM=new T.ShaderMaterial({uniforms:SU,side:T.DoubleSide,vertexShader:`attribute vec4 col;attribute vec3 nrm;uniform vec3 eye,sun,amb,key;uniform float tide;varying vec3 w,v;varying vec4 k;varying float far;${PLACE}
+ const LM=new T.ShaderMaterial({uniforms:SU,side:T.DoubleSide,vertexShader:`attribute vec4 col,nrm;uniform vec3 eye,sun,amb,key;uniform float tide;varying vec3 w,v,li;varying vec4 k;varying float lies;varying float far;${PLACE}
 // what is under water is drawn deeper than it is, or the pull toward the eye would show it through shallows from high up
-void main(){k=vec4(col.rgb*(amb*.60+key*.48*max(0.,dot(normalize(nrm),sun))),col.a);w=position;vec3 p=position;float u=.55+tide-p.y;if(u>0.)p.y-=.65+u*2.;v=p+eye;gl_Position=place(vec4(p,1.));${PULL}}`,
-  fragmentShader:PIC+`varying vec3 w,v;varying vec4 k;varying float far;${haze}
-${NOISE}void main(){float a=1.-smoothstep(600.,3500.,far),b=1.-smoothstep(80.,500.,far),n=mix(.5,vn(w*vec3(.16,.30,.16)),a)*.65+mix(.5,vn(w*vec3(.7,1.1,.7)),b)*.35;vec3 c=k.rgb*mix(1.,.45+1.1*n,.25+.75*k.a);gl_FragColor=vec4(hazy(c,v),1.);}`});
+void main(){li=amb*.60+key*.48*max(0.,dot(normalize(nrm.xyz),sun));lies=nrm.w;k=vec4(col.rgb*li,col.a);w=position;vec3 p=position;float u=.55+tide-p.y;if(u>0.)p.y-=.65+u*2.;v=p+eye;gl_Position=place(vec4(p,1.));${PULL}}`,
+  fragmentShader:PIC+`uniform float snow;varying vec3 w,v,li;varying vec4 k;varying float far,lies;${haze}
+${NOISE}void main(){float a=1.-smoothstep(600.,3500.,far),b=1.-smoothstep(80.,500.,far),n=mix(.5,vn(w*vec3(.16,.30,.16)),a)*.65+mix(.5,vn(w*vec3(.7,1.1,.7)),b)*.35;vec3 c=k.rgb*mix(1.,.45+1.1*n,.25+.75*k.a);if(snow>0.){float s=snow*smoothstep(1.35,2.3,w.y+n*.7)*smoothstep(1.-lies-.18,1.-lies+.22,n*1.5-.1);c=mix(c,vec3(.80,.84,.90)*li*(.90+.2*n),s);}gl_FragColor=vec4(hazy(c,v),1.);}`});
  // heights at half, quarter ... resolution keep the highest point, so that thin spits survive
  const mips=[{nx:bay.nx,nz:bay.nz,y:bay.y,k:bay.kind}];for(let l=1;l<5;l++){const p=mips[l-1],nx=p.nx>>1,nz=p.nz>>1,y=new Int16Array(nx*nz),q=new Uint8Array(nx*nz);for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){let k=2*j*p.nx+2*i;for(const e of[k+1,k+p.nx,k+p.nx+1])if(p.y[e]>p.y[k])k=e;y[j*nx+i]=p.y[k];q[j*nx+i]=p.k[k]}mips.push({nx,nz,y,k:q})}
  const NQ=64,tiles=new Map(),land=new T.Group();out.add(land);const rnd=(i,j)=>{const s=Math.sin(i*127.1+j*311.7)*43758.5453;return s-Math.floor(s)};
@@ -28,7 +30,7 @@ ${NOISE}void main(){float a=1.-smoothstep(600.,3500.,far),b=1.-smoothstep(80.,50
  // flats that dry are smoothed, since the grid's 10 cm steps would break them into patches
  function build(l,a,c){const m=l<0?fineAt(l,a,c):mips[l],mi=m.i||0,mj=m.j||0,st=bay.cell*2**l,ox=bay.x0-(2**l-1)/2*bay.cell,oz=bay.z0-(2**l-1)/2*bay.cell,i0=a*NQ,j0=c*NQ,n=NQ+1,id=new Int32Array(n*n).fill(-1),P=[],C=[],N=[],I=[],K=(i,j)=>m.k[clamp(j-mj,0,m.nz-1)*m.nx+clamp(i-mi,0,m.nx-1)],H=(i,j)=>m.y[clamp(j-mj,0,m.nz-1)*m.nx+clamp(i-mi,0,m.nx-1)],tx=ox-(i0+NQ/2)*st,tz=oz-(j0+NQ/2)*st;
   const put=(i,j)=>{const k=j*n+i;if(id[k]>=0)return id[k];const gi=i0+i,gj=j0+j,h=H(gi,gj),e=Math.abs(h)>6?h/10:(4*h+2*(H(gi-1,gj)+H(gi+1,gj)+H(gi,gj-1)+H(gi,gj+1))+H(gi-1,gj-1)+H(gi+1,gj-1)+H(gi-1,gj+1)+H(gi+1,gj+1)).toFixed(0)/160,dx=(H(gi-1,gj)-H(gi+1,gj))/20/st,dz=(H(gi,gj-1)-H(gi,gj+1))/20/st,q=1/Math.hypot(dx,1,dz),r=rnd(gi,gj),kd=K(gi,gj),wood=kd===1;
-   const t=e<.3?GROUND[0]:GROUND[kd||5].map(v=>v*(.93+.14*r));P.push((NQ/2-i)*st,.5+e,(NQ/2-j)*st);C.push(t[0]*255,t[1]*255,t[2]*255,wood?255:40);N.push(-dx*q*127,q*127,-dz*q*127,0);return id[k]=P.length/3-1};
+   const t=e<.3?GROUND[0]:soil(kd||5).map(v=>v*(.93+.14*r));P.push((NQ/2-i)*st,.5+e,(NQ/2-j)*st);C.push(t[0]*255,t[1]*255,t[2]*255,wood?255:40);N.push(-dx*q*127,q*127,-dz*q*127,e<.3?0:LIES[kd||5]*127);return id[k]=P.length/3-1};
   for(let j=0;j<NQ;j++)for(let i=0;i<NQ;i++){const gi=i0+i,gj=j0+j;if(l>=0&&(gi>=m.nx-1||gj>=m.nz-1))continue;if(Math.max(H(gi,gj),H(gi+1,gj),H(gi,gj+1),H(gi+1,gj+1))<=-3)continue;const p=put(i,j),q=put(i+1,j),r=put(i,j+1),s=put(i+1,j+1);if(Math.abs(P[p*3+1]-P[s*3+1])<Math.abs(P[q*3+1]-P[r*3+1]))I.push(p,r,s,p,s,q);else I.push(p,r,q,q,r,s)}
   if(!I.length)return{x:tx,z:tz,mesh:null};const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('col',new T.BufferAttribute(new Uint8Array(C),4,true));g.setAttribute('nrm',new T.BufferAttribute(new Int8Array(N),4,true));g.setIndex(I);g.computeBoundingSphere();g.boundingSphere.radius+=40;const mesh=new T.Mesh(g,LM);mesh.renderOrder=1;mesh.visible=false;mesh.onBeforeRender=()=>{SU.eye.value.copy(mesh.position).sub(eye);LM.uniformsNeedUpdate=true};land.add(mesh);return{x:tx,z:tz,mesh}}
  const TOP=3,eye=V3();let shown=[],lx=1e9,lz=0;
@@ -59,10 +61,12 @@ ${NOISE}void main(){float a=1.-smoothstep(600.,3500.,far),b=1.-smoothstep(80.,50
  // ---- shoal water shows through, from the same grid
  {const w=bay.nx>>1,h=bay.nz>>1,d=new Uint8Array(w*h),y=mips[1].y;for(let i=0;i<d.length;i++)d[i]=clamp((30-y[i])/110,0,1)*255;const t=new T.DataTexture(d,w,h,T.RedFormat);t.unpackAlignment=1;t.minFilter=t.magFilter=T.LinearFilter;t.needsUpdate=true;sea.uniforms.deep.value=t}
  const kx=1/(bay.nx*bay.cell),kz=1/(bay.nz*bay.cell);
- const api={land,all,SU,haze,eye,LP,LC,lampsOn,get near(){return near},get tris(){return shown.reduce((a,t)=>a+(t.mesh?t.mesh.geometry.index.count/3:0),0)},tiles:()=>shown.filter(t=>t.mesh).length};
+ const api={land,all,SU,
+  // the ground's colors are built into its tiles, so they are all made again
+  get year(){return year},season(i,s){if(i===year)return;year=i;SU.leaf.value=i;SU.snow.value=sea.uniforms.snow.value=i===3?1:0;for(const t of tiles.values())if(t.mesh){land.remove(t.mesh);t.mesh.geometry.dispose()}tiles.clear();shown=[];choose(s.x,s.z,true);lx=s.x;lz=s.z},haze,eye,LP,LC,lampsOn,get near(){return near},get tris(){return shown.reduce((a,t)=>a+(t.mesh?t.mesh.geometry.index.count/3:0),0)},tiles:()=>shown.filter(t=>t.mesh).length};
  let gx=1e9,gz=0;
  // cam: the camera in the level frame around the boat
- api.update=(s,cam,dusk)=>{const u=sea.uniforms;SU.pic.value=u.pic.value;eye.copy(cam);SU.tide.value=u.tide.value=s.tide;
+ api.update=(s,cam,dusk)=>{const u=sea.uniforms;SU.pic.value=u.pic.value;eye.copy(cam);SU.tide.value=u.tide.value=s.tide;u.ice0.value.set(((s.x%2048)+2048)%2048,((s.z%2048)+2048)%2048);
   u.at.value.set((bay.x0-s.x)*kx,-kx,(bay.z0-s.z)*kz,-kz);
   const jump=Math.hypot(s.x-gx,s.z-gz);if(jump>60){gather(s.x,s.z);gx=s.x;gz=s.z}if(jump>1500||Math.hypot(s.x-lx,s.z-lz)>60)if(choose(s.x,s.z,jump>1500)){lx=s.x;lz=s.z}
   for(const t of shown)if(t.mesh)t.mesh.position.set(t.x-s.x,-s.tide,t.z-s.z);

@@ -83,11 +83,20 @@ with sync_playwright() as pw:
     p.evaluate("vr.moveTo(vr.bay.open);vr.start('sail');vr.crew(false)"); J(400); p.click('#tabs >> text=Sails'); J(1); n=len(p.evaluate('Object.keys(vr.sim.sails)'))+1; e=p.locator('#list .rack'); L_="vr.sim.sails.main.len[0]"; p.evaluate(L_+"+=1"); e.scroll_into_view_if_needed(); c=e.bounding_box(); X=c['x']+c['width']*(p.evaluate("Object.keys(vr.sim.sails).indexOf('main')")+.5)/n; l0=p.evaluate(L_)
     p.mouse.move(X,c['y']+50); p.mouse.down(); p.mouse.move(X,c['y']+150,steps=6); p.mouse.up(); l1=p.evaluate(L_); p.mouse.move(X,c['y']+150); p.mouse.down(); p.mouse.move(X,c['y']+50,steps=6); p.mouse.up(); l2=p.evaluate(L_); J(1); ok(f'pulling the rope down hauls the mainsheet, {l0:.2f} to {l1:.2f} m, up eases it, {l2:.2f} m',l1<l0-.2 and l2>l1+.2); p.screenshot(path=O+'/ropes.png'); p.evaluate("vr.start('motor');vr.moveTo(vr.bay.starts[0])"); J(3)
     # off the boat, on foot
-    ok('six places on the map: '+', '.join(p.evaluate('vr.bay.starts.map(q=>q[0])')),p.evaluate('vr.bay.starts.length')==6)
+    # seasons and skies: every pair, with the light that belongs to it
+    p.evaluate("vr.jump(Date.parse('2026-07-20T17:00Z'))"); Y=[]
+    for se in('Spring','Summer','Fall','Winter'):
+        for sk in('Clear','Partly cloudy','Overcast'):
+            p.evaluate("q=>vr.season(...q)",[se,sk]); p.wait_for_function("vr.sky.loaded",timeout=60000); J(3); Y.append(p.evaluate("[vr.U.key.value.x+0,vr.shore.year,vr.shore.SU.snow.value,vr.sky.closed]"))
+            if (se,sk) in(('Summer','Overcast'),('Fall','Partly cloudy'),('Winter','Clear')): p.screenshot(path=O+f'/season_{se.lower()}.png')
+    ok('twelve skies: no sun under a closed one, snow only in winter',all((y[0]==0)==bool(y[3])==(i%3==2) and y[1]==i//3 and y[2]==(i>8) for i,y in enumerate(Y)))
+    i_=p.evaluate("(()=>{const[x,z]=vr.bay.starts.find(q=>q[0].startsWith('Great')).slice(1),a=vr.sim.ice(x,z);vr.season('Summer','Partly cloudy');return[a,vr.sim.ice(x,z)]})()"); ok(f'ice at the marina in winter, {i_[0]:.2f}, and none in summer',i_[0]>.1 and i_[1]==0); p.wait_for_function("vr.sky.loaded")
+    ok('eight places on the map: '+', '.join(p.evaluate('vr.bay.starts.map(q=>q[0])')),p.evaluate('vr.bay.starts.length')==8)
     WHERE="(()=>{const l=vr.land;return l?vr.ash.top(l.x,l.z,l.y).k:'aboard'})()"; GO="n=>{vr.ui.orb=null;vr.yaw=vr.pitch=0;vr.go(vr.PLACES.find(q=>q[0]===n));vr.frame(performance.now())}"
     p.evaluate(GO,'Ashore'); J(3); ok('ashore she stands on '+p.evaluate(WHERE),p.evaluate(WHERE)=='dock'); p.screenshot(path=O+'/ashore.png'); a=p.evaluate('[vr.land.x,vr.land.z]'); p.evaluate('vr.keys.KeyS=1'); J(60); p.evaluate('vr.keys.KeyS=0'); b_=p.evaluate('[vr.land.x,vr.land.z]'); ok(f'and walks {math.dist(a,b_):.1f} m',math.dist(a,b_)>.25)
     p.evaluate(GO,'From the water'); J(3); ok('and on '+p.evaluate(WHERE),p.evaluate(WHERE)=='water'); p.screenshot(path=O+'/onwater.png'); p.evaluate(GO,'Cockpit'); J(2); ok('and is aboard again',p.evaluate(WHERE)=='aboard')
-    p.evaluate("vr.moveTo(vr.bay.starts[3])"); J(3); ok('tied up in Greenport',p.evaluate("vr.sim.mode==='moored'&&vr.sim.lines.length===4")); p.evaluate("vr.moveTo(vr.bay.starts[0])"); J(2); p.evaluate("vr.ui.orb||vr.chase()")
+    for q in('Greenport','Mt. Sinai Harbor','Great Peconic Bay Marina'): p.evaluate("q=>vr.moveTo(vr.bay.starts.find(s=>s[0].startsWith(q)))",q); J(3); ok('tied up in '+q,p.evaluate("vr.sim.mode==='moored'&&vr.sim.lines.length===4&&!vr.sim.ground"))
+    p.evaluate("vr.moveTo(vr.bay.starts[0])"); J(2); p.evaluate("vr.ui.orb||vr.chase()")
     ok('no controls box, and the rudder is on the Boat page',p.locator('#dock').count()==0 and p.locator('#dash input').count()==0); ok('VMG in the data box: '+p.locator('#n6').inner_text(),'kn' in p.locator('#n6').inner_text())
     p.click('#tabs >> text=Boat'); J(1); a=p.evaluate('vr.sim.fend.stbd'); p.click('#list >> text=Fenders stbd'); J(2); ok('fenders to starboard go in and out',p.evaluate('vr.sim.fend.stbd')!=a and p.evaluate("vr.fenders.filter(f=>f.k==='stbd').every(f=>f.c.visible===vr.sim.fend.stbd)"))
     # her own lights
@@ -102,7 +111,7 @@ with sync_playwright() as pw:
     J(700); b_=p.evaluate('vr.sim.anc.out'); ok(f'lets out chain, {b_:.0f} m: '+p.evaluate("[...document.querySelectorAll('#list button')].find(b=>/times the depth/.test(b.textContent))?.textContent||''"),abs(b_-a['out']-15)<1)
     p.click('#list >> text=Haul the anchor up'); J(3500); ok('and hauls it up',p.evaluate('vr.sim.anc===null')); p.evaluate("vr.moveTo(vr.bay.starts[0])"); J(2)
     # a helm station with the mouse
-    p.click('#tabs >> text=World'); J(1); ok('World has headings, and the field of view only there',p.locator('#list h3').count()==3 and p.locator('#fovl').is_visible()); p.click('#go2 >> text=Wet Helm port'); J(3); p.screenshot(path=O+'/console.png')
+    p.click('#tabs >> text=World'); J(1); ok('World has headings, and the field of view only there',p.locator('#list h3').count()==4 and p.locator('#fovl').is_visible()); p.click('#go2 >> text=Wet Helm port'); J(3); p.screenshot(path=O+'/console.png')
     AT="k=>{const q=vr.ST.parts.find(p=>p.kind===k&&p.side==='port'),v=(k==='wheel'?q.m.o.clone().add({x:.2,y:0,z:0}):q.at.clone()).project(vr.cam);return[(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]}"
     c=p.evaluate(AT,'wheel'); p.mouse.move(*c); p.mouse.down(); p.mouse.up(); J(2); ok('taking the wheel takes control of its station: '+p.evaluate('vr.ST.ctl'),p.evaluate('vr.ST.ctl')!='')
     c=p.evaluate(AT,'take control'); p.mouse.move(*c); p.mouse.down(); p.mouse.up(); c=p.evaluate(AT,'wheel'); p.mouse.move(*c); p.mouse.down(); p.mouse.move(c[0]-20,c[1]+100,steps=8); p.mouse.up(); ok(f"with control it turns: {p.evaluate('vr.sim.wheel/10'):.0f} degrees",abs(p.evaluate('vr.sim.wheel'))>5); p.keyboard.press('Space'); p.click('#tabs >> text=Boat'); J(1)

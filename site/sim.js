@@ -91,6 +91,8 @@ export function makeSim(D){
   K-=s.dphi*(16e3+26e3*Math.abs(s.dphi)+7e3*Math.abs(s.u));
   // ---- keel induced drag and hull resistance
   const spd=Math.hypot(s.u,s.v),lat=.5*RHO*29.5*.62*s.u*s.v;X-=Math.sign(s.u)*(lerp(Math.abs(s.u)/KN,RK,RN)*(1+.9*s.Hs*s.Hs*(seaNow==='bay'?1:.25))*(1+.9*sp*sp)+(spd>.3?lat*lat/(.5*RHO*spd*spd*25+500):0));
+  // broken ice along a winter shore, 0 to 1 how much. An estimate: thin plates that she shoulders aside, about as much again as the water at 4 knots
+  s.iced=s.ice?s.ice(s.x,s.z):0;if(s.iced)X-=Math.tanh(s.u*4)*s.iced*(500+800*s.u*s.u);
   if(vol>5)N-=.5*RHO*1.59*18.58**3*s.r*(HULL.turn*Math.abs(s.u)+HULL.drift*s.v*s.v*Math.abs(s.u)/(spd*spd+.1)+HULL.spin*18.58*Math.abs(s.r));
   // ---- propeller and rudder
   // power goes with the cube of the lever, so there is feel at the low end. A right-handed propeller walks her stern to port going astern

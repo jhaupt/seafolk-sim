@@ -11,8 +11,8 @@ from PIL import Image,ImageDraw
 from scipy import ndimage as ND
 from scipy.interpolate import LinearNDInterpolator,NearestNDInterpolator
 from scipy.spatial import cKDTree
-from shapely.geometry import shape
-H=os.path.dirname(os.path.abspath(__file__)); D=os.path.join(H,'data'); OUT=os.path.join(H,'..','site','map.bin')
+from shapely.geometry import shape,Polygon
+H=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,H); D=os.path.join(H,'data'); OUT=os.path.join(H,'..','site','map.bin')
 CELL=20; SUB=4                       # grid spacing in meters; the shoreline is measured on a mask this many times finer
 W_,S_,E_,N_=-73.17,40.87,-72.02,41.18  # same box as extract.py
 LON0,LAT0=-72.500,40.935             # the origin of the world: the middle of Great Peconic Bay
@@ -22,7 +22,8 @@ KX=111412.88*np.cos(np.radians(41.02))-93.5*np.cos(3*np.radians(41.02))+.12*np.c
 # line NECK, follows NOAA's tide stations at Port Jefferson, Mattituck Inlet and Plum Gut; the Peconics get one value (estimate)
 NECK=[(-73.3,40.905),(-72.67,40.935),(-72.60,40.960),(-72.52,41.000),(-72.45,41.030),(-72.40,41.060),(-72.36,41.113),(-72.30,41.145),(-72.235,41.162),(-72.15,41.180),(-71.9,41.200)]
 TIDE=[(-73.077,2.08,1.13),(-72.562,1.61,.87),(-72.205,.85,.59)]; BAY=(.85,.5)
-WHARVES=[[(-73.0840,40.9535),(-73.0665,40.9455)],[(-72.3690,41.1075),(-72.3440,41.0940)]]   # north-west and south-east corners: Port Jefferson, Greenport
+WHARVES=[[(-73.0840,40.9535),(-73.0665,40.9455)],[(-72.3690,41.1075),(-72.3440,41.0940)],[(-73.0410,40.9628),(-73.0230,40.9560)]]   # north-west and south-east corners: Port Jefferson, Greenport, Mt. Sinai
+PORTS=[__import__(n).PORT for n in('greenport','sinai','jamesport')]
 def tidal(lon,lat,k): lon=np.asarray(lon); t=np.array(TIDE).T; return np.where(np.asarray(lat)>np.interp(lon,*zip(*NECK)),np.interp(lon,t[0],t[k]),BAY[k-1]).astype('f4')
 def fc(n): return json.load(open(os.path.join(D,n+'.geojson')))['features']
 def xy(lon,lat): return -(np.asarray(lon)-LON0)*KX,(np.asarray(lat)-LAT0)*KZ   # world: x west, z north
@@ -32,6 +33,8 @@ def polys(g): g=shape(g) if isinstance(g,dict) else g; return [g] if g.geom_type
 A=fc('depth_areas'); L=fc('land'); A.sort(key=lambda f:f['properties'].get('kind')=='DRGARE')   # dredged channels go on top
 lo,hi=[0,0],[0,0]
 for f in A: a,b=f['properties'].get('DRVAL1'),f['properties'].get('DRVAL2'); a=float(a or 0); lo.append(a); hi.append(float(b) if b is not None else a+.6)
+DIG=[(p.ring(g),d) for p in PORTS for g,d in p.DIG]      # water that a port says is there and the chart does not show
+for _,d in DIG: lo.append(d); hi.append(d+.3)
 LO,HI=np.array(lo),np.array(hi)
 def cover(x0,z0,nx,nz,cell,sub):
     """which depth area, or land, covers each point of a grid, and the distance to the shoreline, + on land"""
@@ -49,6 +52,7 @@ def cover(x0,z0,nx,nz,cell,sub):
             lab.paste(v,(int(a[0]),int(a[1])),m)
     for n,f in enumerate(A): fill(f['geometry'],n+2)
     for f in L: fill(f['geometry'],1)
+    for n,g in enumerate(DIG): fill(Polygon(g[0]),len(A)+2+n)
     lab=np.asarray(lab).astype(np.int32); ix=ND.distance_transform_edt(lab==0,return_distances=False,return_indices=True); lab=lab[tuple(ix)]   # seams between charts, and where there is no chart
     # the chart draws wharves as land. Around the harbors where harbor.py builds them, land narrower than 25 m becomes water again
     px_=cell/sub
@@ -100,9 +104,8 @@ def surface(x0,z0,nx,nz,cell,sub,blur=2):
     return Y,K,ground,land,wood,sd,chm
 Y,KIND,ground,land,wood,sd,chm=surface(X0,Z0,nx,nz,CELL,SUB)
 Y=np.where(land,ground+np.where(wood,chm*.95,0),Y); far=land&(sd>1500); Y=np.where(far,np.round(ND.uniform_filter(Y,3)),Y)   # inland, whole meters are enough
-# ---- finer pieces, whole tiles of 64 cells so that the page can swap them in: Port Jefferson and Greenport, 5 m
+# ---- finer pieces, whole tiles of 64 cells so that the page can swap them in: Port Jefferson, Greenport, Mt. Sinai, Great Peconic Bay Marina, 5 m
 FINE=[]
-import greenport
 def paved(x0,z0,nx,nz,cell):
     im=Image.new('1',(nx,nz)); d=ImageDraw.Draw(im); px=lambda g:[tuple(float(v) for v in((x0-x)/cell,(z0-z)/cell)) for e in g if e for x,z in[xy(e['lon'],e['lat'])]]
     W=dict(motorway=14,trunk=14,primary=12,secondary=11,tertiary=9,residential=7,unclassified=7,service=5)
@@ -112,12 +115,13 @@ def paved(x0,z0,nx,nz,cell):
         q=px(e['geometry'])
         if t.get('amenity')=='parking' and len(q)>3: d.polygon(q,fill=1)
         elif t.get('highway') in W: d.line(q,fill=1,width=max(1,round(W[t['highway']]/cell)))
-    for g in greenport.BARE: q=px([dict(zip(('lon','lat'),greenport.lonlat(*v))) for v in g]); d.polygon(q,fill=1)      # yards and parking around Greenport's harbor, traced from the photograph
+    for p in PORTS:
+        for g in p.BARE: d.polygon(px([dict(zip(('lon','lat'),v)) for v in p.ring(g)]),fill=1)      # yards and parking around the harbors, traced from the photographs
     return np.asarray(im)
-for w,s_,e,n,cell in[(-73.102,40.945,-73.063,40.975,5),(-72.371,41.094,-72.345,41.107,5)]:
+for w,s_,e,n,cell in[(-73.102,40.945,-73.063,40.975,5),(-72.371,41.094,-72.345,41.107,5),(-73.046,40.9575,-73.0225,40.9668,5),(-72.5875,40.931,-72.580,40.9375,5)]:
     (xa,za),(xb,zb)=xy(w,n),xy(e,s_); f=CELL//cell; i0,j0=[int(max(0,v)//64)*64 for v in((X0-xa)/CELL,(Z0-za)/CELL)]; ni,nj=[int(-(-(v-o)//64))*64 for v,o in(((X0-xb)/CELL,i0),((Z0-zb)/CELL,j0))]
     fx,fz=X0+(CELL-cell)/2-i0*CELL,Z0+(CELL-cell)/2-j0*CELL; a=ni*f,nj*f
-    y,k,g_,l_,wd,sd_,c_=surface(fx,fz,*a,cell,2,0); k=np.where((k==5)&(sd_>12)&bool(FINE),2,k)      # Greenport's beaches are narrow
+    y,k,g_,l_,wd,sd_,c_=surface(fx,fz,*a,cell,2,0); k=np.where((k==5)&(sd_>12)&(len(FINE)==1),2,k)      # Greenport's beaches are narrow
     g_=ND.gaussian_filter(g_,1.); k=np.where(l_&~wd&paved(fx,fz,*a,cell),9,k).astype('u1'); y=np.where(l_,g_+np.where(wd,c_*.95,0),y)
     FINE.append((dict(i=i0,j=j0,nx=a[0],nz=a[1],cell=cell),y,k)); np.savez_compressed(CA+'/fine%d.npz'%(len(FINE)-1),ground=g_.astype('f4'),land=l_,wood=wd,x0=fx,z0=fz,cell=cell); print('finer piece',a,'cells of',cell,'m')
 # ---- how well does it match? every sounding against the grid

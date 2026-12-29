@@ -22,7 +22,7 @@ ns=dict(np=np,ND=ND,os=os,H=H); exec(part('NECK=[','def fc(')+'from pyproj impor
 def high(x,z): return float(ns['tidal'](LON0-x/KX,LAT0+z/KZ,1))      # mean high water there
 def xy(lon,lat): return -(np.asarray(lon)-LON0)*KX,(np.asarray(lat)-LAT0)*KZ
 def fine(k): F=np.load(CA+f'/fine{k}.npz'); return dict(F=F,x=float(F['x0']),z=float(F['z0']),c=float(F['cell']),G=np.where(F['land'],F['ground'],3.3).astype('f4'))
-FI=[fine(0),fine(1)]; FN=FI[0]['F']; FZ=FI[0]['z']     # Port Jefferson and Greenport, finer
+FI=[fine(k) for k in range(4)]; FN=FI[0]['F']; FZ=FI[0]['z']     # Port Jefferson, Greenport, Mt. Sinai and the Great Peconic Bay Marina, finer
 def infine(x,z,o=None): return next((f for f in(o or FI) if 0<(f['x']-x)/f['c']<f['G'].shape[1]-1 and 0<(f['z']-z)/f['c']<f['G'].shape[0]-1),None)
 def floor_(x,z): f=infine(x,z); return float(ND.map_coordinates(f['G'],[[(f['z']-z)/f['c']],[(f['x']-x)/f['c']]],order=1)[0]) if f else float(samp(gf,[x],[z])[0])
 def samp(G,x,z,o=1): return ND.map_coordinates(G,[(Z0-np.asarray(z))/CELL,(X0-np.asarray(x))/CELL],order=o,mode='nearest')
@@ -63,7 +63,7 @@ for e in E_.values():
         k=KN.get(b,0)
         if b in('yes','house','residential') and p.area<38: k=1
         if k==0 and p.area>650: k=2
-        if p.area>150 and infine(c.x,c.y,FI[1:]) and red(p,lambda x,z:(LON0-x/KX,LAT0+z/KZ)): k=6
+        if p.area>150 and infine(c.x,c.y,FI[1:2]) and red(p,lambda x,z:(LON0-x/KX,LAT0+z/KZ)): k=6
         try: h=float(t.get('height',0))-1.5
         except ValueError: h=0
         lv=t.get('building:levels'); h=h if h>2 else float(lv)*2.8 if lv and lv.replace('.','').isdigit() else 0
@@ -131,6 +131,9 @@ from harbor import harbor
 HB=harbor(SEG,xy,M,FN,high)
 # ---- Greenport: wharves, floats and boats
 for k,v in zip(('boats','tanks'),greenport(SEG,xy,M,FI[1]['F'],high)): HB[k]+=v
+# ---- Mt. Sinai Harbor and the Great Peconic Bay Marina
+import sinai,jamesport
+for k,p in((2,sinai),(3,jamesport)): HB['boats']+=p.PORT.trace(SEG,xy,M,FI[k]['F'],high)
 if '-v' in sys.argv: import pickle; pickle.dump((SEG,M,HB),open(CA+'/seg.pkl','wb'))
 # ---- pack in squares: sizes in the header, then columns, each split into bytes
 def pack(x,z,cols):
