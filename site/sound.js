@@ -1,7 +1,7 @@
 // What you hear. Gulls, halyards, ropes, thumps and the marina are recordings, short clips named in sounds/sounds.json (see docs/SOUNDS.md); drop in others
-// there to change them. What follows the conditions all the time is made here: wind, a sail that luffs, the wash of the propeller, splashes.
-// The motor is electric, so under power it is the wash that is heard. Levels are judged from the sums and not by ear: LOUD is the place to change them.
-export const LOUD={wind:.45,luff:.42,wash:.42,thruster:.55,splash:.10,mast:.11,thump:.9,gull:.13,pole:.10,rope:.32,creak:.16,marina:.09,flop:.8,horn:.30,rain:.20,osprey:.06,dolphin:.11,thunder:.9,jet:.22};
+// there to change them. What follows the conditions all the time is made here: wind, a sail that luffs, booms that swing across, the motor, splashes.
+// The motor is electric: a faint whirr. Levels are judged from the sums and not by ear: LOUD is the place to change them.
+export const LOUD={wind:.45,luff:.42,motor:.05,thruster:.55,splash:.10,mast:.11,thump:.9,gull:.13,pole:.10,rope:.32,creak:.16,marina:.09,flop:.8,horn:.30,rain:.20,osprey:.06,dolphin:.11,thunder:.9,jet:.22,boom:.75};
 const cl=(x,a,b)=>x<a?a:x>b?b:x;
 export function makeSound(A,out=A.destination){
  const rate=A.sampleRate,buf=(sec,f)=>{const b=A.createBuffer(1,Math.round(rate*sec),rate),d=b.getChannelData(0);f(d);return b};
@@ -13,8 +13,11 @@ export function makeSound(A,out=A.destination){
  const wind={lo:filt('lowpass',200,.3),g:gain(0)};chain(src(),filt('highpass',45),wind.lo,filt('lowpass',900,.3),wind.g,deck);
  // cloth: a soft flutter
  const luff={f:filt('bandpass',190,.8),g:gain(0)};chain(src(),luff.f,luff.g,deck);
- // the wash of the propeller: deep, uneven, comes up astern
- const wash={f:filt('lowpass',260,.5),g:gain(0)};chain(src(),filt('highpass',35),wash.f,wash.g,deck);const boil={f:filt('bandpass',620,.6),g:gain(0)};chain(src(),boil.f,boil.g,deck);
+ // a boom on its way across: air past the spar and the sheet running through its blocks
+ const swing={f:filt('bandpass',300,.7),g:gain(0)};chain(src(),filt('highpass',90),swing.f,swing.g,deck);
+ // the electric motor below the cabin sole: a faint whirr that goes up with its speed. A hum, two overtones that beat slowly against each other, a thin whine from the drive, and a breath of bearing noise.
+ // The propeller itself is deep under a slow hull and is not heard (Justine, 29 December 2026: the whoosh of its wash did not fit)
+ const mot={g:gain(0),f:filt('lowpass',1100,.4),n:filt('bandpass',400,5)};{const o=[[1,.42,'sine'],[2.003,.30,'triangle'],[2.996,.16,'sine'],[6.02,.05,'sine']].map(([r,v,type])=>{const q=A.createOscillator(),g=gain(v);q.type=type;q.frequency.value=70*r;chain(q,g,mot.f);q.start();return[q,r]});mot.o=o;chain(src(),mot.n,gain(.55),mot.f);chain(mot.f,mot.g,master)}
  const thr={f:filt('bandpass',310,3),g:gain(0)};chain(src(),thr.f,thr.g,deck);
  const env=(g,t,a,v,d)=>{g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(1e-4,t+a+d)},pan=x=>{const n=A.createStereoPanner?A.createStereoPanner():gain(1);if(n.pan)n.pan.value=x;return n};
  // the clips arrive after the page is up. Without them those sounds are simply missing
@@ -68,6 +71,9 @@ export function makeSound(A,out=A.destination){
   // a ferry's horn, made here: two low notes together. One long blast on leaving, five short ones when somebody is in the way. small: 1 for the North Ferry, higher
   horn(small,n,v,deep=1){for(let i=0;i<n;i++){const t=A.currentTime+.05+i*1.15,d=n>1?.7:4.2,g=gain(0),f=filt('lowpass',300+900*v,.5);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(LOUD.horn*v,t+.12);g.gain.setValueAtTime(LOUD.horn*v,t+d);g.gain.linearRampToValueAtTime(0,t+d+.35);chain(f,g,deck);for(const[q,a]of small?[[185,.5],[233,.4]]:[[110,.55],[147,.4],[220,.12]]){const o=A.createOscillator();o.type='sawtooth';o.frequency.setValueAtTime(q*deep*.96,t);o.frequency.linearRampToValueAtTime(q*deep,t+.18);chain(o,gain(a),f);o.start(t);o.stop(t+d+.5)}}},
   bump(v,soft){const t=A.currentTime+.005,k=cl(v/.9,.06,1);if(soft){api.play('thump',k*.55,{rate:.62+Math.random()*.1,wide:.3,dull:260,dry:1});api.thump(t,k*.32,52,.2,0);if(v>.12)api.play('creak',k*.8,{rate:.8,at:.12})}else{api.play('thump',k,{rate:.8+Math.random()*.15,wide:.3,dry:1});api.thump(t,k*.42,66,.16,0);if(v>.25)api.play('thump',k*.45,{rate:.7,at:.16+Math.random()*.06,dry:1});if(v>.35)api.scrape(t+.1,k*.10,.35+.5*cl(v,0,1))}},
+  // a boom that has swung across is brought up by its sheet: the cloth fills with a clap, the boom stops with a bang, the blocks jump after it. v: how fast its end was going, in m/s
+  boom(v,size=1){const t=A.currentTime+.005,k=LOUD.boom*cl(v/6,.05,1.15)*size,c=src(white,false),g=gain(0);env(g,t,.012,k*.75,.16);chain(c,filt('lowpass',520,.5),filt('highpass',70),g,deck);c.start(t,Math.random()*3,.5);
+   api.thump(t+.03,k*.75,58/Math.sqrt(size),.22,0);api.play('thump',k*1.1,{rate:.62+Math.random()*.1,at:.03,wide:.3});for(const[a,w]of[[.05,1],[.15,.6],[.27,.35]])api.play('mast',k*4*w,{rate:.7+Math.random()*.25,at:a+Math.random()*.03,wide:.4});if(v>2.5)api.play('creak',k*2.2,{rate:.75,at:.12,wide:.3});api.count.boom=(api.count.boom||0)+1},
   crash(){const t=A.currentTime+.005;api.thump(t,.62,62,.4,0);api.scrape(t+.08,.16,1.5);for(const[v,q,a]of[[1.1,.55,0],[.9,.8,.05],[.7,.6,.2],[.5,.72,.47]])api.play('thump',v,{rate:q,at:a,wide:.5,dry:1});api.play('creak',2.2,{rate:.55,at:.15,dry:1});api.play('creak',1.4,{rate:.7,at:.7,dry:1})}};
  // ---- once a frame. in_: below decks
  let wayT=0,stir=0,cry=5,ring=3,puff=0,puffTo=.5,next=0,busy=0,was=0,flap=0,flapT=0;
@@ -78,7 +84,8 @@ export function makeSound(A,out=A.destination){
   let f=0;for(const k in s.sails){const q=s.sails[k];f+=q.set*(1-q.fill)*q.area0/40*cl(q.vv/9,0,1.4)}if(s.mode==='moored')f=0;
   // cloth does not hum: each flap is its own, quicker in more wind
   if(t>flapT){flapT=t+(.09+Math.random()*.22)/(.6+.5*W);flap=Math.random()<.25?.15:.5+Math.random()*.5}to(luff.g.gain,LOUD.luff*Math.min(1.2,f)*flap,.022);to(luff.f.frequency,150+80*flap+40*W,.05);
-  const T=Math.abs(s.thr),P=Math.pow(T,1.6)*(1+.5*(1-cl(Math.abs(s.u)/3,0,1)))*(s.thr<0?1.25:1);to(wash.g.gain,LOUD.wash*P*(.75+.4*puff),.35);to(wash.f.frequency,170+260*T,.3);to(boil.g.gain,LOUD.wash*.22*P*(.4+.9*puffTo),.4);
+  // from a slow hum up to full speed, a little louder under load: starting off, and going astern. Plainer below than on deck
+  const T=Math.abs(s.thr),F=70+135*T,run=cl(T/.06,0,1),load=1+.35*(1-cl(Math.abs(s.u)/3,0,1))*T;to(mot.g.gain,LOUD.motor*run*(.35+.65*T)*load*(in_?.7:.42),.25);for(const[q,r]of mot.o)to(q.frequency,F*r*(1+.004*Math.sin(t*1.7)),.12);to(mot.n.frequency,F*4.1,.12);to(mot.f.frequency,in_?1500:1100,.2);
   to(thr.g.gain,LOUD.thruster*Math.abs(s.bt),.08);to(thr.f.frequency,s.bt?340:200,.1);
   const p=r=>Math.random()<r*dt; // r: how often in a second
   if(p(.05*cl(s.aws/5-.6,0,3)+(sailing?.35*Math.min(1,f):0)+.25*Math.abs(s.dphi)*4))api.knock(.35+.65*Math.random());
@@ -88,6 +95,8 @@ export function makeSound(A,out=A.destination){
   {const near=near_,shy=ear.day>.45?ear.shore:0;if(shy>0&&(cry-=dt)<0){cry=(18+Math.random()*60)/shy;api.play('gull',near*(.3+.7*Math.random())*(.45+.55*shy),{rate:.94+Math.random()*.1,dull:2600+4500*Math.random()})}
    const blow=cl((s.tws-2.2)/7,0,1.4);if(ear.harbor*blow>.02&&(ring-=dt)<0){ring=(6+Math.random()*16)/(.35+blow);api.play('pole',near*ear.harbor*(.3+.7*Math.random())*Math.min(1,.4+blow),{rate:.88+Math.random()*.2,dull:2200+3000*Math.random()})}
    to(fleet.gain,LOUD.marina*near*ear.harbor*Math.min(1,blow*1.1)*(.6+.5*puff),.8)}
+  {let v=0;for(const k in s.sails)if(s.sails[k].set>.3)v=Math.max(v,s.sails[k].tip||0);const w=s.mode==='moored'?0:cl((v-.7)/6,0,1);to(swing.g.gain,LOUD.boom*1.1*Math.pow(w,1.3),.05);to(swing.f.frequency,190+520*w,.05);if(w>.05&&p(4+14*w))api.play('mast',.5+2.2*w,{rate:.95+Math.random()*.5,wide:.5});
+   for(const e of s.booms.splice(0)){if(s.mode==='moored')continue;const z=e.k==='main'?1:.7;if(e.end)api.boom(e.v,z);else{api.play('rope',cl(e.v/4,.15,1.2)*z,{rate:1.25+Math.random()*.25,wide:.3});api.count.swing=(api.count.swing||0)+1}}}
   if(s.slam>1.2){api.bump(.5,false);s.slam=0}
   // chain over the roller
   if(s.anc?.run&&p(9))api.knock(.3+.3*Math.random());

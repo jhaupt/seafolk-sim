@@ -14,4 +14,4 @@ The clips in `site/sounds/` are cut by `tools/cut_sounds.py` from seven field re
 
 **To use other recordings,** such as Justine's own: put short MP3 files in `site/sounds/` and name them in `site/sounds/sounds.json` under the same words. The page picks one at random each time. Each clip should start at once and peak at about the same level. `LOUD` in `site/sound.js` sets how loud each kind is.
 
-Wind, sails, propeller and thruster wash, splashes and gurgles are still made by the page, because they follow the conditions all the time. The clips were chosen from measurements and pictures of the sound, not by ear.
+Wind, sails, swinging booms (with the `mast`, `rope`, `thump` and `creak` clips in them), the motor, thruster wash, splashes and gurgles are made by the page, because they follow the conditions all the time. The clips were chosen from measurements and pictures of the sound, not by ear.

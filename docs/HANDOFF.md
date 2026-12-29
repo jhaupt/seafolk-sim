@@ -170,9 +170,9 @@ Justine suspected that she turned too easily for a heavy boat with a full keel, 
 
 ### Sound
 
-Since 28 December 2026 a mix of both. **Recordings** (short clips in `site/sounds/`, sources and licenses in `docs/SOUNDS.md`, cut by `tools/cut_sounds.py`): gulls, halyards on poles and masts, the marina in the wind, groaning ropes, creaks, thumps on the hull. **Made by the page:** wind, luffing, the wash of propeller and thruster, splashes, gurgles, and a low push under each thump. Justine likes the recordings idea and may bring her own; `docs/SOUNDS.md` says how to put them in.
+Since 28 December 2026 a mix of both. **Recordings** (short clips in `site/sounds/`, sources and licenses in `docs/SOUNDS.md`, cut by `tools/cut_sounds.py`): gulls, halyards on poles and masts, the marina in the wind, groaning ropes, creaks, thumps on the hull. **Made by the page:** wind, luffing, the motor, the wash of the thruster, splashes, gurgles, and a low push under each thump. Justine likes the recordings idea and may bring her own; `docs/SOUNDS.md` says how to put them in.
 
-Her brief: under sail almost nothing from the water, the gentle buffeting of the wind, perhaps sails and lines; no steady whoosh; the motor is electric, so only the labored wash of the propeller; docklines that moan under load, silent below about 200 kg; gurgles belong to the bow thruster and to a change in the direction of the wash; bumps are thumps with no ringing note. Gulls call by day near land. Halyards clank where boats are moored and the wind is above about 5 knots. `LOUD` in `site/sound.js` has the levels, set by measuring, not by listening. `vr.au.count` tells which clips have played.
+Her brief: under sail almost nothing from the water, the gentle buffeting of the wind, perhaps sails and lines; no steady whoosh; the motor is electric: since 29 December 2026 a faint whirr that follows its speed, plainer below, about 10 dB under the whoosh of propeller wash it replaces, which did not fit a deep propeller on a slow hull; a boom that swings across is heard, sheet and blocks running, then a bang as it is brought up, louder the faster it went (`s.booms`, from `sim.js`); docklines that moan under load, silent below about 200 kg; gurgles belong to the bow thruster and to a change in the direction of the wash; bumps are thumps with no ringing note. Gulls call by day near land. Halyards clank where boats are moored and the wind is above about 5 knots. `LOUD` in `site/sound.js` has the levels, set by measuring, not by listening. `vr.au.count` tells which clips have played.
 
 ### By hand, and both kinds of drive
 
@@ -264,6 +264,7 @@ Her brief: under sail almost nothing from the water, the gentle buffeting of the
 **The mainsheet** goes to the car on the arch and to its winch, read from `mainsheet` in `seafolk.json` by both `sim.js` and the page. The car stays in the middle of its track. Since 29 December 2026 every sheet's boom or deck lead, purchase, way over the blocks and winch come from `running` in `seafolk.json` (`rigged` in `sim.js`), and the page draws the sheets along those ways. It also draws the topping lifts and the reef lines at the edge of the main (`lifts`, `booms`), and slack sheets lie on the deck (`deckAt`). The lazy jib sheets do not yet go round the front of the inner stays. The speeds in the physics test did not change with this; the loads on the boom sheets did a little.
 
 **Known weak spots**
+- **Running and gybing** (Justine, 29 December 2026: sails stay full right until they go over). With the wind over the leech a sail is full, not luffing. Once the wind is about 25 degrees round on the boom's own side (`LEE`, an estimate) its leech folds and it goes across at once. The crew hauls the booms in for a gybe the autopilot is making; with someone else at the wheel only from 10 degrees by the lee (`CALL`), where it used to haul them in and hold them amidships whenever she ran dead downwind, which cost her nearly half her speed. The boomed staysails still swing in by their own weight dead downwind in light wind, behind the main. `tests/gybing.mjs`.
 - Tacks take 50 to 90 seconds. Above about 18 knots she often misses them, partly because of the wind on the masts; the crew then goes round through a gybe, which takes 80 to 240 seconds.
 - Sails do not affect each other apart from a simple blanketing factor.
 - The wake and bow wave are drawn by a formula. They do not spread, cross or reflect.
@@ -313,6 +314,8 @@ A small cartoon bottlenose dolphin with a notch in its fin, Justine's idea (28 D
 ```
 node tests/physics.mjs 14        floats at 1.033 with the boat file of 28 December, righting arms, period, speeds
 node tests/handling.mjs          tacks, gybe, backed jib, strong wind
+node tests/gybing.mjs            sails full by the lee, and when they go over
+node tests/grazing.mjs           crashes go by the closing speed
 node tests/traffic.mjs           ferries, and that nobody can run down a kid
 node tests/ships.mjs             ships: deep water, warnings, never put down in front of one
 node tests/docking.mjs           thruster, propeller walk, current, lines, coming alongside

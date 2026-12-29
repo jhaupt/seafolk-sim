@@ -31,13 +31,15 @@ export const PAD={fore:10.2,aft:-6.75,off:.33,each:2.4,half:.735,r:.19};
 // speed square into something, in m/s, that ends the voyage: on a fender, on her bare hull. Judged, not worked out from her structure
 export const CRASH={fender:1.3*KN,bare:.4*KN,tied:1*KN}; // fender and bare: Justine, 29 December 2026. tied is for a hull that lies to two lines or more, or a gale would wreck her at her own berth with nobody touching anything
 export const limit=(h,lines)=>h.soft?CRASH.fender:lines>1&&h.q!=='rock'?CRASH.tied:CRASH.bare;
+// degrees by the lee: where a boomed sail goes over by itself, and where the crew starts to haul the booms in when someone else steers. Both are estimates
+const LEE=25,CALL=10;
 export function makeSim(D){
  const S=D.stations,dz=D.dz,[,yc,zc]=D.cg,m=D.mass;
  const Mx=m*1.06,My=m+HULL.sway*1e3,Mh=m+45e3,Ix=310e3,Iy=1.35e6,Iz=625e3+HULL.yaw*1e3;
  // sections: port side bottom to top, then starboard top to bottom
  const sec=S.map(s=>{const p=s.p,n=p.length,x=new Float64Array(2*n),y=new Float64Array(2*n);p.forEach(([a,b],i)=>{x[i]=a;y[i]=b;x[2*n-1-i]=-a;y[2*n-1-i]=b});return{z:s.z-zc,x,y,low:p[0][1]-yc,n:2*n}});
  const Zm=sec.reduce((a,q)=>a+q.z*Math.max(0,.5-yc-q.low),0)/sec.reduce((a,q)=>a+Math.max(0,.5-yc-q.low),0);
- const s={mode:'sail',sea:'bay',kn:14,from:225,gusty:1,psi:300,phi:0,dphi:0,th:0,dth:0,hy:yc,dhy:0,u:2,v:0,r:0,x:0,z:0,t:0,rud:0,wheel:0,auto:true,want:300,trim:true,throttle:0,aws:0,awa:0,tws:0,twd:225,helm:'level',ha:0,dha:0,leeway:0,Hs:0,slam:0,power:0,gust:0,floor:null,tide:0,cur:0,curTo:90,ug:0,vg:0,fetch:0,swell:0,thr:0,bow:0,bt:0,solids:null,lines:[],parted:null,touch:0,bump:0,fend:{port:true,stbd:true},hung:{port:HANG(),stbd:HANG()},hits:[],rock:null,ap:null,ground:0,depth:99,sails:{},dbg:{}};
+ const s={booms:[],mode:'sail',sea:'bay',kn:14,from:225,gusty:1,psi:300,phi:0,dphi:0,th:0,dth:0,hy:yc,dhy:0,u:2,v:0,r:0,x:0,z:0,t:0,rud:0,wheel:0,auto:true,want:300,trim:true,throttle:0,aws:0,awa:0,tws:0,twd:225,helm:'level',ha:0,dha:0,leeway:0,Hs:0,slam:0,power:0,gust:0,floor:null,tide:0,cur:0,curTo:90,ug:0,vg:0,fetch:0,swell:0,thr:0,bow:0,bt:0,solids:null,lines:[],parted:null,touch:0,bump:0,fend:{port:true,stbd:true},hung:{port:HANG(),stbd:HANG()},hits:[],rock:null,ap:null,ground:0,depth:99,sails:{},dbg:{}};
  // ---- sails
  const V=(a,b)=>[b[0]-a[0],b[1]-a[1],b[2]-a[2]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],len=a=>Math.hypot(...a),nrm=a=>{const l=len(a);return[a[0]/l,a[1]/l,a[2]/l]};
  const rot=(p,k,a)=>{const c=Math.cos(a),q=Math.sin(a),x=cr(k,p),d=dot(k,p)*(1-c);return[p[0]*c+x[0]*q+k[0]*d,p[1]*c+x[1]*q+k[1]*d,p[2]*c+x[2]*q+k[2]*d]};
@@ -162,24 +164,30 @@ export function makeSim(D){
    if(area>.5){const hf=furl?.36:.37,up=hf*q.luff*(furl?1:h),cc=c0*(1-hf)*.42,ce=[q.T[0]+q.ax[0]*(up+q.along*.6)+ch[0]*cc,q.T[1]+q.ax[1]*(up+q.along*.6)+ch[1]*cc-yc,q.T[2]+q.ax[2]*(up+q.along*.6)+ch[2]*cc-zc];
     const r=L(ce),c=L(ch),n=L(n0),hh=Math.max(2,s.hy+r[1]-.5),gr=Math.pow(hh/10,.11)*V10;
     const A=[wP*gr-vg+s.dphi*r[1]+s.r*r[2]-s.db0*0,-s.dphi*r[0]-s.dth*r[2]-s.dhy,wF*gr-ug-s.r*r[0]+s.dth*r[1]];
-    let An=dot(A,n)-q.db*cc,Ac=dot(A,c);const v2=An*An+Ac*Ac,vv=Math.sqrt(v2)+1e-6;al=Math.atan2(Math.abs(An),Ac)/D2;const back=al>90,a=back?180-al:al;let CL=lerp(a,LA,LC)*(back?-.7:1),CD=lerp(a,LA,LD)+CL*CL/(Math.PI*q.AR);
-    let bl=1;if(k!=='main')bl=1-.55*cl_((ab-125)/40,0,1);if(k==='outer_jib'||k==='jib'||k==='inner_staysail'||k==='main_staysail')bl*=.93;const qd=.5*AIR*v2*area*bl,sg=Math.sign(An)||1;
+    let An=dot(A,n)-q.db*cc,Ac=dot(A,c);const v2=An*An+Ac*Ac,vv=Math.sqrt(v2)+1e-6;al=Math.atan2(Math.abs(An),Ac)/D2;const back=al>90,a=back?180-al:al,s0=Math.sign(An)||1;
+    // running, the wind comes in over the leech and the sail stays full (Justine, 29 December 2026). lee: how far the wind has come round to the boom's own side. Past LEE its leech folds, the wind gets
+    // behind it, and it goes across at once; q.over is the side it is leaving
+    const lee=boomed?Math.atan2(-A[0]*Math.sign(ch[0]),A[2])/D2:0;if(q.over&&(q.over!==s0||lee<LEE*.5||!back))q.over=0;else if(!q.over&&back&&lee>LEE&&lee<100&&Math.abs(q.b)/D2>lee*.5)q.over=s0;q.lee=lee;let CL=lerp(a,LA,LC)*(back?-.7:1),CD=lerp(a,LA,LD)+CL*CL/(Math.PI*q.AR);
+    let bl=1;if(k!=='main')bl=1-.55*cl_((ab-125)/40,0,1);if(k==='outer_jib'||k==='jib'||k==='inner_staysail'||k==='main_staysail')bl*=.93;const qd=.5*AIR*v2*area*bl,sg=s0,full=q.over?-1:1;
     const l=[(n[0]*Ac-c[0]*An)/vv*sg,(n[1]*Ac-c[1]*An)/vv*sg,(n[2]*Ac-c[2]*An)/vv*sg],f=[(c[0]*Ac+n[0]*An)/vv,(c[1]*Ac+n[1]*An)/vv,(c[2]*Ac+n[2]*An)/vv],F=[0,1,2].map(i=>qd*(CL*l[i]+CD*f[i]));
-    P+=F[0];Y+=F[1]*.6;X+=F[2];K+=r[0]*F[1]*.6-r[1]*F[0];M+=r[2]*F[1]*.6-r[1]*F[2];N+=-F[0]*r[2]+F[2]*r[0];Fn=dot(F,n);q.F=len(F);q.vv=vv;
+    P+=F[0];Y+=F[1]*.6;X+=F[2];K+=r[0]*F[1]*.6-r[1]*F[0];M+=r[2]*F[1]*.6-r[1]*F[2];N+=-F[0]*r[2]+F[2]*r[0];Fn=dot(F,n)*full;q.F=len(F);q.vv=vv;
     tq+=Fn*c0*(1-hf)*(.36+.14*cl_((a-18)/40,0,1));q.drive=F[2];
-    const fl=cl_((a-1.5)/6,0,1)*(back?0:1);q.fill+=(fl-q.fill)*Math.min(1,dt*7);q.side+=(sg-q.side)*Math.min(1,dt*(6+vv*.5));if(q.fill<.5)tq+=Math.sin(s.t*17+k.length)*.10*.5*AIR*v2*area*(1-q.fill)*c0*.3}
+    const fl=back?boomed?1:cl_(bl,.85,1):cl_((a-1.5)/6,0,1);q.fill+=(fl-q.fill)*Math.min(1,dt*7);if(!back||a>3||!q.way)q.way=sg*full;q.side+=(q.way-q.side)*Math.min(1,dt*(6+vv*.5));if(q.fill<.5)tq+=Math.sin(s.t*17+k.length)*.10*.5*AIR*v2*area*(1-q.fill)*c0*.3}
    else{q.F=0;q.fill=0;q.drive=0}q.al=al*Math.sign(q.side||1);
    const dn=-L(n0)[1];tq+=q.wt*G*dn*q.c*.5-q.db*(boomed?420:60);
    // sheets: they can only pull
    for(let i=0;i<q.lead.length;i++){const e=1e-3,d=dist(q,i,q.b),dd=(dist(q,i,q.b+e)-dist(q,i,q.b-e))/(2*e),o=d-q.len[i];let T=0;if(o>0)T=Math.max(0,(boomed?90e3:55e3)*o+(boomed?6e3:2.2e3)*dd*q.db);q.ten[i]+=(T/q.parts-q.ten[i])*Math.min(1,dt*20);q.slack=q.slack||[];q.slack[i]=Math.max(0,-o);tq-=T*dd}
    if(!q.set&&boomed)tq-=q.b*4e3;
-   q.db+=tq/(q.I+(boomed?0:q.area0*4))*dt;q.b+=q.db*dt;const mx=q.max*D2;if(Math.abs(q.b)>mx){if(Math.abs(q.db)>1.2)s.slam=Math.abs(q.db);q.b=Math.sign(q.b)*mx;q.db*=-.15}
+   q.db+=tq/(q.I+(boomed?0:q.area0*4))*dt;const b0=q.b;q.b+=q.db*dt;const mx=q.max*D2;if(Math.abs(q.b)>mx){if(Math.abs(q.db)>1.2&&!q.fly)s.slam=Math.abs(q.db);q.b=Math.sign(q.b)*mx;q.db*=-.15}
+   // for the sound: a boom that swings across, and the moment its sheet brings it up. v: how fast its end went, in m/s
+   if(boomed){const v=Math.abs(q.db)*q.c;q.tip=v;if(b0*q.b<0&&v>.8&&q.set>.3){q.fly=v;s.booms.push({k,v})}else if(q.fly){q.fly=Math.max(q.fly,v);if(v<q.fly*.35){s.booms.push({k,v:q.fly,end:1});q.fly=0}}if(s.booms.length>12)s.booms.shift()}
    // the crew: trims for the wind the sail feels
    if(s.trim&&q.auto){const ga=Math.atan2(-(wP*V10*1.08-vg),-(wF*V10*1.08-ug))/D2,side=ga>0?1:-1,wrong=Math.sign(q.b)===-side&&Math.abs(q.b)>.12;
      let tgt=cl_(Math.abs(ga)-(k==='main'?16:15)+Math.max(0,Math.abs(s.phi)/D2-17)*1.2,k==='main'?4:k==='outer_jib'||k==='jib'?11:7,q.max-3);
      // gybing: haul the booms in before the wind crosses the stern, then ease them out on the new side
      if(s.irons&&(k==='main'||k==='main_staysail'))tgt=s.kn>24||s.wear?72:48;else if(s.wear&&ab<140&&k!=='outer_jib'&&k!=='jib')tgt=72;
-     const gy=ab>118&&(wrong||(ab>166&&Math.abs(wrap(s.want-s.psi))>6));if(gy)tgt=4;tgt*=D2;
+     // steering by hand, nobody knows what is coming: the crew hauls in only once the wind is clearly on the booms' own side
+     const gy=ab>118&&(s.auto?wrong||ab>166&&Math.abs(wrap(s.want-s.psi))>6:wrong&&ab<180-CALL);if(gy)tgt=4;tgt*=D2;
      // tacking: hold the jib aback until the bow is well through the wind, then let it draw
      if(furl&&s.auto&&ab<30&&Math.abs(wrap(s.want-s.psi))>14){if(!q.held)q.held=q.ten[0]+q.len[1]>q.ten[1]+q.len[0]?1:2}else if(!s.auto||ab>=30)q.held=0;
      for(let i=0;i<q.lead.length;i++){let w=furl?((i===0)===(side<0)?dist(q,i,side*tgt):dist(q,i,side*tgt)+1.2):dist(q,i,tgt);if(furl&&q.held)w=q.len[i];const fast=gy?2.4:furl&&ab<60&&Math.abs(q.b/D2)<40?1.6:1;q.len[i]+=cl_(w-q.len[i],-1.5*fast*dt,2.6*fast*dt)}}}
