@@ -6,13 +6,13 @@ import {disc,win,W,TRIM,PANE,IRON,SLATE} from './lighthouse.js';
 import {board,pole} from './greenport.js';
 const RED=[.36,.065,.065],TIN=[.66,.68,.69],NAVY=[.07,.10,.20],BRICK=[.44,.22,.17],GLASS=[.30,.40,.44],STEEL=[.13,.17,.17],OAK=[.55,.36,.16],WOOD=[.45,.41,.35],SHUT=[.08,.10,.15],CEDAR=[.46,.36,.27],GOLD=[.82,.66,.26],GRAY=[.40,.41,.43];
 // a gabled roof over a box from x0 to x1 and z0 to z1. The ridge runs along x, or along z with way 1
-const roof=(o,x0,x1,z0,z1,e,r,wall,k,way=0,ov=.35)=>{const p=way?(a,y,b)=>[b,y,a]:(a,y,b)=>[a,y,b],[a0,a1,b0,b1]=way?[z0,z1,x0,x1]:[x0,x1,z0,z1],m=(b0+b1)/2,d=(r-e)/((b1-b0)/2)*ov;
+export const roof=(o,x0,x1,z0,z1,e,r,wall,k,way=0,ov=.35)=>{const p=way?(a,y,b)=>[b,y,a]:(a,y,b)=>[a,y,b],[a0,a1,b0,b1]=way?[z0,z1,x0,x1]:[x0,x1,z0,z1],m=(b0+b1)/2,d=(r-e)/((b1-b0)/2)*ov;
  for(const a of[a0,a1])o.tri(p(a,e,b0),p(a,e,b1),p(a,r,m),wall);for(const[b,g]of[[b0,-1],[b1,1]])for(const[t,c]of[[.10,k],[0,TRIM]])o.quad(p(a0-ov,e-d+t,b+g*ov),p(a1+ov,e-d+t,b+g*ov),p(a1+ov,r+t,m),p(a0-ov,r+t,m),c);
  for(const a of[a0-ov,a1+ov])for(const[b,g]of[[b0,-1],[b1,1]])o.bar(p(a,e-d,b+g*ov),p(a,r,m),.10,TRIM,4);return o};
 const shut=(o,x,y,z,nx,nz,w,h)=>{win(o,x,y,z,nx,nz,w,h);for(const g of[-1,1]){const a=g*(w/2+.36);o.box(x-nz*a+nx*.05,y-h/2-.05,z+nx*a+nz*.05,nx?.08:.42,h+.1,nz?.08:.42,SHUT)}return o};
 // a big window of many panes in a dark steel frame
 const steel=(o,x,y,z,nx,nz,w,h,n,m)=>{const at=(a,b,d)=>[x-nz*a+nx*d,y+b,z+nx*a+nz*d],q=(a,A,b,B,d,c)=>o.quad(at(a,b,d),at(A,b,d),at(A,B,d),at(a,B,d),c);q(-w/2-.1,w/2+.1,-h/2-.1,h/2+.1,.05,STEEL);q(-w/2,w/2,-h/2,h/2,.11,GLASS);for(let i=1;i<n;i++){const a=-w/2+w*i/n;q(a-.03,a+.03,-h/2,h/2,.16,STEEL)}for(let i=1;i<m;i++){const b=-h/2+h*i/m;q(-w/2,w/2,b-.03,b+.03,.16,STEEL)}return o};
-const fence=(o,a,b,y,k=TRIM,h=1.0)=>{const l=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.round(l/1.9)),p=f=>[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f];for(let i=0;i<=n;i++){const q=p(i/n);o.box(q[0],y,q[1],.12,h,.12,k)}for(const f of[.12,1])o.bar([a[0],y+h*f,a[1]],[b[0],y+h*f,b[1]],.05,k,4);const m=Math.round(l/.34);for(let i=1;i<m;i++){const q=p(i/m);o.bar([q[0],y+.12,q[1]],[q[0],y+h,q[1]],.022,k,3)}return o};
+export const fence=(o,a,b,y,k=TRIM,h=1.0)=>{const l=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.round(l/1.9)),p=f=>[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f];for(let i=0;i<=n;i++){const q=p(i/n);o.box(q[0],y,q[1],.12,h,.12,k)}for(const f of[.12,1])o.bar([a[0],y+h*f,a[1]],[b[0],y+h*f,b[1]],.05,k,4);const m=Math.round(l/.34);for(let i=1;i<m;i++){const q=p(i/m);o.bar([q[0],y+.12,q[1]],[q[0],y+h,q[1]],.022,k,3)}return o};
 export const TOWN=[
  ['Yard',47706.5,1503.8,5.5,[.952,-.307]],['Chandlery',47737.2,1485.1,5.3,[-.574,-.819]],['Danfords',47839.2,1421.5,3.0,[.753,-.657]],['House',47930.8,1510.6,3.3,[.73,-.683]],['Playboat',47753,1518,5.0,[.8,.6]]];
 export const DRAW={
