@@ -24,17 +24,26 @@ const W1=[1,1,1],WEATHER={
  Spring:{Clear:{Z:[.98,1.04,1.04],H:[1.02,1.02,1.02]},'Partly cloudy':{file:'-spring',Z:[1.02,1.05,1.02]},Overcast:{file:'-gray',gray:1,sky:[.62,.68,.74],A:[.70,.74,.77],amb:[1.0,1.04,1.07]}},
  Summer:{Clear:{},'Partly cloudy':{file:''},Overcast:{file:'-storm',gray:1,sky:[.30,.345,.34],A:[.265,.305,.325],amb:[.70,.76,.79]}},
  Fall:{Clear:{Z:[.80,.86,1.0],H:[.80,.86,.98],key:[1.06,.98,.86]},'Partly cloudy':{file:'-fall',Z:[.72,.82,1.0],H:[.86,.88,.96],K:[1.08,1.02,.94],key:[1.07,.97,.82],amb:[.95,.96,1.03],halo:.25},Overcast:{file:'-gray',gray:1,sky:[.54,.54,.56],A:[.60,.595,.61],amb:[.94,.94,.97]}},
- Winter:{Clear:{Z:[.92,.96,.98],H:[1.10,1.12,1.14],key:[1.02,.98,.94],amb:[.96,1,1.07]},'Partly cloudy':{file:'-winter',Z:[1.02,.98,.94],H:[1.18,1.18,1.18],K:[1,1,1.02],key:[.90,.88,.88],amb:[.98,1.01,1.09],halo:1},Overcast:{file:'-snow',gray:1,sky:[.68,.71,.76],A:[.74,.77,.82],amb:[1.08,1.12,1.20]}}};
+ // winter is a deeper blue and darker altogether, by day (Justine, 29 December 2026)
+ Winter:{Clear:{day:1,Z:[.34,.45,.66],H:[.62,.72,.84],M:[.60,.70,.85],key:[.84,.80,.77],amb:[.66,.72,.84],halo:.45},'Partly cloudy':{day:1,file:'-winter',Z:[.38,.48,.67],H:[.66,.74,.84],M:[.60,.70,.85],K:[.80,.80,.84],A:[.66,.70,.76],key:[.76,.74,.75],amb:[.68,.73,.85],halo:1},Overcast:{day:1,file:'-snow',gray:1,sky:[.50,.525,.565],A:[.55,.575,.615],amb:[.80,.84,.91]}}};
 const lum=v=>v[0]*.3+v[1]*.6+v[2]*.1;
-function grade(q,w){if(w.gray){const l=lum(q.Z)+lum(q.H)*.55+lum(q.M)*.4,a=lum(q.amb),c=lum(q.A);q.Z=(w.sky).map(v=>v*l*1.15);q.H=w.sky.map(v=>v*l*.35);q.M=[0,0,0];q.G=[0,0,0];q.W=q.W.map(v=>v*.10);q.K=q.K.map(v=>v*.10);q.A=w.A.map(v=>v*c);q.amb=q.amb.map((v,i)=>(v*.35+a*.65)*w.amb[i]);q.key=[0,0,0]}
- else for(const k of['Z','H','A','K','amb','key'])if(w[k])q[k]=q[k].map((v,i)=>v*w[k][i]);return q}
+// day: what winter takes away it takes by day; f is 0 at night
+function grade(q,w,f=1){f=w.day?f:1;if(w.gray){const l=lum(q.Z)+lum(q.H)*.55+lum(q.M)*.4,a=lum(q.amb),c=lum(q.A);q.Z=(w.sky).map(v=>v*l*1.15);q.H=w.sky.map(v=>v*l*.35);q.M=[0,0,0];q.G=[0,0,0];q.W=q.W.map(v=>v*.10);q.K=q.K.map(v=>v*.10);q.A=w.A.map(v=>v*c);q.amb=q.amb.map((v,i)=>(v*.35+a*.65)*w.amb[i]);q.key=[0,0,0];if(f<1)for(const k of['Z','H','A','amb'])q[k]=q[k].map(v=>v*(1.35-.35*f))}
+ else for(const k of['Z','H','M','A','K','amb','key'])if(w[k])q[k]=q[k].map((v,i)=>v*(1+(w[k][i]-1)*f));return q}
+// how far the sun dogs stand to the sides of the sun, as a difference in bearing, for its height: light through upright-sided plates of ice at least deviation. Above 61 degrees there are none
+export const dogs=el=>{if(el<-1||el>58)return 0;const h=Math.max(0,el)*R,n=Math.sqrt(1.31*1.31-Math.sin(h)**2)/Math.cos(h);return n>=2?0:2*Math.asin(n/2)-Math.PI/3};
 function look(el){let i=0;while(i<LOOK.length-2&&el<LOOK[i+1][0])i++;const[a,p]=LOOK[i],[b,q]=LOOK[i+1],f=cl((a-el)/(a-b),0,1),o={};for(const k in p)o[k]=p[k].map((v,j)=>v+(q[k][j]-v)*f);return o}
-const GL=`uniform sampler2D clouds,rays,own;uniform vec3 sS,sM,Z,H,M,G,W,K,A,mK,mG,town,wS,wM,amb;uniform float mine,halo,lid;uniform vec4 mist;
+const GL=`uniform sampler2D clouds,rays,own;uniform vec3 sS,sM,Z,H,M,G,W,K,A,mK,mG,town,wS,wM,amb;uniform float mine,halo,dogs,lid;uniform vec4 mist;
 // fog and rain lie in a layer lid meters thick, so there is more of it to look through near the horizon
 vec3 veil(vec3 c,vec3 d){return mist.w>0.?mix(c,mist.rgb,1.-exp(-mist.w*lid/max(d.y,.012))):c;}
 vec3 disp(vec3 a){vec3 b=max(a,0.)*1.12;b=b*(2.51*b+.03)/(b*(2.43*b+.59)+.14)*1.02;return pow(clamp(b,0.,1.),vec3(1./2.2));}
 float hg(float c,float g){float d=1.+g*g-2.*g*c;return(1.-g*g)/(12.566*d*sqrt(d));}
 float phase(float m){return .62+.5*7.5*(.65*hg(m,.55)+.35*hg(m,-.15));}
+// what ice crystals in the air do to the light of the sun: a ring 22 degrees out, red on its inside, with less light within it, and a sun dog on either side at the height of the sun, red toward it, with a white tail. The ring is brightest at its top
+vec3 ice(vec3 c,vec3 d,float m,vec2 f,float k){float o=acos(min(m,1.)),x=o-.377;c*=1.-.10*k*smoothstep(.0,-.02,x)*smoothstep(.10,.30,o);
+float top=.75+.5*smoothstep(.2,1.,(d.y-sS.y)/max(sin(o),.01));c+=G*k*.34*top*smoothstep(-.010,.008,x)*exp(-max(x,0.)*20.)*mix(vec3(1.25,.72,.45),vec3(.80,.98,1.15),smoothstep(-.004,.030,x));
+if(dogs>0.){float h=asin(clamp(d.y,-1.,1.))-asin(clamp(sS.y,-1.,1.)),b=(acos(clamp(dot(f,normalize(sS.xz+vec2(1e-5))),-1.,1.))-dogs)*sqrt(max(1.-sS.y*sS.y,.01)),v=exp(-h*h/.00042);
+c+=G*k*smoothstep(-.016,.004,b)*v*(1.5*exp(-max(b,0.)*max(b,0.)/.0011)*mix(vec3(1.5,.42,.14),mix(vec3(1.3,1.0,.40),vec3(.75,1.,1.25),smoothstep(.012,.036,b)),smoothstep(-.004,.016,b))+.45*exp(-max(b,0.)*11.));}return c;}
 // what comes from direction d, and how much of what lies behind the clouds gets through
 vec3 sky(vec3 d,out float thru){float z=max(d.y,0.),m=dot(d,sS),n=dot(d,sM);vec2 f=normalize(d.xz+vec2(1e-5));float t=dot(f,normalize(sS.xz+vec2(1e-5)))*.5+.5;t=clamp(t,0.,1.);
 vec3 c=Z+H*exp(-7.5*z)+M*(1.-z)+W*(exp(-10.*z)*pow(t,2.5)+.22*exp(-3.2*z)*t)+vec3(W.x,W.x*.5,W.x*.62)*.16*exp(-14.*abs(z-.16))*pow(1.-t,2.)+town*exp(-13.*z);vec3 g=c;
@@ -42,11 +51,11 @@ float s=max(m,0.),l=max(n,0.);c+=G*(pow(s,6.)*.10+pow(s,60.)*.28+pow(s,900.)*1.2
 float az=atan(-d.x,d.z)/6.2831853,e=asin(clamp(d.y,-1.,1.))/1.5707963;vec2 q=vec2(az,max(e,.0085));thru=1.;
 if(mine>.5){return pow(max(texture2D(own,vec2(az,max(e,.0085))).rgb*amb,0.),vec3(2.2));}
 vec3 k=texture2D(clouds,q).rgb,r=texture2D(rays,q).rgb;k*=k;r*=r*1.4;float a=k.r*smoothstep(-.004,.02,e);
-vec3 w=K*dot(r,wS)*phase(m)+mK*dot(r,wM)*phase(n)+A*k.g+town*.8*(1.-e);w=mix(w,g,k.b);if(halo>0.&&m>.7){float o=acos(min(m,1.));w+=G*halo*.42*smoothstep(.366,.386,o)*exp(-max(o-.386,0.)*26.)*mix(vec3(1.15,.86,.70),vec3(.85,1.,1.2),smoothstep(.375,.41,o));}thru=1.-a;return mix(c,w,a);}
+vec3 w=K*dot(r,wS)*phase(m)+mK*dot(r,wM)*phase(n)+A*k.g+town*.8*(1.-e);w=mix(w,g,k.b);thru=1.-a;c=mix(c,w,a);if(halo>0.&&m>.68)c=ice(c,d,m,f,halo*(.55+.45*a));return c;}
 `;
 export function makeSky({U,sun,out,OUTSIDE,LIFT}){
  const white=new T.DataTexture(new Uint8Array([0,120,0,255]),1,1);white.needsUpdate=true;
- const S={clouds:{value:white},rays:{value:white},own:{value:white},mine:{value:0},halo:{value:0},sS:{value:V3(0,1,0)},sM:{value:V3(0,-1,0)},wS:{value:V3(1,0,0)},wM:{value:V3(1,0,0)},town:{value:V3()},mK:{value:V3()},mG:{value:V3()},phaseTo:{value:V3()},mlit:{value:1},amb:U.amb,ex:U.ex,mist:U.mist,lid:{value:60}};for(const k of'ZHMGWKA')S[k]={value:V3()};
+ const S={clouds:{value:white},rays:{value:white},own:{value:white},mine:{value:0},halo:{value:0},dogs:{value:0},sS:{value:V3(0,1,0)},sM:{value:V3(0,-1,0)},wS:{value:V3(1,0,0)},wM:{value:V3(1,0,0)},town:{value:V3()},mK:{value:V3()},mG:{value:V3()},phaseTo:{value:V3()},mlit:{value:1},amb:U.amb,ex:U.ex,mist:U.mist,lid:{value:60}};for(const k of'ZHMGWKA')S[k]={value:V3()};
  const tex=(f,k)=>new T.TextureLoader().load(f,t=>{t.wrapS=T.RepeatWrapping;t.generateMipmaps=false;t.minFilter=t.magFilter=T.LinearFilter;t.needsUpdate=true;S[k].value=t;if(k==='own')S.mine.value=1;old=1e9},undefined,()=>console.warn('no '+f));
  let old=1e9,want=0,W_=WEATHER.Summer['Partly cloudy'],how=['Summer','Partly cloudy'];
  // both pictures of a sky are loaded before it changes, so that clouds are never lit by another sky's light. The old ones are let go
@@ -73,7 +82,7 @@ float b=1.35*pow(col.a,.55)*dark*(1.-a*a)*smoothstep(.01,.18,d.y);float h=fract(
  const api={dome,stars:sky,pic:rt.texture,rt,S,sun:null,moon:null,draws:0,get how(){return how},get closed(){return!!on.gray},get loaded(){return on===W_},change(season,sky){how=[season,sky];W_=WEATHER[season][sky];load()}};
  const ways=(az,el,v)=>{const h=step(6,38,el),w=.5-.5*Math.sin(az*R);v.set(h,(1-h)*w,(1-h)*(1-w))};
  // ms: the time, as computers count it
- api.set=(ms,lat,lon,R_)=>{const s=api.sun=sunAt(ms,lat,lon),m=api.moon=moonAt(ms,lat,lon),q=grade(look(s.el),on);S.halo.value=on.halo||0;
+ api.set=(ms,lat,lon,R_)=>{const s=api.sun=sunAt(ms,lat,lon),m=api.moon=moonAt(ms,lat,lon),q=grade(look(s.el),on,step(-8,3,s.el));S.halo.value=on.halo||0;S.dogs.value=dogs(s.el);
   const mi=(on.gray?.25:1)*Math.pow(m.lit,1.4)*step(-1,14,m.el)*step(-5,-11,s.el),night=step(-3,-10,s.el);api.moonlight=mi;api.night=night;
   for(const k of'ZHMGWKA')S[k].value.fromArray(q[k]);S.Z.value.add(V3(.0035,.008,.020).multiplyScalar(mi));S.H.value.add(V3(.008,.012,.021).multiplyScalar(mi));S.A.value.add(V3(.012,.017,.028).multiplyScalar(mi));
   toward(s.az,s.el,S.sS.value);toward(m.az,m.el,S.sM.value);ways(s.az,s.el,S.wS.value);ways(m.az,m.el,S.wM.value);S.town.value.set(.010,.0066,.0032).multiplyScalar(night);

@@ -42,7 +42,10 @@ export function makeSim(D){
  const V=(a,b)=>[b[0]-a[0],b[1]-a[1],b[2]-a[2]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],len=a=>Math.hypot(...a),nrm=a=>{const l=len(a);return[a[0]/l,a[1]/l,a[2]/l]};
  const rot=(p,k,a)=>{const c=Math.cos(a),q=Math.sin(a),x=cr(k,p),d=dot(k,p)*(1-c);return[p[0]*c+x[0]*q+k[0]*d,p[1]*c+x[1]*q+k[1]*d,p[2]*c+x[2]*q+k[2]*d]};
  const FL=D.leads.outer_jib_lead,JL=D.leads.jib_lead,TL=D.leads.top_foresail_lead,W=D.winches;
- // sheet points on deck for the three booms are placeholders until the deck gear is designed
+ // where each sheet leaves its boom or clew, its lead on deck and its way from there to its winch are in the boat design (`running` in seafolk.json, 29 December 2026). Without them, points made up here
+ const RUN=D.running?.sheets||{},WAY={main:'main',main_staysail:'main_staysail',inner_staysail:'fore_staysail',top_foresail:'main_topmast_staysail',jib:'jib',outer_jib:'flying_jib'};
+ const rigged=(k,g)=>{const r=RUN[WAY[k]],near=(R,l)=>{let b=0,d=1e9;R.forEach((p,i)=>{const e=Math.hypot(p[0]-l[0],p[1]-l[1],p[2]-l[2]);if(e<d){d=e;b=i}});return R.slice(b+1)};if(!r)return g;if(r.sides){const L=[r.sides.port,r.sides.starboard];g.path=L.map((q,i)=>near(q.route,g.lead[i]));g.winch=L.map((q,i)=>W[q.winch]||g.winch[i])}
+  else{if(k!=='main')g.lead=[r.deck_leads[0]];g.path=[near(r.route,g.lead[0])];g.winch=[W[r.winch]||g.winch[0]];g.parts=r.purchase;g.boom=r.boom_attach;const q=D.sails[k],T=q.tack,C=q.clew;g.at=Math.hypot(g.boom[1]-T[0],g.boom[2]-T[1])/Math.hypot(C[0]-T[0],C[1]-T[1])}return g};
  const RIG={main:{I:2600,wt:95,at:.90,lead:[D.mainsheet?.car||[0,2.62,-6.85]],max:72,roach:1.13,parts:4,winch:[W[D.mainsheet?.winch]||W.winch3]},
   main_staysail:{I:1100,wt:55,at:.92,lead:[[0,3.72,-1.15]],max:78,roach:1,parts:3,winch:[W.winch7]},
   inner_staysail:{I:800,wt:50,at:.93,lead:[[0,2.86,4.35]],max:78,roach:1,parts:3,winch:[W.winch8]},
@@ -50,7 +53,7 @@ export function makeSim(D){
   jib:{I:240,wt:11,at:1,lead:[JL,[-JL[0],JL[1],JL[2]]],max:75,roach:1,parts:1,winch:[W.winch1,W.winch6]},
   // key kept from the single big jib; this is now the flying jib
   outer_jib:{I:200,wt:9,at:1,lead:[FL,[-FL[0],FL[1],FL[2]]],max:75,roach:1,parts:1,winch:[W.winch2,W.winch5]}};
- for(const k in RIG){const g=RIG[k],q=D.sails[k],T=[0,...q.tack],H=[0,...q.head],C=[0,...q.clew],ax=nrm(V(T,H)),luff=len(V(T,H)),tc=V(T,C),along=dot(tc,ax),foot=[tc[0]-ax[0]*along,tc[1]-ax[1]*along,tc[2]-ax[2]*along],c=len(foot),area=luff*c/2*g.roach;
+ for(const k in RIG){const g=rigged(k,RIG[k]),q=D.sails[k],T=[0,...q.tack],H=[0,...q.head],C=[0,...q.clew],ax=nrm(V(T,H)),luff=len(V(T,H)),tc=V(T,C),along=dot(tc,ax),foot=[tc[0]-ax[0]*along,tc[1]-ax[1]*along,tc[2]-ax[2]*along],c=len(foot),area=luff*c/2*g.roach;
   s.sails[k]={k,name:q.name,T,H,C,ax,luff,along,foot,c,area0:area,AR:luff*luff/area*1.05,...g,set:1,want:1,reef:0,b:.2,db:0,len:g.lead.map(()=>9),ten:g.lead.map(()=>0),ease:.0,al:0,fill:0,side:1,F:0,vv:0,drive:0,h:0,cut:0,slack:g.lead.map(()=>0),auto:true};}
  const attach=(q,b)=>{const p=[q.foot[0]*q.at*q.scale,0,0];const a=rot([q.foot[0]*q.at*q.scale,q.foot[1]*q.at*q.scale,q.foot[2]*q.at*q.scale],q.ax,b),t=q.along*q.at;return[q.T[0]+a[0]+q.ax[0]*t,q.T[1]+a[1]+q.ax[1]*t,q.T[2]+a[2]+q.ax[2]*t]};
  const dist=(q,i,b)=>{const p=attach(q,b),l=q.lead[i];return Math.hypot(p[0]-l[0],p[1]-l[1],p[2]-l[2])};
