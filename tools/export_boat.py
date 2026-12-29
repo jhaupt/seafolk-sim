@@ -28,7 +28,7 @@ def recolor(bodies):
     # these parts carry colors face by face: hand them on as one piece per color
     for b in bodies:
         s=d['shapes'].get(b['shape'])
-        if not s or not b['id'].split('#')[-1].startswith((OUT,'deck.dodger.','deck.fittings_','electrical.','steering.canting_helm.helm_chart','steering.canting_helm.usb_')): yield b,None; continue
+        if not s or not b['id'].split('#')[-1].startswith((OUT,'deck.dodger.','deck.fittings_','electrical.','aft_head.dryer_duct','aft_head.shower_liner','saloon.wood_stove','steering.canting_helm.helm_chart','steering.canting_helm.usb_')): yield b,None; continue
         F=len(base64.b64decode(s['indices']))//12; cs=np.full(F,b['color'],object)
         for f in s['faces']:
             if f.get('color'): cs[f['first']:f['first']+f['count']]=f['color']

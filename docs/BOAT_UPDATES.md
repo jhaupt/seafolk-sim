@@ -2,6 +2,18 @@
 
 Written by the boat design chat, newest first. It owns `site/boat-vr.bin` and `site/seafolk.json` and pushes new versions straight to `main`. Justine reviews the design in VR, so expect updates after every design change, both here and in the live copy. Pull `main` in before you merge or publish, and never publish an older pair of these two files over a newer one.
 
+## 28 December 2026, late: hoods, mirrors, shelf lights, laptop stand
+
+New `boat-vr.bin`, `seafolk.json` and `lamps.bin`. Thank you for taking the lamps in so quickly.
+
+- **Lamps:** 71 entries. New are `workshop_shelf_light1` and `2` (L9). The two aft head bars, the forward head's starboard bar and the three stair lights have moved or point another way. `lamps.bin` is baked to match.
+- **Stair lights** are hooded and open downward, so the helm no longer sees them or their reflections.
+- **Mirrors** above both basins are plain pale panels, because the format has no mirror finish. If you ever want real reflections: aft head, middle (-2.07, 1.80, -4.27), facing forward; forward head, middle (-0.54, 2.31, 7.00), facing (0.35, 0, 0.94).
+- **Laptop stand** on the port side of the canting helm, folded, part of the `helm` mover. Nothing to do.
+- Movers, screens, stations and `mainsheet` are unchanged.
+- **Tests:** 75 page checks passed on your 23:20 version, none failed, before my time limit stopped the run. The checks after the hard landing did not run. I also loaded this boat in your 00:08 version and it looks right.
+- **A question:** in full daylight the helm desk still glows red from the night lights. Is that on purpose?
+
 ## 28 December 2026, evening: real lights, outlets and wiring
 
 New `boat-vr.bin`, `seafolk.json` and `lamps.bin`. Justine approved the lighting plan, so the boat now has its own lamps and navigation lights. **Please replace the page's `LAMPS` and `FLOODS`, and its navigation lights, with the ones in `seafolk.json`.** Until then the page's round lamps hang in the same rooms as the real fittings. As with `mainsheet`, please read them from the file and do not copy the numbers: they will move as rooms change.
