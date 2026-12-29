@@ -1,7 +1,7 @@
 // What you hear. Gulls, halyards, ropes, thumps and the marina are recordings, short clips named in sounds/sounds.json (see docs/SOUNDS.md); drop in others
 // there to change them. What follows the conditions all the time is made here: wind, a sail that luffs, the wash of the propeller, splashes.
 // The motor is electric, so under power it is the wash that is heard. Levels are judged from the sums and not by ear: LOUD is the place to change them.
-export const LOUD={wind:.45,luff:.42,wash:.42,thruster:.55,splash:.10,mast:.11,thump:.9,gull:.13,pole:.10,rope:.32,creak:.16,marina:.09};
+export const LOUD={wind:.45,luff:.42,wash:.42,thruster:.55,splash:.10,mast:.11,thump:.9,gull:.13,pole:.10,rope:.32,creak:.16,marina:.09,flop:.8};
 const cl=(x,a,b)=>x<a?a:x>b?b:x;
 export function makeSound(A,out=A.destination){
  const rate=A.sampleRate,buf=(sec,f)=>{const b=A.createBuffer(1,Math.round(rate*sec),rate),d=b.getChannelData(0);f(d);return b};
@@ -30,6 +30,12 @@ export function makeSound(A,out=A.destination){
   // a line or a block against a spar
   knock(v=1){api.play('mast',v,{rate:.8+Math.random()*.3,wide:.6})},
   splash(v=1){const t=A.currentTime,n=src(white,false),f=filt('bandpass',900,.6),g=gain(0),p=pan(Math.random()*1.4-.7),d=.25+Math.random()*.35;f.frequency.setValueAtTime(700+Math.random()*500,t);f.frequency.exponentialRampToValueAtTime(380,t+d);env(g,t,.05,LOUD.splash*v,d);chain(n,f,g,p,deck);n.start(t,Math.random()*3,d+.3)},
+  // a wet fin put down on a floor: the heel, the slap of the blade a moment later, a squelch as the water leaves it, and drips. x left to right, k which foot
+  flop(x=0,v=1,k=0){const t=A.currentTime+.005,p=pan(cl(x,-1,1)),V=LOUD.flop*v*(.8+Math.random()*.4),f0=(k?.9:1.05)*(.92+Math.random()*.16);p.connect(master);
+   const hit=(at,f,Q,a,d,w)=>{const n=src(white,false),q=filt('bandpass',f*f0,Q),g=gain(0);q.frequency.setValueAtTime(f*f0*1.5,at);q.frequency.exponentialRampToValueAtTime(f*f0*.6,at+d);env(g,at,a,w*V,d);chain(n,q,g,p);n.start(at,Math.random()*3,d+.1)},
+    blip=(at,f,to_,d,w)=>{const o=A.createOscillator(),g=gain(0);o.frequency.setValueAtTime(f*f0,at);o.frequency.exponentialRampToValueAtTime(to_*f0,at+d);env(g,at,.006,w*V,d);chain(o,g,p);o.start(at);o.stop(at+d+.08)};
+   blip(t,120,60,.07,.30);const s=t+.07+Math.random()*.02;hit(s,1500,.7,.001,.055,.85);hit(s+.004,520,1.1,.002,.11,.8);blip(s,210,85,.08,.38);hit(s+.045,900,1.4,.004,.06,.22);
+   const u=s+.17+Math.random()*.05;for(let i=0;i<3;i++)blip(u+i*.035,300+i*120+Math.random()*120,720+i*190,.045,.075*(1-i*.2));hit(u,700,3,.03,.12,.12);if(Math.random()<.5)blip(u+.22+Math.random()*.15,900+Math.random()*500,1700,.03,.045);api.count.flop=(api.count.flop||0)+1},
   // bubbles under the hull
   gurgle(v=1){let t=A.currentTime;const p=pan(Math.random()-.5);p.connect(deck);for(let i=0,n=3+Math.random()*6|0;i<n;i++){const o=A.createOscillator(),g=gain(0),f=240+Math.random()*420,d=.04+Math.random()*.06;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*1.6,t+d);env(g,t,.008,LOUD.splash*.55*v*(.4+Math.random()*.6),d);chain(o,g,p);o.start(t);o.stop(t+d+.1);t+=.05+Math.random()*.14}},
   // v in meters a second. A thump: a weight stopping, all below 200 Hz and gone at once. On a fender it is slower and softer,

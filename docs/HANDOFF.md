@@ -199,6 +199,15 @@ Her brief: under sail almost nothing from the water, the gentle buffeting of the
 - The heaviest views draw about 1.0 to 1.2 million triangles, up from 780,000 before the map. Frame rate has not been measured on the 3S since the rig and exterior were restored. The menu shows it.
 - `boat-vr.bin` still carries flat sails that the page hides. Dropping them saves a little.
 
+### The visitor
+
+Virtual Justine, Justine's own idea (28 December 2026): a diver in full gear who comes in from out of sight, says who she is and how to reach the real Justine, and walks away. **She is a secret: no menu, key list or help text mentions her, and none should.** Her words, the address and the subject are Justine's.
+
+- `site/diver.js`: she comes once in a visit to the page, after 90 seconds in the cabin (`WAIT`; time below adds up over several visits). `#diver` at the end of the page's address brings her in 6 seconds, for looking at her.
+- She walks on a grid that is worked out from the boat's own walls while the page runs, so it follows new boat files. She starts where nobody can see her, opens the doors on her way, and disappears only when out of sight. A click or tap on her last bubble opens an email.
+- `site/diver.bin` is her shape, fetched 30 seconds before she is due (1.5 MB, 160,000 triangles, drawn only while she is there). `.venv/bin/python tools/make_diver.py` makes it; `LOOK` at the top is the likeness and her height, 5'7" at Justine's request. The photographs it was judged from are private: keep them out of this repository, which is public.
+- The slap of her fins is `flop` in `sound.js`, made on the spot. Its level was set from the numbers and not by ear.
+
 ## Checks
 
 ```
