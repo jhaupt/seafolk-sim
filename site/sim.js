@@ -29,7 +29,8 @@ const HANG=()=>[-5,-1.7,1.7,5].map(z=>({z,y:1.45,on:true})); // four to a side: 
 // off: how far they stand off her side, a little squeezed. each: how far to either side one keeps her off. Both are estimates
 export const PAD={fore:10.2,aft:-6.75,off:.33,each:2.4,half:.735,r:.19};
 // speed square into something, in m/s, that ends the voyage: on a fender, on her bare hull. Judged, not worked out from her structure
-export const CRASH={fender:1.3*KN,bare:1*KN}; // Justine, 28 December 2026
+export const CRASH={fender:1.3*KN,bare:.4*KN,tied:1*KN}; // fender and bare: Justine, 29 December 2026. tied is for a hull that lies to two lines or more, or a gale would wreck her at her own berth with nobody touching anything
+export const limit=(h,lines)=>h.soft?CRASH.fender:lines>1&&h.q!=='rock'?CRASH.tied:CRASH.bare;
 export function makeSim(D){
  const S=D.stations,dz=D.dz,[,yc,zc]=D.cg,m=D.mass;
  const Mx=m*1.06,My=m+HULL.sway*1e3,Mh=m+45e3,Ix=310e3,Iy=1.35e6,Iz=625e3+HULL.yaw*1e3;

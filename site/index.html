@@ -47,7 +47,7 @@ button{font:inherit;font-weight:600;width:100%;min-height:56px;border:0;border-r
 <script type="module">
 import * as T from 'three';
 import {MeshBVH} from 'three-mesh-bvh';
-import {makeSim,wrap,D2,LINES,PAD,CRASH,ANCHOR} from './sim.js';
+import {makeSim,wrap,D2,LINES,PAD,limit,ANCHOR} from './sim.js';
 import {makeBay,makeTown,unpack} from './bay.js';import {makeShore} from './shore.js';import {drawTown} from './town.js';import {loadSinai,layIn,drawSinai} from './sinai.js';import {drawHarbor} from './harbor.js';import {prepare,drawLights} from './lighthouse.js';import {drawBirds} from './birds.js';import {drawBeach} from './beach.js';import {makeTraffic} from './traffic.js';import {drawFleet} from './fleet.js';import {makeCourse,clock} from './course.js';import {drawGates} from './gates.js';import {makeSky,SEASONS,SKIES} from './sky.js';import {makeWeather,KINDS} from './weather.js';import {makeNight} from './night.js';import {makeShade,SHADE,LEVELS} from './shade.js';import {makeSound} from './sound.js';import {makeDiver,MAIL,SUBJECT} from './diver.js';import {lampKey} from './lamps.js';import {makeNav} from './nav.js';import {makeAshore} from './ashore.js';import {splitRopes,makeGangway} from './gangway.js';import {sunAt,moonAt,crosses} from './almanac.js';
 const $=i=>document.getElementById(i),V3=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),clamp=T.MathUtils.clamp;
 // name, feet x y z in meters, facing in degrees (0 forward, 90 to port)
@@ -343,7 +343,7 @@ function shift(f,g,d){const on=fenOut(f);slide(f,d.z);g.out=(g.out||0)+d.x*f.g;g
 const fenSpan=(f,a,b)=>{a.copy(f.o.position);b.copy(a);if(fenOut(f)){a.y-=.6;b.y=railAt(f)}else{a.z-=.6;b.z+=.6}};
 let over=null;const FEN={port:'port',stbd:'starboard'},WHAT=q=>q==='rock'?'the rocks':q.len?q.k===5||q.k===8?'the ferry':q.k===4?'a barge':'another boat':q.r?'a pile':q.k===2?'the wharf':'the dock',
  fendBtn=k=>['Fenders '+(k==='port'?'port':'stbd')+': '+(!sim.fend[k]?'in':sim.hung[k].every(q=>q.on)?'out':sim.hung[k].filter(q=>q.on).length+' out'),()=>{sim.hangAll(k,!sim.fend[k]);fitAll(k)},0,sim.fend[k],2];
-function knocks(){place();if(!sim.hits.length)return;for(const h of sim.hits.splice(0)){if(over)continue;if(h.v>(h.soft?CRASH.fender:CRASH.bare)){wreck(h);continue}au?.on&&au.bump(h.v,h.soft);if(R.xr.isPresenting&&h.v>.15)for(const c of hands)buzz(c,clamp(h.v,.2,1))}}
+function knocks(){place();if(!sim.hits.length)return;for(const h of sim.hits.splice(0)){if(over)continue;if(h.v>limit(h,sim.lines.length)){wreck(h);continue}au?.on&&au.bump(h.v,h.soft);if(R.xr.isPresenting&&h.v>.15)for(const c of hands)buzz(c,clamp(h.v,.2,1))}}
 function wreck(h){over={t:performance.now(),say:`She hit ${WHAT(h.q)} at ${(h.v/.5144).toFixed(1)} knots${h.q==='rock'?'':h.soft?', too fast even for fenders':', with nothing between it and her hull'}.`,x:sim.x,z:sim.z};au?.on&&au.crash();ui.op=null;for(const c of hands){drop(c);c.userData.line=null;buzz(c,1)}sim.hand=0;
  if(R.xr.isPresenting)board();else{$('ot').textContent=over.say;$('over').hidden=false;openChart(false);$('o1').focus()}}
 // again: at the wharf, or in the nearest open water with nothing to hit, with the sails as they were (Justine, 28 December 2026)
