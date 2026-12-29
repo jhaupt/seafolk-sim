@@ -17,7 +17,7 @@ export function chain(D,h,S,w=ANCHOR.w){if(S<=h||D<=S-h)return[0,0];const H1=w*(
  const c=Math.sqrt(S*S-h*h),far=.9995*c,d=Math.min(D,far);let a=Math.log(d/20),b=Math.log(1e5);for(let i=0;i<30;i++){const m=(a+b)/2,A=Math.exp(m);2*A*Math.sinh(Math.min(300,d/2/A))>c?a=m:b=m}
  const A=Math.exp((a+b)/2),H=A*w,V=w/2*(h/Math.tanh(d/2/A)-S);return[H+6e4*Math.max(0,D-far),Math.max(0,V/H)]}
 const LINE={k1:2e4,k2:6.2e5,c:5e3,parts:6.2e4};
-export const GEAR={motor:120e3,ahead:13e3,astern:8e3,spool:.7,walk:.13,prop:[-.338,-7.782],bow:1800,bowAt:[-.141,7.019],rudder:2.04,rudderAt:[-.48,-8.74],rudderRate:5,
+export const GEAR={motor:120e3,ahead:13e3,astern:8e3,spool:.7,walk:.13,prop:[-.338,-7.782],bow:1800,bowAt:[-.141,7.019],rudder:2.04,jet:[.5,2.04],rudderAt:[-.48,-8.74],rudderRate:5,
  side:[51.5,1.91,.99],rig:[18.1,9.22,.05],front:[17.1,2.12],rigFront:[12,9.5]};
 // how the water resists being pushed sideways and round. All estimates, see "How she turns" in docs/HANDOFF.md:
 // added mass sideways (t) and in yaw (t m2) from the hull sections, drag of the hull going sideways, its lift at an angle, how far ahead that lift sits, the share of the drift and of her speed that reaches the rudder,
@@ -99,7 +99,13 @@ export function makeSim(D){
   let wash=0;s.thr+=cl_(s.throttle-s.thr,-GEAR.spool*dt,GEAR.spool*dt);if(Math.abs(s.thr)>.01){const l=Math.abs(s.thr),d=Math.sign(s.thr),Pw=GEAR.motor*l*l*l,T=d*Math.min((d>0?GEAR.ahead:GEAR.astern)*l*l,.5*Pw/Math.max(.05,Math.abs(s.u))),Zp=GEAR.prop[1]-zc,w=T<0?-T*GEAR.walk:-T*.02;X+=T;P+=w;N-=w*Zp;K-=w*(GEAR.prop[0]-yc);s.power=Pw/1000;if(T>0)wash=T/(RHO*.35)}else s.power=0;
   // ---- bow thruster: full below a knot, half at three, nothing much above five, nothing when it lifts out
   s.bt+=cl_(cl_(s.bow,-1,1)-s.bt,-4*dt,4*dt);if(s.bt){const Zb=GEAR.bowAt[1]-zc,F=s.bt*GEAR.bow*lerp(Math.abs(s.u)/KN,[0,1,3,5,6.5],[1,1,.5,.08,0])*(s.hy+GEAR.bowAt[0]-yc+Zb*st<s.height(-sn*Zb,cs*Zb)-.2?1:0);P+=F;N-=F*Zb;K-=F*(GEAR.bowAt[0]-yc)}
-  {const Zr=GEAR.rudderAt[1]-zc,ur=HULL.wake*s.u,vr=s.v*HULL.inflow-s.r*Zr,q=ur*Math.abs(ur)+wash*.7,ga=Math.atan2(vr,Math.max(.25,Math.abs(ur)+Math.sqrt(wash)*.4)),al=(s.rud*D2*(ur<-.1?-1:1)-ga),aa=Math.abs(al)/D2,c=(aa<24?2.55*aa*D2:lerp(aa,[24,34,60,90],[1.07,.92,.85,0]))*Math.sign(al),f=.5*RHO*GEAR.rudder*Math.abs(q)*c,dr=.5*RHO*GEAR.rudder*Math.abs(q)*(.012+c*c/6.5+Math.max(0,Math.sin(al))*Math.abs(Math.sin(al))*(aa>24?.9:0));P+=f;N-=f*Zr;K-=f*(GEAR.rudderAt[0]-yc);X-=dr*Math.sign(s.u||1);s.dbg.rud=f}
+  // two flows meet at the rudder, each with its own direction. The water she moves through: the whole blade, from astern when she makes sternway. And the propeller's wash, always
+  // from ahead. Sternway has to be overcome before it reaches the blade at all. Lying still, the blade can turn aside no more push than the propeller makes (GEAR.jet[0], the side force as a
+  // share of the thrust); with way on, the water round the wash is turned too, up to the figure that goes with her turning circle (GEAR.jet[1]), reached when she makes a fifth of the wash's speed
+  {const Zr=GEAR.rudderAt[1]-zc,ur=HULL.wake*s.u,vr=s.v*HULL.inflow-s.r*Zr,sg=ur<0?-1:1,q=.5*RHO*GEAR.rudder*ur*ur,uj=Math.sqrt(Math.max(0,ur*Math.abs(ur)+2*wash)),on=wash?cl_(ur/Math.max(.05,uj)/.2,0,1):0,qj=wash?(GEAR.jet[0]+(GEAR.jet[1]-GEAR.jet[0])*on)*wash*RHO*.35*Math.min(1,uj*uj/(2*wash)):0;
+   const cl=a=>{const d=Math.abs(a)/D2;return(d<24?2.55*d*D2:lerp(d,[24,34,60,90],[1.07,.92,.85,0]))*Math.sign(a)},cd=(a,c)=>.012+c*c/6.5+(Math.abs(a)>24*D2?.9*Math.sin(a)**2:0);
+   const ga=Math.atan2(vr,Math.max(.25,Math.abs(ur)+(ur>0?Math.sqrt(wash)*.4:0))),a=sg*s.rud*D2-ga,aj=s.rud*D2-Math.atan2(vr,Math.max(.25,uj))*(1-on)-ga*on,c=cl(a),cj=cl(aj),f=q*c+qj*cj;
+   P+=f;N-=f*Zr;K-=f*(GEAR.rudderAt[0]-yc);X-=sg*q*cd(a,c)+qj*cd(aj,cj);s.dbg.rud=f}
   // ---- the bottom, when there is a map. A soft bottom: it gives under her weight and drags on her. Stiffness and friction are estimates
   s.ground=0;if(s.floor){const lvl=.5-s.tide,at=(a,b)=>s.floor(s.x+cs*a-sn*b,s.z+sn*a+cs*b);s.depth=s.tide-at(0,0);
    for(const[x,y,z]of FEET){const a=cp*x-sp*y,b=sp*x+cp*y,yy=b*ct+z*st,zz=z*ct-b*st;if(s.hy+yy>lvl+12)continue;const f0=at(a,zz),pen=lvl+f0-s.hy-yy;if(pen<=0)continue;
