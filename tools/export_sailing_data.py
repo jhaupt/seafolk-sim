@@ -36,17 +36,21 @@ sails={}
 def tri(n):
     V=B['rig.sails.'+n][0]; V=np.unique(V.round(3),axis=0); V=V[V[:,0]>=0]; return V[:,1:]
 # model name -> (key in seafolk.json, label). The two older keys stay so that sim.js keeps working
-nm=dict(main=('main','Main'),main_staysail=('main_staysail','Main staysail'),fore_staysail=('inner_staysail','Fore staysail'),top_foresail=('top_foresail','Main topmast staysail'),jib=('jib','Jib'),flying_jib=('outer_jib','Flying jib'))
+nm=dict(main=('main','Main'),main_staysail=('main_staysail','Main staysail'),fore_staysail=('inner_staysail','Fore staysail'),main_topmast_staysail=('top_foresail','Main topmast staysail'),jib=('jib','Jib'),flying_jib=('outer_jib','Flying jib'))
 for n,(key,l) in nm.items():
-    p=tri(n); head=p[p[:,0].argmax()]; low=p[p[:,0]<p[:,0].min()+.25*np.ptp(p[:,0])]; tack=low[low[:,1].argmax()]; clew=low[low[:,1].argmin()] if n!='top_foresail' else p[p[:,0].argmin()]
-    if n=='top_foresail': tack=np.array([14.25,2.695]); 
+    p=tri(n); head=p[p[:,0].argmax()]; low=p[p[:,0]<p[:,0].min()+.25*np.ptp(p[:,0])]; tack=low[low[:,1].argmax()]; clew=low[low[:,1].argmin()] if n!='main_topmast_staysail' else p[p[:,0].argmin()]
+    if n=='main_topmast_staysail': tack=np.array([14.25,2.695]); 
     e=dict(name=l,tack=tack.tolist(),head=head.tolist(),clew=clew.tolist())
     if n=='main': q=p[p[:,1]<np.interp(p[:,0],[tack[0],head[0]],[tack[1],head[1]])-.3]; e['leech']=q[q[:,0].argsort()].tolist(); e['leech'].append([21.5,-2.923])
     sails[key]=e; print(n,e)
 lead=lambda n:B[n][0].mean(0).round(3).tolist()
-W_={f'winch{i}':lead(f'winch{i}') for i in range(1,9)}
+RUN=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'boat_running.json')))
+W_={k:[round((a+b)/2,3) for a,b in zip(w['base_center'],w['drum_top_center'])] for k,w in RUN['winches'].items()}
+# old names, so that sim.js keeps working until it reads `running`
+W_.update({o:W_[k] for o,k in dict(winch1='winch_jib_port',winch6='winch_jib_stbd',winch2='winch_side_port',winch5='winch_side_stbd',winch3='winch_halyard',winch4='winch_halyard',winch7='winch_halyard',winch8='winch_mainsheet').items()})
+side=lambda k:RUN['sheets'][k]['sides']['port']['deck_leads'][0]
 R=np.concatenate([B['steering.rudder_skins'][0]]); r=R[R[:,1]<.5]; print('rudder immersed',r.min(0),r.max(0))
-out=dict(dz=round(float(dz),4),stations=st,sails=sails,leads={k:lead('rig.'+n+'_port') for k,n in(('outer_jib_lead','flying_jib_lead'),('jib_lead','jib_lead'),('top_foresail_lead','top_foresail_lead'))},winches=W_,mass=33450,cg=[0,1.03,-1.186],lwl=18.58,helmEye=[-.919,3.195,-1.315],
+out=dict(dz=round(float(dz),4),stations=st,sails=sails,leads=dict(outer_jib_lead=side('flying_jib'),jib_lead=side('jib'),top_foresail_lead=side('main_topmast_staysail')),winches=W_,running=RUN,mass=33450,cg=[0,1.04,-1.186],lwl=18.58,helmEye=[-.919,3.195,-1.315],
   mainsheet=dict(boom=[0,5.09,-6.088],car=[0,4.462,-6.088],travel=.8,lead=[-2.135,2.985,-5.968],winch='winch8'),
   **json.load(open(__file__.rsplit('/',1)[0]+'/boat_lights.json' if '/' in __file__ else 'boat_lights.json')),
   helmStations={w:dict(feet=[q*1.475,2.193,-3.56],facing=0,eye=[q*1.475,3.801,-3.56]) for w,q in(('port',1),('starboard',-1))})

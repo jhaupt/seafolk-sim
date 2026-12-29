@@ -16,7 +16,7 @@ def lin(h): c=np.array([int(h[i:i+2],16) for i in(1,3,5)])/255; return c**2.2
 G2=[('partitions.louver_door_port','Louver door, port'),('partitions.louver_door_stbd','Louver door, starboard'),('partitions.aft_head_door','Aft head door'),('partitions.machinery_door','Machinery room door'),('aft_head.shower_door','Shower door'),('saloon.stairs_flight','Stairs'),('pilothouse.companionway.travel','Companionway hatch'),('interior.sole_hatches','Sole hatches'),('interior.pump_hatch','Pump hatch')]
 CW=('hatch','hatch_pane','hatch_oring','dog_stbd','dog_port','dog_top','hatch_pane_frame')
 RUD=('rudder','rudder_skins','quadrant','quadrant_port','head','hub','handle','rod','rod_bolt_front','rod_bolt_back','lock_pin','extension_stop','tab_tendons_tiller')
-SAIL={'main':'Main','main_staysail':'Main staysail','fore_staysail':'Fore staysail','top_foresail':'Main topmast staysail','jib':'Jib','flying_jib':'Flying jib'}
+SAIL={'main':'Main','main_staysail':'Main staysail','fore_staysail':'Fore staysail','main_topmast_staysail':'Main topmast staysail','jib':'Jib','flying_jib':'Flying jib'}
 OUT='pilothouse.outside_helm.'; WORD={'port':'port','stbd':'starboard'}; ANCHOR=re.compile(r'anchor\.part')
 def outside(n):
     # helm stations on the aft wall: (mover name, joint name), or None for the parts that stay still
@@ -27,20 +27,30 @@ def outside(n):
 def recolor(bodies):
     # these parts carry colors face by face: hand them on as one piece per color
     for b in bodies:
-        s=d['shapes'].get(b['shape'])
-        if not s or not b['id'].split('#')[-1].startswith((OUT,'deck.dodger.','deck.fittings_','electrical.','aft_head.dryer_duct','aft_head.shower_liner','saloon.wood_stove','steering.canting_helm.helm_chart','steering.canting_helm.usb_')): yield b,None; continue
+        s=d['shapes'].get(b['shape']); only=None
+        if s and b['id'].endswith(('rig.deck_gear','rig.running_controls')):
+            # blocks on the booms swing with them. Topping lifts and the reef lines aft would hang still while the boom swings, so they are left to the page
+            v,_,f=soup(b); t=v[f]; lo=t.min(1); hi=t.max(1); mid=np.abs(t[:,:,0]).max(1)<100
+            if b['id'].endswith('gear'):
+                on={'rig.main_boom':mid&(lo[:,1]>5130)&(hi[:,2]<-6300),'rig.main_staysail_boom':mid&(lo[:,1]>4360)&(lo[:,2]>-1030)&(hi[:,2]<-930),'rig.fore_staysail_boom':mid&(lo[:,1]>4090)&(lo[:,2]>4370)&(hi[:,2]<4470)}
+                only=np.ones(len(f),bool)
+                for k_,w in on.items():
+                    only&=~w; print('on',k_,w.sum())
+                    if w.any(): yield dict(b,id='x#'+k_),w
+            else: only=~((mid&(lo[:,1]>5170)&(hi[:,2]<-6000))|(np.abs(t[:,:,0]).max(1)<6)&(lo[:,1]>4300)); print('left to the page',(~only).sum())
+        if not s or not b['id'].split('#')[-1].startswith((OUT,'deck.dodger.','deck.fittings_','electrical.','aft_head.dryer_duct','aft_head.shower_liner','saloon.wood_stove','rig.deck_gear','rig.ratlines','winch_','steering.canting_helm.helm_chart','steering.canting_helm.usb_')): yield b,only; continue
         F=len(base64.b64decode(s['indices']))//12; cs=np.full(F,b['color'],object)
         for f in s['faces']:
             if f.get('color'): cs[f['first']:f['first']+f['count']]=f['color']
         for i,f in enumerate(b.get('faces') or []):
             if f.get('color'): q=s['faces'][i]; cs[q['first']:q['first']+q['count']]=f['color']
-        keep=np.ones(F,bool)
+        keep=np.ones(F,bool) if only is None else only
         if b['id'].endswith('deck.dodger.sheet_car'):
             # drawn with the boom amidships: the car stays, the fitting on the boom goes with the boom, the rope between is the page's
             v,_,f=soup(b); y=v[f][:,:,1]; keep=y.max(1)<4520; up=y.min(1)>4700
             if up.any(): yield dict(b,id='x#rig.main_boom'),up
         for c in sorted(set(cs)):
-            if (keep&(cs==c)).any(): yield dict(b,color=c),keep&(cs==c)
+            if (keep&(cs==c)).any(): yield dict(b,color=c,**({'material':''} if b['id'].endswith('rig.deck_gear') and sum(int(c[k:k+2],16) for k in(1,3,5))<300 else {})),keep&(cs==c)
 def mover(n):
     k=n.split('.')[-1]
     if outside(n): return outside(n)[0]
@@ -113,7 +123,8 @@ for b,pick in recolor(d['bodies']):
         continue
     MV=mover(n) or ''
     if not MV.startswith(('~sail','~boom')) and (top in('batteries','tanks','ballast','propulsion','motor','keel')): continue
-    if top!='rig' and (top in SKIP or '.sails.' in n or re.search(r'(^|[._])(sail|main_sail|mainsail|fore_sail|topsail|jib)',n) and not re.search('stay|furler|lead',n.split('.')[-1])): continue
+    if n=='rig.running_sheets': continue  # the page draws the sheets
+    if top!='rig' and not top.startswith('winch') and (top in SKIP or '.sails.' in n or re.search(r'(^|[._])(sail|main_sail|mainsail|fore_sail|topsail|jib)',n) and not re.search('stay|furler|lead',n.split('.')[-1])): continue
     V,N,F=s; lo,hi=V.min(0),V.max(0)
     if len(F)>30000: V,N,F=simp(V,F,.88 if 'plating' in n else .9)
     if top=='hull_shell': HULL.append(V[F])

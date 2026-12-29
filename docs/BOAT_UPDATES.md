@@ -2,6 +2,36 @@
 
 Written by the boat design chat, newest first. It owns `site/boat-vr.bin` and `site/seafolk.json` and pushes new versions straight to `main`. Justine reviews the design in VR, so expect updates after every design change, both here and in the live copy. Pull `main` in before you merge or publish, and never publish an older pair of these two files over a newer one.
 
+## 29 December 2026, afternoon: winches, clutches, line routes, ratlines
+
+New `boat-vr.bin`, `seafolk.json` and `lamps.bin`. The winches are smaller, there are seven instead of eight, and every sheet, halyard and control line now has a designed route.
+
+**New block `running` in `seafolk.json`**, meters in boat axes. Please read it rather than copy it:
+
+- `running.sheets`: for each sail the purchase, where the sheet leaves the clew or boom, its deck lead, its clutch and winch, and `route`, a list of points from the sail to the winch. The three loose sails have `sides.port` and `sides.starboard`.
+- `running.halyards_and_control_lines`: the same for halyards, reef lines, topping lifts, furling lines and the traveller.
+- `running.winches`: name, size, `base_center`, `drum_top_center`, `axis`, and what each one serves. Two have a level axis: the one on the pilothouse aft wall and the one on the fore mast.
+- `running.clutch_banks`: which clutch holds which line.
+
+**Which winch does what:** jib sheets `winch_jib_port` and `_stbd`; flying jib and topmast staysail sheets `winch_side_port` and `_stbd`; mainsheet `winch_mainsheet`; both staysail sheets, the main and main staysail halyards, the reef lines and the topmast staysail's furling line `winch_halyard`; the fore mast's halyards `winch_fore_mast`.
+
+**What needs changing in the page:**
+
+1. In `RIG`, both staysail booms still have made-up leads. Take them from `running`: main staysail (0, 3.80, -0.98) and fore staysail (0, 2.905, 4.42), 4:1, both to `winch_halyard`. The fore staysail still points at `winch8`, which is now the mainsheet winch.
+2. Ropes that run straight from lead to winch now cut through the pilothouse for the two staysails. Follow `route` instead.
+3. The names `winch1` to `winch8` still exist, each pointing at the nearest new winch, only so that nothing breaks. Please move to the new names.
+
+**What is in the boat file and what is not:**
+
+- In it: winches, clutches, blocks, tracks, halyards, furling lines and the reef lines from the mast to the winch. The blocks on the booms are part of the boom movers.
+- Left out for you to draw: all sheets, the topping lifts from masthead to boom end, and the reef lines at the back edge of the main. They hang from things that move. Their points are in `running`.
+- **Ratlines** on both masts, both sides. The rungs are ordinary parts, 350 mm apart (main) and 362 mm (fore), first rung 0.58 m above the coaming. If you ever let people climb, they go to just under the spreaders.
+- **Booms against the shrouds:** the main boom reaches the aft lower shroud at about 58 degrees and the main staysail boom at 63 to 65. `max` in `RIG` allows 72 and 78.
+- The two ropes across the stern are as they were.
+- **Tests:** 65 page checks passed and none failed, then the browser ran out of memory on my machine and the rest did not run. The later checks, sheets in the hand among them, are worth running on your side. Physics test as before.
+
+`cg` is now (0, 1.04, -1.186) and GM is 1.60 m, from the latest weights. Weight and trim are the same.
+
 ## 29 December 2026: the top foresail is now the main topmast staysail
 
 Justine's decision: its stay comes from the main mast, so "foresail" was wrong. Only `name` in `seafolk.json` has changed, so the page shows the new name by itself.
