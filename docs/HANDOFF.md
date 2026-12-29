@@ -102,15 +102,17 @@ Justine noticed that the piers were on the wrong side and that the western shore
 - **The marks.** The two jetty lights are charted some 60 m from where their towers stand in the photographs of 2020 and 2023, so they are moved there. The buoys are where the chart has them: in the photograph of 2023, 3 is 11 m from that, 5 is 1 m, 7 is 5 m, 8 is 9 m and 4 is 25 m, and in 2020 buoy 4 lay right on it. 6 and 9 could not be made out. Buoys are moved from time to time, so none of it is for navigation.
 - **Estimates.** The tide in the photograph (.5 m above the chart's zero), the slope of the banks, the depth close to the shores, 3.3 m up to the toe of the banks inside the inlet, and the heights of jetties and pier. The soundings in the middle of the channel are the chart's.
 
-## The buoy course
+## The gates
 
-Justine's idea (27 December 2026), after the rings in Pilotwings: gates of two buoys to sail between, in a style that nobody takes for a real mark, on by default, with an obvious way from one to the next. Justine is still thinking about the mechanics, so this is a first version to react to.
+Justine's idea (27 December 2026), after the rings in Pilotwings: gates of two buoys to sail between, in a style that nobody takes for a real mark, on by default, with an obvious way from one to the next. Since 29 December 2026 they make fixed paths between all the ports, and the numbers depend on where she starts.
 
-- `site/course.js` has the gates and the rules, no graphics. `COURSES` holds one course: eight gates, 4.5 km, from off the Port Jefferson wharf out between the breakwaters into the Sound. Add another list to add a course; the page only uses the first so far.
-- `site/gates.js` draws them: toy buoys with dark outlines, no haze or light, the next gate magenta and glowing with numbered pins, later ones violet, passed ones gray, and a trail of lights along the leg.
-- Gates count in order, sailed in the direction of the course. The clock starts at gate 1 and gate 1 always starts it over. The best time stays in the browser. Boats pass through the buoys.
-- The way to the next gate shows at the top of the screen, on the chart and on the helm's right display. The Map tab hides the course or starts it over.
-- `tests/course.mjs`: every leg has 3 m or more at low water and is clear of moored boats and marks. At 85% throttle it takes 17 minutes, and under sail alone about 25 in 12 knots from the southwest. The 16 minutes noted here before was with the motor running as well, by mistake in the test. The test's helmsman cannot beat through the breakwaters, so with the wind from the west it motorsails.
+- `site/course.js` has the gates and the rules, no graphics: 108 gates, 146 km. `WAY` runs from off Port Jefferson along the Sound, around through Plum Gut, past Greenport and Shelter Island and up to the Great Peconic Bay Marina. `PORTS` are the short ways out of the five harbors, set by hand. The first eight gates out of Port Jefferson are the first course, unchanged.
+- **Numbers.** They count from the place picked on the Map tab. From a dock there is one gate 1; from Plum Gut, Port Jefferson Entrance or Mattituck Inlet there are two, one each way. Where a way turns off, both next gates glow, and the first one she sails through decides; the ones on the other way go. Through the last gate of a port the run is done, and the numbers start there for the way back. "Count the gates from here" on the Map tab starts them anywhere.
+- **Rules.** In order, in either direction. One gate may be left out, which spoils the best time. The clock starts at gate 1, and gate 1 again right after starts it over. Best times stay in the browser for each pair of ports. Starting again near a crash keeps the way but not the best time. Boats pass through the buoys.
+- `site/gates.js` draws them: toy buoys with dark outlines, no haze or light, the next gate magenta and glowing with numbered pins, later ones violet, passed ones gray, and a trail of lights along the leg. Only what is within 7 km is drawn, and the numbers of the next two gates. The chart shows the whole way as a dashed line.
+- The way to the next gate shows at the top of the screen, on the chart and on the helm's right display.
+- **Another port** is another entry in `PORTS`. `node tools/paths.mjs` finds `WAY` again: the way with the most room, 2.8 m deep or more at low water, with gates up to 1.9 km apart.
+- `tests/course.mjs`: every leg has 2.65 m or more at low water by the chart (2.3 in the marina's channel at South Jamesport) and is clear of rocks, marks and moored boats; the numbers from every start; every way between two ports followed to its end; and out of Port Jefferson under power in 17 minutes at 85% throttle, and under sail in 25 in 12 knots from the southwest. The test's helmsman cannot beat through the breakwaters, so with the wind from the west it motorsails.
 
 ## Physics, and how far to trust it
 
@@ -131,7 +133,8 @@ Asked for on 27 December 2026: a sun that follows the time of day, with golden h
 - `site/sky.js` turns the height of the sun into colors (`LOOK`, judged by eye, not measured) and sets the shared uniforms in `U`: `amb` light from the sky, `key` from the sun or moon, `day` how bright it is, `dusk` 0 to 1 as lamps come on, and `SUN`, the direction of whichever gives the light. Nothing else decides about light.
 - **The clouds** are the ones that were painted into `bay.jpg` before, now baked without light by `tools/textures/clouds.c` and `clouds.py`: `clouds.jpg` holds cover, skylight and haze, `cloudlight.jpg` sunlight from three directions, which are blended. They do not drift. `bay.jpg` is no longer used.
 - **Seasons and skies** (Justine, 28 December 2026), on the World tab: four seasons, each with a clear, a partly cloudy and an overcast sky. `WEATHER` in `sky.js` holds, for each of the twelve, the clouds and how the light changes. Summer: puffy cumulus, and an overcast that is "stormy and menacing". Fall and winter, partly cloudy: high ice clouds ("higher, more crystalized clouds that have a different emotional effect on the lighting"), in winter with the ring that ice draws around the sun. A closed sky lets no sun through, so there are no shadows. All colors are judged by eye. `clouds.c [kind]` paints the six other sets, a few seconds each; a set is loaded when it is chosen.
-- Choosing a season moves the date there at the same hour, so that the sun stands as high as it should. "Now" takes the season of today. The page opens in summer with a partly cloudy sky, whatever the date.
+- Choosing a season moves the date there at the same hour, so that the sun stands as high as it should. "Now" takes the season of today. The page opens in summer with a partly cloudy sky, whatever the date, and since 29 December 2026 on a summer day as well: before, it opened with today's sun, so in December the summer scene had a winter sun. The days are close to the solstices (5 July and 8 January): the noon sun stands 72 and 27 degrees high, and the full moon the other way around. Light and shadows after dark come from the moon, where it really is. `Moonlight` is the hour when a nearly full moon stands highest that night.
+- **The sun's disk** is drawn half again as large as it is, like the moon, and the glow right around it is held back in the picture of the sky (not in the water), or the disk would be lost in it.
 - **On the shore:** `SEASONAL` and `LIES` in `shore.js` are the colors of the ground and how much snow stays on each kind; `leaf` and `snow` are uniforms that `town.js` uses for foliage, bare trees (real branches within 280 m, balls with holes beyond) and snow on roofs. The docks are kept bare. About one tree in five is a conifer; which ones, and the color of each tree in the fall, are invented.
 - **Winter ice:** broken plates drawn in the sea's own shader, packed at the shore and gone where the chart has 3.6 m. `sim.ice` tells the physics how much there is, and it adds resistance (an estimate: 6.4 knots become 5.6 at 60% throttle in the marina's channel). It does not stop her, dent her or move with wind and current, and where it is thickest she would be aground anyway.
 - **Cost:** only the dome runs the full sky. Water and haze read a 1024 by 256 picture of it, made again when the sun has moved a fortieth of a degree. Drawing time on a laptop did not change measurably; the Quest has not been measured.
@@ -290,7 +293,7 @@ node tests/physics.mjs 14        floats at 1.033 with the boat file of 28 Decemb
 node tests/handling.mjs          tacks, gybe, backed jib, strong wind
 node tests/traffic.mjs           ferries, and that nobody can run down a kid
 node tests/docking.mjs           thruster, propeller walk, current, lines, coming alongside
-node tests/course.mjs            depth and room along the buoy course, and running it
+node tests/course.mjs            depth and room along the ways between the ports, the numbers of the gates, and running them
 node tests/lines.mjs             pushing against the docklines, swinging on a spring
 node tests/map.mjs               grid against the soundings, starting places, running aground
 python3 tests/map_view.py        pictures from around the bay; look at tests/out/map_*
@@ -315,7 +318,7 @@ Finer data that this workspace could download when checked:
 2. **Water that knows where it is.** *A uniform current and a fixed tide level are in, and waves already depend on the open water upwind.* Tide height and current that vary, strongest around Shelter Island and Plum Gut. Waves from fetch, shelter and depth in place of one setting. A small height-field simulation on the graphics chip around the boat for wakes. Color by depth and bottom.
 3. **Shores worth looking at.** *Trees, houses, docks, bridges and real hills are in; left: the ferries at Shelter Island, moored boats, roads and better waterfront buildings at New Suffolk and Sag Harbor.*
 4. **Life.** Ospreys, gulls, eelgrass, bay scallops, horseshoe crabs, bluefish and menhaden schools, jellyfish. Seasons.
-5. **A game.** *A first buoy course is in.* Destinations, weather, day and night sailing by the lights, a guided first sail for people who do not sail.
+5. **A game.** *Gates between all the ports are in.* Destinations, weather, day and night sailing by the lights, a guided first sail for people who do not sail.
 
 Measure the frame rate on the headset after each step. That is the real limit.
 

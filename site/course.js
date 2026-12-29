@@ -1,22 +1,53 @@
-// The buoy course: gates to sail through in order, against the clock. No graphics here; gates.js draws it. The gates are a game, not charted marks.
-// Each gate: longitude and latitude of its middle, meters between its two buoys. `from` is where the trail to the first gate begins.
-export const COURSES=[{name:'Port Jefferson, out to the Sound',from:[-73.0719,40.9500],gates:[[-73.0739,40.9518,50],[-73.0775,40.9544,50],[-73.0800,40.9588,60],[-73.0862,40.9640,55],[-73.0893,40.9682,50],[-73.0925,40.9715,50],[-73.0980,40.9762,65],[-73.0915,40.9815,65]]}];
-export function makeCourse(bay,c=COURSES[0]){
- const P=[c.from,...c.gates].map(q=>bay.xz(q[0],q[1])),gates=c.gates.map((q,i)=>{
-  // a gate stands square to the middle of the turn from the last leg to the next
-  const u=(a,b)=>{const x=b[0]-a[0],z=b[1]-a[1],l=Math.hypot(x,z);return[x/l,z/l,l]},a=u(P[i],P[i+1]),b=P[i+2]?u(P[i+1],P[i+2]):a,x=a[0]+b[0],z=a[1]+b[1],l=Math.hypot(x,z),d=[x/l,z/l],h=q[2]/2,[X,Z]=P[i+1];
-  return{x:X,z:Z,d,w:q[2],from:P[i],len:a[2],buoys:[[X-d[1]*h,Z+d[0]*h],[X+d[1]*h,Z-d[0]*h]]}});
- let px=null,pz=0,wait=0;
- const o={name:c.name,gates,next:0,t0:null,time:0,best:null,done:null,missed:false,on:true,
-  reset(){o.next=0;o.t0=o.done=null;o.time=0;o.missed=false},
-  // call it every frame with where she is; returns 'gate', 'missed' or 'done' when something has happened
-  step(x,z,t){const ax=px,az=pz;px=x;pz=z;if(ax===null||!o.on)return'';if(o.t0!==null)o.time=t-o.t0;if(Math.hypot(x-ax,z-az)>30)return'';
-   const cross=g=>{const s0=(ax-g.x)*g.d[0]+(az-g.z)*g.d[1],s1=(x-g.x)*g.d[0]+(z-g.z)*g.d[1];if(s0>=0||s1<0)return 0;const f=s0/(s0-s1),e=Math.abs((ax+(x-ax)*f-g.x)*-g.d[1]+(az+(z-az)*f-g.z)*g.d[0]);return e<g.w/2?1:e<g.w/2+150?2:0};
-   if(o.next>0&&cross(gates[0])===1)o.reset();
-   const g=gates[o.next],k=cross(g);if(k===2){o.missed=true;return'missed'}if(k!==1)return'';
-   o.missed=false;if(o.next===0){o.t0=t;o.time=0;o.done=null}if(++o.next<gates.length)return'gate';
-   o.done=t-o.t0;const first=o.best===null||o.done<o.best;if(first)o.best=o.done;o.next=0;o.t0=null;return'done'},
-  // meters to the middle of the next gate, and degrees off the bow, + to starboard
-  aim(s){const g=gates[o.next],x=g.x-s.x,z=g.z-s.z,b=Math.atan2(-x,z)*180/Math.PI-s.psi;return{n:o.next+1,m:Math.hypot(x,z),b:((b+540)%360+360)%360-180}}};
- return o}
-export const clock=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+// The buoy courses: gates to sail through in order, along fixed paths between all the ports (Justine, 29 December 2026). No graphics here; gates.js draws them. The gates are a game, not charted marks.
+// The gates never move. Their numbers count up from the port she starts at, so gate 1 is wherever that is, and from a port in the middle there is a path each way.
+// A gate: longitude and latitude of its middle, and meters between its two buoys, 120 if not given.
+// WAY runs from off Port Jefferson along the Sound, around through Plum Gut and up the bays: tools/paths.mjs finds it. A port's own gates run from the dock outward and were set by hand.
+// The last one joins the way: at its start or end (at), or beside it, and then she can turn off either way.
+export const WAY=[[-73.08773,40.98803],[-73.07941,40.99343],[-73.06062,40.99469],[-73.02234,40.99505],[-73.00046,40.99613],[-72.97787,40.99613],[-72.95576,40.99667],[-72.93317,40.99667],[-72.91058,40.99667],[-72.88823,40.99667],[-72.86564,40.99667],[-72.84305,40.99667],[-72.82189,40.99901],[-72.80809,40.99901],[-72.78551,40.99901],[-72.76292,40.99901],[-72.74033,40.99901],[-72.71988,41.00261],[-72.70395,41.01468],[-72.68801,41.02675],[-72.66994,41.03485],[-72.64735,41.03485],[-72.62476,41.03485],[-72.60217,41.03485],[-72.57958,41.03485],[-72.55153,41.04115],[-72.53797,41.0462],[-72.5199,41.04926],[-72.51086,41.05448],[-72.50135,41.06114],[-72.49279,41.06763],[-72.48067,41.07681],[-72.46592,41.08798],[-72.44642,41.09608],[-72.43192,41.09608],[-72.41551,41.10671],[-72.39958,41.11859],[-72.38365,41.13066],[-72.36772,41.14273],[-72.35726,41.14957],[-72.34537,41.15011],[-72.3292,41.15839],[-72.31541,41.162],[-72.29543,41.16218],[-72.27308,41.16434],[-72.25786,41.16632],[-72.24859,41.17154],[-72.23456,41.17172],[-72.21649,41.16524],[-72.23004,41.14795],[-72.24169,41.13462],[-72.25097,41.12976],[-72.26809,41.11841],[-72.28188,41.10797],[-72.29258,41.10491],[-72.30875,41.10509],[-72.32658,41.11283],[-72.33704,41.11031],[-72.34941,41.10022],[-72.3612,41.0870],[-72.36986,41.07627],[-72.3777,41.07411],[-72.38436,41.07519],[-72.39031,41.07195],[-72.39031,41.06403],[-72.37889,41.05394],[-72.37057,41.0426],[-72.37295,41.03539],[-72.38389,41.02729],[-72.38722,41.02134],[-72.38722,41.00928],[-72.39578,40.99487],[-72.41171,40.9828],[-72.42764,40.97074],[-72.43977,40.96155],[-72.44524,40.95345],[-72.4614,40.94354],[-72.48233,40.93796],[-72.49826,40.9259],[-72.52014,40.92482],[-72.54273,40.92482],[-72.55438,40.92554]];
+export const PORTS=[
+ {name:'Port Jefferson',at:0,gates:[[-73.0739,40.9518,50],[-73.0775,40.9544,50],[-73.0800,40.9588,60],[-73.0862,40.9640,55],[-73.0893,40.9682,50],[-73.0925,40.9715,50],[-73.0980,40.9762,65],[-73.0915,40.9815,65]]},
+ {name:'Mt. Sinai',gates:[[-73.04132,40.96252,30],[-73.04352,40.96278,40],[-73.04379,40.96408,60],[-73.04375,40.96580,70],[-73.04385,40.96800,80],[-73.0445,40.9780]]},
+ {name:'Greenport',gates:[[-72.3564,41.0985,60]]},
+ {name:'Shelter Island',gates:[[-72.3490,41.0896,50],[-72.3515,41.0930]]},
+ {name:'Great Peconic Bay Marina',at:-1,gates:[[-72.58142,40.93536,22],[-72.58156,40.93315,22],[-72.58155,40.93217,22],[-72.57805,40.93198,24],[-72.57312,40.93153,24],[-72.56830,40.93117,24],[-72.56706,40.93072,24],[-72.56700,40.93000,24],[-72.56420,40.92690,60]]}];
+const W=120,RAD=180/Math.PI;
+export function makeCourse(bay,way=WAY,ports=PORTS){
+ const N=[],put=q=>{const[x,z]=bay.xz(q[0],q[1]);N.push({i:N.length,x,z,w:q[2]||W,adj:[],port:null});return N.length-1},link=(a,b)=>{N[a].adj.push(b);N[b].adj.push(a)};
+ const L=way.map(put);for(let i=1;i<L.length;i++)link(L[i-1],L[i]);
+ // how far a place is from the leg between two gates, and how far along
+ const off=(x,z,a,b)=>{const X=b.x-a.x,Z=b.z-a.z,t=Math.max(0,Math.min(1,((x-a.x)*X+(z-a.z)*Z)/(X*X+Z*Z)));return Math.hypot(x-a.x-X*t,z-a.z-Z*t)};
+ const leg=(x,z)=>{let b=null,d=1e9;for(let i=1;i<L.length;i++){const e=off(x,z,N[L[i-1]],N[L[i]]);if(e<d){d=e;b=[L[i-1],L[i]]}}return b};
+ for(const p of ports){const k=p.gates.map(put);for(let i=1;i<k.length;i++)link(k[i-1],k[i]);N[k[0]].port=p.name;p.first=k[0];const o=k[k.length-1];N[o].turn=p.at===undefined;if(p.at===undefined)for(const j of leg(N[o].x,N[o].z))link(o,j);else link(o,L[p.at<0?L.length-1:p.at])}
+ // a gate stands square to the middle of the turn between the first two gates it is joined to, whichever way she sails. Where she can turn off, it stands between the two ways out
+ for(const g of N){const u=j=>{const x=N[j].x-g.x,z=N[j].z-g.z,l=Math.hypot(x,z);return[x/l,z/l]},T_=g.turn?g.adj.slice(-2).map(u):null,a=T_?[-T_[0][0]-T_[1][0],-T_[0][1]-T_[1][1]]:u(g.adj[0]),b=T_?[0,0]:g.adj[1]===undefined?[-a[0],-a[1]]:u(g.adj[1]);let x=b[0]-a[0],z=b[1]-a[1];const l=Math.hypot(x,z);g.n=[x/l,z/l];const h=g.w/2;g.buoys=[[g.x-g.n[1]*h,g.z+g.n[0]*h],[g.x+g.n[1]*h,g.z-g.n[0]*h]]}
+ let px=null,pz=0;
+ const o={nodes:N,best:{},on:true,from:'',
+  // number the gates from a port, by its name, or from any other place: then both ends of the nearest leg are gate 1
+  start(x,z,name=''){const p=ports.find(p=>name.startsWith(p.name)&&name.includes('dock')||p.name==='Shelter Island'&&name.startsWith(p.name)),k=p?[p.first]:leg(x,z);o.from=p?p.name:name;o.root=[x,z];for(const g of N){g.num=0;g.prev=-1}
+   let Q=k;Q.forEach(i=>N[i].num=1);while(Q.length){const R=[];for(const i of Q)for(const j of N[i].adj)if(!N[j].num){N[j].num=N[i].num+1;N[j].prev=i;R.push(j)}Q=R}
+   o.first=k;o.reset()},
+  reset(){o.at=-1;o.passed=[];o.t0=o.done=null;o.time=0;o.clean=true;o.next=o.first.slice();o.sig=(o.sig||0)+1},
+  after:i=>N[i].adj.filter(j=>N[j].prev===i),
+  // where the leg to a gate begins, and the way through it from there
+  back:g=>g.prev<0?o.root:[N[g.prev].x,N[g.prev].z],
+  through(g){const[x,z]=o.back(g),s=(g.x-x)*g.n[0]+(g.z-z)*g.n[1]<0?-1:1;return[g.n[0]*s,g.n[1]*s]},
+  // the ports that lie beyond a gate, the closest first
+  toward(g){const r=[];let Q=[g.i];while(Q.length){const R=[];for(const i of Q){if(N[i].port&&o.first[0]!==i)r.push(N[i].port);R.push(...o.after(i))}Q=R}return r},
+  // every gate still ahead of her
+  ahead(){const r=[];let Q=o.next;while(Q.length){r.push(...Q);Q=Q.flatMap(o.after)}return r},
+  // call it every frame with where she is. It returns nothing, or what has happened: {what:'gate', 'missed' or 'done', g, skipped}
+  step(x,z,t){const ax=px,az=pz;px=x;pz=z;if(ax===null||!o.on||!o.next)return null;if(o.t0!==null)o.time=t-o.t0;if(Math.hypot(x-ax,z-az)>30)return null;
+   const cross=g=>{const d=o.through(g),s0=(ax-g.x)*d[0]+(az-g.z)*d[1],s1=(x-g.x)*d[0]+(z-g.z)*d[1];if(s0>=0||s1<0)return 0;const f=s0/(s0-s1),e=Math.abs((ax+(x-ax)*f-g.x)*-d[1]+(az+(z-az)*f-g.z)*d[0]);return e<g.w/2?1:e<g.w/2+150?2:0};
+   if(o.at>=0&&o.first.some(i=>o.passed[0]===i&&o.passed.length>1&&cross(N[i])===1)){const f=o.passed[0];o.reset();return go(N[f],t,false)}
+   let miss=null;for(const i of o.next){const k=cross(N[i]);if(k===1)return go(N[i],t,false);if(k===2)miss=N[i]}
+   // one gate may be left out. That run does not count for the best time
+   if(o.at>=0)for(const i of o.next)for(const j of o.after(i))if(cross(N[j])===1)return go(N[j],t,true);
+   return miss?{what:'missed',g:miss}:null},
+  // the next gate, or of two the one closer to the bow: meters to its middle, and degrees off the bow, + to starboard
+  aim(s){if(!o.next.length)return null;return o.next.map(i=>{const g=N[i],x=g.x-s.x,z=g.z-s.z,b=Math.atan2(-x,z)*RAD-s.psi;return{g,n:g.num,m:Math.hypot(x,z),b:((b+540)%360+360)%360-180}}).sort((a,b)=>Math.abs(a.b)-Math.abs(b.b))[0]}};
+ function go(g,t,skipped){if(o.at<0){o.t0=t;o.time=0;o.done=null;o.clean=true}else if(skipped)o.clean=false;if(skipped)o.passed.push(g.prev);o.passed.push(g.i);o.at=g.i;o.next=o.after(g.i);o.sig++;if(o.next.length)return{what:'gate',g,skipped};
+  // the last gate of a port: the way is done, and the numbers now start here
+  const e={what:'done',g,skipped,from:o.from,to:g.port,time:t-o.t0,count:g.num,clean:o.clean};if(o.from&&o.clean){const k=o.from+' to '+g.port;if(!(o.best[k]<=e.time)){e.first=!o.best[k];e.better=true;o.best[k]=e.time}e.best=o.best[k]}
+  const b=ports.find(p=>p.name===g.port),n=N[g.adj[0]],l=Math.hypot(g.x-n.x,g.z-n.z);o.start(g.x+(g.x-n.x)/l*80,g.z+(g.z-n.z)/l*80,b.name+', at the dock');return e}
+ o.start(...bay.xz(-73.0719,40.9500),'Port Jefferson, at the dock');return o}
+export const clock=s=>s<3600?`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`:`${Math.floor(s/3600)}:${String(Math.floor(s/60)%60).padStart(2,'0')}:${String(Math.floor(s%60)).padStart(2,'0')}`;

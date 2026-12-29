@@ -3,7 +3,8 @@ import * as T from 'three';
 import {PLACE,PULL} from './shore.js';
 const NEXT=[1,.16,.60],LATER=[.52,.40,1],PAST=[.62,.70,.80];
 export function drawGates({course,out}){
- const G=course.gates,ox=G[0].x,oz=G[0].z,grp=new T.Group();out.add(grp);
+ // everything is placed about O, which follows her in steps, so that the numbers stay small. Only gates within NEAR meters are drawn
+ const G=course.nodes,O=[0,0],NEAR=7000,grp=new T.Group();out.add(grp);
  const U={t:{value:0},num:{value:null}};
  const VS=(attrs,body)=>`${attrs}attribute vec4 at;attribute vec3 hue;uniform float t;varying vec3 c;varying vec2 q;varying float far,s,n;${PLACE}
 // a flat picture that faces the eye and stays upright in the world
@@ -22,14 +23,25 @@ void main(){c=hue;s=at.z;n=at.w;q=uv;float d=distance((modelMatrix*vec4(at.x,.5,
  const veil=mesh(new T.PlaneGeometry(1,1,24,1),'vec2 e=vec2(at.z,at.w),a=at.xy+e*position.x;gl_Position=place(vec4(a.x,.4+uv.y*2.6,a.y,1.));','float a=(1.-q.y)*.5+.12*sin(q.x*40.-t*4.)*(1.-q.y);gl_FragColor=vec4(c,max(0.,a));',{transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending},10);
  // a numbered pin that hops over each buoy
  const cv=document.createElement('canvas');cv.width=1024;cv.height=512;const x=cv.getContext('2d');x.textAlign='center';x.textBaseline='middle';
- for(let i=0;i<8;i++){const X=(i%4)*256+128,Y=(i>>2)*256;x.save();x.translate(X,Y);x.beginPath();x.arc(0,104,82,Math.PI*.82,Math.PI*2.18);x.lineTo(0,240);x.closePath();x.lineJoin='round';x.lineWidth=30;x.strokeStyle='#00f';x.stroke();x.fillStyle='#f00';x.fill();x.fillStyle='#ff0';x.font='800 124px system-ui,sans-serif';x.fillText(i+1,0,110);x.restore()}
+ // eight pins at a time, drawn anew when the numbers change
+ const pins=L=>{x.clearRect(0,0,1024,512);L.slice(0,8).forEach((n,i)=>{const X=(i%4)*256+128,Y=(i>>2)*256;x.save();x.translate(X,Y);x.beginPath();x.arc(0,104,82,Math.PI*.82,Math.PI*2.18);x.lineTo(0,240);x.closePath();x.lineJoin='round';x.lineWidth=30;x.strokeStyle='#00f';x.stroke();x.fillStyle='#f00';x.fill();x.fillStyle='#ff0';x.font=`800 ${n<10?124:n<100?104:78}px system-ui,sans-serif`;x.fillText(n,0,110);x.restore()});U.num.value.needsUpdate=true};
  U.num.value=new T.CanvasTexture(cv);U.num.value.colorSpace=T.NoColorSpace;
  const pin=mesh(new T.PlaneGeometry(1,1),'float z=max(s>.5?4.2:3.,d*(s>.5?.045:.024));gl_Position=board(vec3(at.x,7.6+(s>.5?abs(sin(t*2.4))*.25*z:0.),at.y),vec2(position.x,position.y+.5)*z);','vec2 u=vec2((mod(n,4.)+q.x)/4.,1.-(floor(n/4.)+1.-q.y)/2.);vec4 k=texture2D(num,u);if(k.a<.5)discard;vec3 h=mix(vec3(.05,.03,.14),c,k.r/max(k.a,.01));h=mix(h,vec3(1.),k.g);gl_FragColor=vec4(h,1.);',{},11);
  // the trail of lights to the next gate, which runs toward it
  const dot=mesh(new T.PlaneGeometry(2,2),'float w=pow(.5+.5*sin(t*3.2-n*.8),4.),z=max(.42,d*.0042)*(1.+.7*w);s=w;gl_Position=board(vec3(at.x,1.5,at.y),position.xy*z);','float r=length(q-.5)*2.;if(r>1.)discard;gl_FragColor=vec4(r>.68?vec3(.05,.03,.14):mix(c,vec3(1.,.98,.8),s*.8+.2*step(r,.3)),1.);',{},8);
- let sig='';const api={grp,update(s){grp.visible=course.on&&Math.hypot(s.x-ox,s.z-oz)<9000;if(!grp.visible)return;grp.position.set(ox-s.x,0,oz-s.z);U.t.value=s.t%3600;if(sig===course.next)return;sig=course.next;
-   const B=[],N=[];G.forEach((g,i)=>g.buoys.forEach(b=>{const st=i===sig?1:i<sig?-1:0,q=[[b[0]-ox,b[1]-oz,st,i],st>0?NEXT:st?PAST:LATER];B.push(q);if(st>0||i===sig+1)N.push(q)}));fill(line,B);fill(toy,B);fill(pin,N);fill(glow,N.filter(q=>q[0][2]>0));
-   const g=G[sig],a=g.buoys[0],b=g.buoys[1];fill(veil,[[[g.x-ox,g.z-oz,b[0]-a[0],b[1]-a[1]],NEXT]]);
-   const L=[],n=Math.floor(g.len/28);for(let i=1;i<n;i++){const f=i/n;L.push([[g.from[0]+(g.x-g.from[0])*f-ox,g.from[1]+(g.z-g.from[1])*f-oz,0,i],[1,.80,.18]])}fill(dot,L)},
-  chart(c,W,H,v,k=1){if(!course.on)return;const X=x=>W/2-(x-v.x)/v.m,Z=z=>H/2-(z-v.z)/v.m;c.save();c.textAlign='center';c.textBaseline='middle';G.forEach((g,i)=>{const[a,b]=g.buoys.map(q=>[X(q[0]),Z(q[1])]),w=i===course.next,h=w?'#ff2999':i<course.next?'#8795a8':'#7a5cf0';if(a[0]<-40||a[0]>W+40||a[1]<-40||a[1]>H+40)return;c.strokeStyle=h;c.lineWidth=(w?4:2.5)*k;c.beginPath();c.moveTo(...a);c.lineTo(...b);c.stroke();const m=[(a[0]+b[0])/2,(a[1]+b[1])/2];c.fillStyle=h;c.strokeStyle='#fff';c.lineWidth=1.5*k;c.beginPath();c.arc(...m,9*k,0,7);c.fill();c.stroke();c.fillStyle='#fff';c.font=`700 ${12*k}px system-ui,sans-serif`;c.fillText(i+1,m[0],m[1]+k*.5)});c.restore()}};
+ let sig=-1;const api={grp,update(s){grp.visible=course.on;if(!grp.visible)return;const moved=Math.hypot(s.x-O[0],s.z-O[1])>1000;if(moved){O[0]=s.x;O[1]=s.z}
+   grp.position.set(O[0]-s.x,0,O[1]-s.z);U.t.value=s.t%3600;if(sig===course.sig&&!moved)return;sig=course.sig;
+   const B=[],N=[],V=[],L=[],num=[],[ox,oz]=O,close=g=>Math.hypot(g.x-ox,g.z-oz)<NEAR,show=(g,st)=>{if(!close(g))return;const next=st>0||course.next.some(i=>course.after(i).includes(g.i));let n=0;if(st>=0&&next&&num.length<8){n=num.push(g.num)-1}else if(next)return;
+     for(const b of g.buoys){const q=[[b[0]-ox,b[1]-oz,st,n],st>0?NEXT:st?PAST:LATER];B.push(q);if(next&&st>=0)N.push(q)}};
+   for(const i of course.next)show(G[i],1);for(const i of course.ahead())if(!course.next.includes(i))show(G[i],0);for(const i of course.passed)show(G[i],-1);
+   pins(num);fill(line,B);fill(toy,B);fill(pin,N);fill(glow,N.filter(q=>q[0][2]>0));
+   for(const i of course.next){const g=G[i],[a,b]=g.buoys,p=course.back(g),l=Math.hypot(g.x-p[0],g.z-p[1]),n=Math.floor(l/28);V.push([[g.x-ox,g.z-oz,b[0]-a[0],b[1]-a[1]],NEXT]);
+     for(let k=1;k<n;k++){const f=k/n;L.push([[p[0]+(g.x-p[0])*f-ox,p[1]+(g.z-p[1])*f-oz,0,k],[1,.80,.18]])}}
+   fill(veil,V);fill(dot,L)},
+  // on the chart: the way ahead as a line, then the gates with their numbers, as many as there is room for
+  chart(c,W,H,v,k=1){if(!course.on)return;const X=x=>W/2-(x-v.x)/v.m,Z=z=>H/2-(z-v.z)/v.m,on=m=>m[0]>-40&&m[0]<W+40&&m[1]>-40&&m[1]<H+40,at=[];c.save();c.textAlign='center';c.textBaseline='middle';
+   const ahead=course.ahead();c.strokeStyle='#7a5cf0a0';c.lineWidth=2*k;c.setLineDash([5*k,5*k]);c.beginPath();for(const i of ahead){const g=G[i],p=course.back(g);c.moveTo(X(p[0]),Z(p[1]));c.lineTo(X(g.x),Z(g.z))}c.stroke();c.setLineDash([]);
+   for(const i of[...course.next,...ahead.filter(i=>!course.next.includes(i)),...course.passed]){const g=G[i],m=[X(g.x),Z(g.z)];if(!on(m))continue;const w=course.next.includes(i),h=w?'#ff2999':course.passed.includes(i)?'#8795a8':'#7a5cf0',[a,b]=g.buoys.map(q=>[X(q[0]),Z(q[1])]);
+    c.strokeStyle=h;c.lineWidth=(w?4:2.5)*k;c.beginPath();c.moveTo(...a);c.lineTo(...b);c.stroke();if(at.some(q=>Math.hypot(q[0]-m[0],q[1]-m[1])<24*k))continue;at.push(m);
+    c.fillStyle=h;c.strokeStyle='#fff';c.lineWidth=1.5*k;c.beginPath();c.arc(...m,(g.num>99?11:9)*k,0,7);c.fill();c.stroke();c.fillStyle='#fff';c.font=`700 ${(g.num>99?10:12)*k}px system-ui,sans-serif`;c.fillText(g.num,m[0],m[1]+k*.5)}c.restore()}};
  return api}

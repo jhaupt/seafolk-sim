@@ -54,7 +54,8 @@ export function makeSky({U,sun,out,OUTSIDE,LIFT}){
   if(f===undefined)return set(white,white);const g=q=>new T.TextureLoader().loadAsync(q+f+'.jpg').then(t=>{t.wrapS=T.RepeatWrapping;t.generateMipmaps=false;t.minFilter=t.magFilter=T.LinearFilter;return t});Promise.all([g('clouds'),g('cloudlight')]).then(q=>set(...q),()=>console.warn('no clouds'+f))};let on=W_;if(OUTSIDE.image)tex(OUTSIDE.image,'own');else load();
  const dome=new T.Mesh(new T.SphereGeometry(8000,48,32),new T.ShaderMaterial({uniforms:S,side:T.BackSide,depthWrite:false,vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*viewMatrix*vec4(cameraPosition+mat3(modelMatrix)*position,1.);gl_Position.z=gl_Position.w;}',
   fragmentShader:GL+`uniform float ex,mlit;uniform vec3 phaseTo;varying vec3 d;void main(){vec3 v=normalize(d);float thru;vec3 c=sky(v,thru);
-float s=distance(v,sS);c+=thru*(G*24.*(1.-smoothstep(.0052,.0062,s)));
+// the sun, drawn half again as large as it is, like the moon. The glow right around it is held back, or the disk would be lost in it (Justine, 29 December 2026). Low down it takes the color of the light
+float s=distance(v,sS),u=max(dot(v,sS),0.);if(mine<.5&&s<.6){c-=thru*G*(pow(u,900.)*.80+pow(u,60.)*.08);float e=fwidth(s)*.7+.00012;c=mix(c,max(c,G*mix(4.5,9.,smoothstep(.1,.9,G.z))),thru*(1.-smoothstep(.0080-e,.0080+e,s))*step(.02,G.x));}
 // the moon, drawn half again as large as it is, lit from where the sun is
 vec3 o=v-sM;float r=length(o)/.0068;if(r<1.&&mG.x>0.){vec3 n=normalize(o/.0068-sM*sqrt(1.-r*r));float a=smoothstep(-.06,.10,dot(n,phaseTo));vec3 p=n*2.3;float sea_=.5+.25*(sin(p.x*2.1+p.y*1.3)+sin(p.z*2.7-p.y*1.9+1.));c+=thru*(mix(vec3(.50,.48,.44),vec3(.95,.92,.84),smoothstep(.25,.8,sea_))*a+.004)*(1.-smoothstep(.93,1.,r));}
 c=veil(disp(c),v)*pow(ex/.62,.12);c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5)-.5)/255.;gl_FragColor=vec4(c,1.);}`}));

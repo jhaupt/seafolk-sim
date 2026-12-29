@@ -75,9 +75,10 @@ with sync_playwright() as pw:
     for k in('Bow line','Stern line','Stern spring'): p.click(f'#list >> text={k}'); J(1)
     J(2); ok('casts off three of them: '+p.locator('#say').inner_text(),p.evaluate("vr.sim.lines.map(l=>l.k).join()")=='fore'); p.evaluate('vr.sim.wheel=-300*Math.sign(vr.sim.lines[0].p[0])'); J(450); a=p.evaluate("vr.sim.psi")-229; ok(f'swings {a:.0f} degrees on the bow spring',abs(a)>8); p.screenshot(path=O+'/spring.png')
     p.click('#list >> text=Bow spring'); J(2); ok('last line off, she is under power',p.evaluate("vr.sim.mode")=='motor'); p.evaluate('vr.setThr(0);vr.moveTo(vr.bay.starts[0])'); J(2)
-    # the buoy course: through gate 1 under power
-    ok('the course points to gate 1: '+p.locator('#gate').inner_text(),'Gate 1 of 8' in p.locator('#gate').inner_text())
-    p.evaluate("{const g=vr.course.gates[0],s=vr.sim;s.x=g.x-g.d[0]*40;s.z=g.z-g.d[1]*40;s.psi=s.want=(Math.atan2(-g.d[0],g.d[1])*180/Math.PI+360)%360;s.u=3;s.throttle=.7;s.auto=true}"); J(2); p.screenshot(path=O+'/gate.png'); p.evaluate("()=>{for(let i=0;i<500;i++){vr.float(1/30);vr.race()}}"); J(2); ok('through gate 1, next is '+str(p.evaluate('vr.course.next+1')),p.evaluate('vr.course.next')==1)
+    # the gates: through gate 1 under power, and the numbers from other places
+    ok('the way points to gate 1: '+p.locator('#gate').inner_text(),'Gate 1:' in p.locator('#gate').inner_text())
+    p.evaluate("{const c=vr.course,g=c.nodes[c.next[0]],d=c.through(g),s=vr.sim;s.x=g.x-d[0]*40;s.z=g.z-d[1]*40;s.psi=s.want=(Math.atan2(-d[0],d[1])*180/Math.PI+360)%360;s.u=3;s.throttle=.7;s.auto=true}"); J(2); p.screenshot(path=O+'/gate.png'); p.evaluate("()=>{for(let i=0;i<500;i++){vr.float(1/30);vr.race()}}"); J(2); ok('through gate 1, next is '+str(p.evaluate('vr.course.nodes[vr.course.next[0]].num')),p.evaluate('vr.course.nodes[vr.course.next[0]].num')==2)
+    G_=p.evaluate("()=>vr.bay.starts.map(q=>{vr.moveTo(q);const c=vr.course;return[q[0],c.next.length,vr.gateSay()]})"); print('    ',G_); ok('every place starts at gate 1, and out on the way there are two of them',all(q[2].startswith('Gate 1') and q[1]==(2 if q[0] in('Port Jefferson Entrance','Plum Gut','Off Mattituck Inlet') else 1) for q in G_)); p.evaluate("vr.moveTo(vr.bay.starts[0])"); J(2)
     p.evaluate("vr.moveTo(vr.bay.starts[0]);vr.sim.lines=[]"); J(2); p.click('#tabs >> text=Boat'); J(2); p.click('#list >> text=Tie up here'); J(2); ok('ties up again',p.evaluate("vr.sim.mode")=='moored')
     # the ropes on the Sails page
     p.evaluate("vr.moveTo(vr.bay.open);vr.start('sail');vr.crew(false)"); J(400); p.click('#tabs >> text=Sails'); J(1); n=len(p.evaluate('Object.keys(vr.sim.sails)'))+1; e=p.locator('#list .rack'); L_="vr.sim.sails.main.len[0]"; p.evaluate(L_+"+=1"); e.scroll_into_view_if_needed(); c=e.bounding_box(); X=c['x']+c['width']*(p.evaluate("Object.keys(vr.sim.sails).indexOf('main')")+.5)/n; l0=p.evaluate(L_)
@@ -95,6 +96,12 @@ with sync_playwright() as pw:
       vr.put(new V(G.x-Math.sin(G.a)*.4,2.24,G.z+Math.cos(G.a)*.4),Math.atan2(Math.sin(G.a),-Math.cos(G.a)));run(1);run(140,1);o.push(!!vr.land);vr.go(vr.PLACES.find(q=>q[0]==='Cockpit'));vr.sim.lines=[];vr.sim.mode='motor';vr.sim.throttle=.5;run(700);o.push(!!g.lost,g.plank.to);vr.sim.throttle=0;vr.toggle(g.plank);o.push(!!g.lost);vr.toggle(g.rails);run(40);return o}""")
     ok(f'the stern ropes hold you aboard, feet at {G_[0]:.2f} m',G_[0]>-8.1 and not G_[1]); ok('the gangplank goes out, lies flatter as the tide rises, and leads to the wharf: '+str(G_[2:5]),len(G_)>4 and G_[3]<G_[2]-.05 and G_[4]); ok('leaving with it out loses it, and there is another',G_[5:]==[True,0,False])
     p.evaluate("vr.moveTo(vr.bay.open);vr.start('sail');vr.wreck({v:2,soft:false,q:{k:2}});vr.again(false)"); J(5); ok('a crash leaves the sails set',p.evaluate("vr.sim.mode==='sail'&&Object.values(vr.sim.sails).every(q=>q.want===1)")); p.evaluate("vr.start('motor');vr.moveTo(vr.bay.starts[0])"); J(60)
+    # the sun and the full moon through the year, chosen on the World tab the way a person does: high sun and low moon in summer, the other way around in winter
+    p.click('#tabs >> text=World'); J(15); q_=[]
+    for se in('Summer','Winter'):
+        for h in('Afternoon','Moonlight'): p.click(f'#list >> text={se}'); J(15); p.click(f'#list >> text={h}'); p.wait_for_function("vr.sky.loaded",timeout=60000); J(20); q_.append(p.evaluate("[vr.sky.sun.el,vr.sky.moon.el,vr.sky.moonlight]"))
+    ok(f'afternoon sun {q_[0][0]:.0f} degrees high in summer and {q_[2][0]:.0f} in winter, the full moon {q_[1][1]:.0f} and {q_[3][1]:.0f}',q_[0][0]>50 and q_[2][0]<25 and 17<q_[1][1]<30 and q_[3][1]>65 and q_[1][2]>.9 and q_[3][2]>.9)
+    p.click('#list >> text=Summer'); J(15); p.click('#list >> text=Afternoon'); J(3)
     # seasons and skies: every pair, with the light that belongs to it
     p.evaluate("vr.jump(Date.parse('2026-07-20T17:00Z'))"); Y=[]
     for se in('Spring','Summer','Fall','Winter'):
