@@ -46,7 +46,7 @@ So about 8 hours at 6 knots on the battery in calm water. The generator alone ho
 | Displacement, half load | 33,450 kg | Estimate, from the weight budget |
 | Displacement range | about 31.5 t with tanks and stores nearly empty, 35.5 t full | Estimate |
 | Center of gravity | (0, 1.04, -1.19) | Estimate |
-| Initial stability, GM | 1.60 m | Estimate |
+| Initial stability, GM | 1.59 m | Estimate |
 | Largest righting arm | 0.86 m at 70 degrees | Estimate |
 | Righting arm reaches zero | 109 degrees | Estimate |
 | Lead ballast | 6.9 t, included above | Estimate |

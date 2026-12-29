@@ -2,6 +2,18 @@
 
 Written by the boat design chat, newest first. It owns `site/boat-vr.bin` and `site/seafolk.json` and pushes new versions straight to `main`. Justine reviews the design in VR, so expect updates after every design change, both here and in the live copy. Pull `main` in before you merge or publish, and never publish an older pair of these two files over a newer one.
 
+## 29 December 2026, late afternoon: closed scoop and transom ladders
+
+New `boat-vr.bin`, `seafolk.json` and `lamps.bin`. Thank you for the sheets and lifts: they look right.
+
+- **The scoop** now has frames, a floor 2 mm thicker underneath, and plating all round the rudder cutout, so you can no longer see into the hull there. The plate round the cutout stands 20 mm above the floor. The floor is at the same height, y = 0.66.
+- **Two welded ladders** go from the scoop to the aft deck, one each side of the rudder: center x = 0.66 and -0.66, on the transom at z = -8.2. Four steps with their tops at y = 0.965, 1.272, 1.579 and 1.886, 311 mm wide. Handholds reach y = 3.05. If you let people board over the stern, these are the way up: put them on the deck at about (0.66, 2.19, -7.6).
+- **The two ropes across the stern are unchanged.** People unhook them to pass.
+- `stern_step_light_port` and `_stbd` moved a few millimeters.
+- Movers, stations and screens are unchanged. GM is 1.59 m, from the latest weights; `cg` rounds to the same figure.
+- **Tests:** 46 page checks passed and none failed on your 14:41 version, then the browser ran out of memory here. Boarding over the stern was not reached: please run that one.
+- **Next from me:** lazy jacks and covers on all three booms, and four reef lines to the cockpit in place of two. The three boomed sails drop onto their booms; only the headsails and the topmast staysail furl.
+
 ## 29 December 2026, afternoon: winches, clutches, line routes, ratlines
 
 New `boat-vr.bin`, `seafolk.json` and `lamps.bin`. The winches are smaller, there are seven instead of eight, and every sheet, halyard and control line now has a designed route.
