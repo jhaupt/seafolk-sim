@@ -27,4 +27,11 @@ export function makeShade({U}){
    U.shM.value.copy(bias).multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse);
    for(const{o,from}of items)if(from){o.visible=from.visible;o.matrixWorld.copy(from.matrixWorld)}
    const was=R.getRenderTarget(),xr=R.xr.enabled;R.xr.enabled=false;R.setRenderTarget(rt);R.clear();R.render(scene,cam);R.setRenderTarget(was);R.xr.enabled=xr;U.sh.value=rt.depthTexture;draws++}};
+ // how high she reaches at every spot, seen from straight above: rain and snow stop there
+ let top=null;api.above=R=>{if(!on||!items.length)return null;if(!top){const hm=new T.ShaderMaterial({side:T.DoubleSide,vertexShader:'varying float y;void main(){vec4 p=modelMatrix*vec4(position,1.);y=p.y;gl_Position=projectionMatrix*viewMatrix*p;}',fragmentShader:'varying float y;void main(){gl_FragColor=vec4(y,0.,0.,1.);}'});top={hm,c:new T.OrthographicCamera(-1,1,1,-1,0,1),rt:new T.WebGLRenderTarget(192,768,{type:T.HalfFloatType,minFilter:T.NearestFilter,magFilter:T.NearestFilter,generateMipmaps:false}),area:new T.Vector4(),clear:new T.Color()};top.map=top.rt.texture;top.c.matrixAutoUpdate=false;top.c.matrixWorldAutoUpdate=false}
+  const c=top.c,b=box;top.area.set(b.min.x,b.min.z,b.max.x-b.min.x,b.max.z-b.min.z);c.left=b.min.x;c.right=b.max.x;c.bottom=b.min.z;c.top=b.max.z;c.near=0;c.far=b.max.y-b.min.y+1;c.updateProjectionMatrix();x.set(1,0,0);y.set(0,0,1);s.set(0,1,0);
+  // looking down with z up the picture would turn x round, so the picture is made mirrored, which two-sided surfaces do not mind
+  c.matrixWorld.makeBasis(x,y,s).setPosition(0,b.max.y+.5,0);c.matrixWorldInverse.set(1,0,0,0,0,0,1,0,0,1,0,-b.max.y-.5,0,0,0,1);
+  for(const{o,from}of items)if(from){o.visible=from.visible;o.matrixWorld.copy(from.matrixWorld)}
+  const was=R.getRenderTarget(),xr=R.xr.enabled,a=R.getClearAlpha();R.getClearColor(top.clear);R.xr.enabled=false;scene.overrideMaterial=top.hm;R.setRenderTarget(top.rt);R.setClearColor(0x000000,0);R.clear();R.render(scene,c);R.setRenderTarget(was);R.setClearColor(top.clear,a);scene.overrideMaterial=null;R.xr.enabled=xr;return top};
  return api}

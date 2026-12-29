@@ -29,7 +29,9 @@ const lum=v=>v[0]*.3+v[1]*.6+v[2]*.1;
 function grade(q,w){if(w.gray){const l=lum(q.Z)+lum(q.H)*.55+lum(q.M)*.4,a=lum(q.amb),c=lum(q.A);q.Z=(w.sky).map(v=>v*l*1.15);q.H=w.sky.map(v=>v*l*.35);q.M=[0,0,0];q.G=[0,0,0];q.W=q.W.map(v=>v*.10);q.K=q.K.map(v=>v*.10);q.A=w.A.map(v=>v*c);q.amb=q.amb.map((v,i)=>(v*.35+a*.65)*w.amb[i]);q.key=[0,0,0]}
  else for(const k of['Z','H','A','K','amb','key'])if(w[k])q[k]=q[k].map((v,i)=>v*w[k][i]);return q}
 function look(el){let i=0;while(i<LOOK.length-2&&el<LOOK[i+1][0])i++;const[a,p]=LOOK[i],[b,q]=LOOK[i+1],f=cl((a-el)/(a-b),0,1),o={};for(const k in p)o[k]=p[k].map((v,j)=>v+(q[k][j]-v)*f);return o}
-const GL=`uniform sampler2D clouds,rays,own;uniform vec3 sS,sM,Z,H,M,G,W,K,A,mK,mG,town,wS,wM,amb;uniform float mine,halo;
+const GL=`uniform sampler2D clouds,rays,own;uniform vec3 sS,sM,Z,H,M,G,W,K,A,mK,mG,town,wS,wM,amb;uniform float mine,halo,lid;uniform vec4 mist;
+// fog and rain lie in a layer lid meters thick, so there is more of it to look through near the horizon
+vec3 veil(vec3 c,vec3 d){return mist.w>0.?mix(c,mist.rgb,1.-exp(-mist.w*lid/max(d.y,.012))):c;}
 vec3 disp(vec3 a){vec3 b=max(a,0.)*1.12;b=b*(2.51*b+.03)/(b*(2.43*b+.59)+.14)*1.02;return pow(clamp(b,0.,1.),vec3(1./2.2));}
 float hg(float c,float g){float d=1.+g*g-2.*g*c;return(1.-g*g)/(12.566*d*sqrt(d));}
 float phase(float m){return .62+.5*7.5*(.65*hg(m,.55)+.35*hg(m,-.15));}
@@ -44,7 +46,7 @@ vec3 w=K*dot(r,wS)*phase(m)+mK*dot(r,wM)*phase(n)+A*k.g+town*.8*(1.-e);w=mix(w,g
 `;
 export function makeSky({U,sun,out,OUTSIDE,LIFT}){
  const white=new T.DataTexture(new Uint8Array([0,120,0,255]),1,1);white.needsUpdate=true;
- const S={clouds:{value:white},rays:{value:white},own:{value:white},mine:{value:0},halo:{value:0},sS:{value:V3(0,1,0)},sM:{value:V3(0,-1,0)},wS:{value:V3(1,0,0)},wM:{value:V3(1,0,0)},town:{value:V3()},mK:{value:V3()},mG:{value:V3()},phaseTo:{value:V3()},mlit:{value:1},amb:U.amb,ex:U.ex};for(const k of'ZHMGWKA')S[k]={value:V3()};
+ const S={clouds:{value:white},rays:{value:white},own:{value:white},mine:{value:0},halo:{value:0},sS:{value:V3(0,1,0)},sM:{value:V3(0,-1,0)},wS:{value:V3(1,0,0)},wM:{value:V3(1,0,0)},town:{value:V3()},mK:{value:V3()},mG:{value:V3()},phaseTo:{value:V3()},mlit:{value:1},amb:U.amb,ex:U.ex,mist:U.mist,lid:{value:60}};for(const k of'ZHMGWKA')S[k]={value:V3()};
  const tex=(f,k)=>new T.TextureLoader().load(f,t=>{t.wrapS=T.RepeatWrapping;t.generateMipmaps=false;t.minFilter=t.magFilter=T.LinearFilter;t.needsUpdate=true;S[k].value=t;if(k==='own')S.mine.value=1;old=1e9},undefined,()=>console.warn('no '+f));
  let old=1e9,want=0,W_=WEATHER.Summer['Partly cloudy'],how=['Summer','Partly cloudy'];
  // both pictures of a sky are loaded before it changes, so that clouds are never lit by another sky's light. The old ones are let go
@@ -55,11 +57,11 @@ export function makeSky({U,sun,out,OUTSIDE,LIFT}){
 float s=distance(v,sS);c+=thru*(G*24.*(1.-smoothstep(.0052,.0062,s)));
 // the moon, drawn half again as large as it is, lit from where the sun is
 vec3 o=v-sM;float r=length(o)/.0068;if(r<1.&&mG.x>0.){vec3 n=normalize(o/.0068-sM*sqrt(1.-r*r));float a=smoothstep(-.06,.10,dot(n,phaseTo));vec3 p=n*2.3;float sea_=.5+.25*(sin(p.x*2.1+p.y*1.3)+sin(p.z*2.7-p.y*1.9+1.));c+=thru*(mix(vec3(.50,.48,.44),vec3(.95,.92,.84),smoothstep(.25,.8,sea_))*a+.004)*(1.-smoothstep(.93,1.,r));}
-c=disp(c)*pow(ex/.62,.12);c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5)-.5)/255.;gl_FragColor=vec4(c,1.);}`}));
+c=veil(disp(c),v)*pow(ex/.62,.12);c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5)-.5)/255.;gl_FragColor=vec4(c,1.);}`}));
  dome.renderOrder=5;dome.frustumCulled=false;out.add(dome);
  // the small picture, without the sun and moon themselves
  const rt=new T.WebGLRenderTarget(1024,256,{type:T.HalfFloatType,depthBuffer:false,generateMipmaps:false});rt.texture.wrapS=T.RepeatWrapping;
- const qs=new T.Scene(),qc=new T.OrthographicCamera(-1,1,1,-1,0,1);qs.add(new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms:S,depthTest:false,depthWrite:false,vertexShader:'varying vec2 q;void main(){q=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:GL+'varying vec2 q;void main(){float a=q.x*6.2831853,e=q.y*1.5707963,t;gl_FragColor=vec4(disp(sky(vec3(-sin(a)*cos(e),sin(e),cos(a)*cos(e)),t)),1.);}'})));
+ const qs=new T.Scene(),qc=new T.OrthographicCamera(-1,1,1,-1,0,1);qs.add(new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms:S,depthTest:false,depthWrite:false,vertexShader:'varying vec2 q;void main(){q=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:GL+'varying vec2 q;void main(){float a=q.x*6.2831853,e=q.y*1.5707963,t;vec3 d=vec3(-sin(a)*cos(e),sin(e),cos(a)*cos(e));gl_FragColor=vec4(veil(disp(sky(d,t)),d),1.);}'})));
  // ---- stars, in their real places
  const L=stars(),sg=new T.BufferGeometry(),P=[],C=[];for(const[x,y,z,m,c]of L){P.push(x,y,z);const b=Math.pow(10,-.4*(m-1));C.push(cl(.85+.25*c,.7,1),.92,cl(1.12-.35*c,.55,1),b)}sg.setAttribute('position',new T.Float32BufferAttribute(P,3));sg.setAttribute('col',new T.Float32BufferAttribute(C,4));
  const SU={clouds:S.clouds,dark:{value:0},view:{value:new T.Vector2(1,1)},tw:{value:0}},sky=new T.Points(sg,new T.ShaderMaterial({uniforms:SU,transparent:true,depthWrite:false,blending:T.AdditiveBlending,vertexShader:`attribute vec4 col;uniform sampler2D clouds;uniform float dark,tw;uniform vec2 view;uniform mat3 turn;varying vec3 k;void main(){vec3 d=turn*position;float e=asin(clamp(d.y,-1.,1.))/1.5707963,a=texture2D(clouds,vec2(atan(-d.x,d.z)/6.2831853,max(e,.0085))).r;
@@ -82,7 +84,7 @@ float b=1.35*pow(col.a,.55)*dark*(1.-a*a)*smoothstep(.01,.18,d.y);float h=fract(
   const a=U.amb.value;U.day.value=cl(a.x*.3+a.y*.6+a.z*.1,0,1);U.dusk.value=step(1.5,-3.5,s.el);
   // sun or moon on the water
   U.glint.value.fromArray(q.G).multiplyScalar(byMoon?0:step(-1,2,s.el)*(1+.0*s.el));if(byMoon)U.glint.value.set(.15,.17,.20).multiplyScalar(mi);
-  const l=sidereal(ms,lon)*R,f=lat*R,cL=Math.cos(l),sL=Math.sin(l),cF=Math.cos(f),sF=Math.sin(f);SU.turn.value.set(sL,-cL,0,cF*cL,cF*sL,sF,-sF*cL,-sF*sL,cF);SU.dark.value=step(-5,-13,s.el)*(1-.45*mi);sky.visible=SU.dark.value>.01;SU.tw.value=performance.now()/1e3%6283; // they twinkle, most near the horizon
+  const l=sidereal(ms,lon)*R,f=lat*R,cL=Math.cos(l),sL=Math.sin(l),cF=Math.cos(f),sF=Math.sin(f);SU.turn.value.set(sL,-cL,0,cF*cL,cF*sL,sF,-sF*cL,-sF*sL,cF);SU.dark.value=step(-5,-13,s.el)*(1-.45*mi)*Math.exp(-U.mist.value.w*S.lid.value*3);sky.visible=SU.dark.value>.01;SU.tw.value=performance.now()/1e3%6283; // they twinkle, most near the horizon
 
-  const sig=s.el*40+s.az*10+(night>0?m.el*10:0);if(Math.abs(sig-old)>1||old===1e9){old=sig;api.draws++;const was=R_.getRenderTarget(),xr=R_.xr.enabled;R_.xr.enabled=false;R_.setRenderTarget(rt);R_.render(qs,qc);R_.setRenderTarget(was);R_.xr.enabled=xr}};
+  const sig=s.el*40+s.az*10+(night>0?m.el*10:0)+Math.round(U.mist.value.w*S.lid.value*12)*2;if(Math.abs(sig-old)>1||old===1e9){old=sig;api.draws++;const was=R_.getRenderTarget(),xr=R_.xr.enabled;R_.xr.enabled=false;R_.setRenderTarget(rt);R_.render(qs,qc);R_.setRenderTarget(was);R_.xr.enabled=xr}};
  return api}

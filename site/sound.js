@@ -1,7 +1,7 @@
 // What you hear. Gulls, halyards, ropes, thumps and the marina are recordings, short clips named in sounds/sounds.json (see docs/SOUNDS.md); drop in others
 // there to change them. What follows the conditions all the time is made here: wind, a sail that luffs, the wash of the propeller, splashes.
 // The motor is electric, so under power it is the wash that is heard. Levels are judged from the sums and not by ear: LOUD is the place to change them.
-export const LOUD={wind:.45,luff:.42,wash:.42,thruster:.55,splash:.10,mast:.11,thump:.9,gull:.13,pole:.10,rope:.32,creak:.16,marina:.09,flop:.8,horn:.30};
+export const LOUD={wind:.45,luff:.42,wash:.42,thruster:.55,splash:.10,mast:.11,thump:.9,gull:.13,pole:.10,rope:.32,creak:.16,marina:.09,flop:.8,horn:.30,rain:.20,thunder:.9};
 const cl=(x,a,b)=>x<a?a:x>b?b:x;
 export function makeSound(A,out=A.destination){
  const rate=A.sampleRate,buf=(sec,f)=>{const b=A.createBuffer(1,Math.round(rate*sec),rate),d=b.getChannelData(0);f(d);return b};
@@ -21,7 +21,14 @@ export function makeSound(A,out=A.destination){
  const clips={},fleet=gain(0);fleet.connect(deck);fetch('sounds/sounds.json').then(r=>r.json()).then(async J=>{for(const k in J){clips[k]=[];for(const f of J[k])try{clips[k].push(await A.decodeAudioData(await(await fetch('sounds/'+f)).arrayBuffer()))}catch(e){console.warn('no sound',f)}}
   // the marina goes round and round, its end faded into its beginning
   const m=clips.marina?.[0];if(m&&m.duration>6){const n=m.length,e=rate*2|0,b=A.createBuffer(1,n-e,rate),x=m.getChannelData(0),y=b.getChannelData(0);for(let i=0;i<n-e;i++)y[i]=x[i]*(i<e?i/e:1)+(i<e?x[n-e+i]*(1-i/e):0);const q=A.createBufferSource();q.buffer=b;q.loop=true;chain(q,filt('lowpass',3800),fleet);q.start()}api.ready=true}).catch(e=>console.warn('no recordings',e));
+ // rain: a hiss of many drops in the open, a dull drumming on the deck from below
+ const wetS={f:filt('lowpass',5200,.3),h:filt('highpass',700,.4),g:gain(0)};chain(src(),wetS.h,wetS.f,wetS.g,master);
  const api={on:true,master,
+  rain(v,in_){to(wetS.g.gain,LOUD.rain*Math.pow(v,.8)*(in_?.75:1),.5);to(wetS.f.frequency,in_?620:5200,.2);to(wetS.h.frequency,in_?120:700,.2)},
+  // d in meters. It comes after the flash by the time sound takes, and from far off only the low part is left
+  thunder(d){const t=A.currentTime+d/343,k=LOUD.thunder*cl(1.25-d/6500,.18,1),f=filt('lowpass',cl(1500*Math.exp(-d/1300),95,1300),.4),p=pan(Math.random()*1.4-.7);chain(f,p,deck);api.count.thunder=(api.count.thunder||0)+1;
+   if(d<1700){const c=src(white,false),g=gain(0);env(g,t,.004,k*.8,.22);chain(c,filt('highpass',300),g,f);c.start(t,Math.random()*3,.4)}
+   const n=5+Math.random()*4|0;for(let i=0;i<n;i++){const a=t+i*(.35+Math.random()*.5)*(.6+d/5000),c=src(white,false),g=gain(0),w=k*(1-i/(n+1))*(.5+Math.random()*.7),e=1+Math.random()*1.4;env(g,a,.06+Math.random()*.15,w*2.2,e);chain(c,filt('lowpass',160+Math.random()*120,.6),g,f);c.start(a,Math.random()*2,e+.6)}},
   // a few notes, for the gates
   notes(L){L.forEach((f,i)=>{const t=A.currentTime+i*.11,o=A.createOscillator(),g=gain(0);o.type='triangle';o.frequency.value=f;env(g,t,.015,.16,.7);chain(o,g,master);o.start(t);o.stop(t+.8)})},
   // one clip of a kind, any but the last one. v how loud, rate how fast and so how low, dull in Hz: what distance takes off the top. Gives its length in seconds, 0 without a clip
