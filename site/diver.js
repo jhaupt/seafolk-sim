@@ -2,6 +2,7 @@
 // Nothing on the menus or in the key lists tells of her. She is a joke, and also the saleswoman: Virtual Justine. Her shape is in diver.bin, made by tools/make_diver.py.
 // The address of the page with #diver at the end brings her within seconds, to look at her without the wait.
 import * as T from 'three';
+import {makeBubble,SHAPE} from './bubble.js';
 const V3=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),cl=(x,a,b)=>x<a?a:x>b?b:x,ease=x=>x*x*(3-2*x),turnTo=a=>Math.atan2(Math.sin(a),Math.cos(a));
 // WAIT: seconds in the cabin, all visits together, before she comes. SAY: her words, and how many seconds of being looked at each needs
 export const WAIT=90,MAIL=['justine.haupt','gmail.com'].join('@'),SUBJECT='seafolk';
@@ -44,11 +45,7 @@ float r=pow(1.-max(0.,dot(N,V)),4.);E*=mix(.25,1.,k.a);s+=(vec3(.62,.68,.74)*amb
  // a soft dark patch, so that she stands on the floor
  const spot=new T.Mesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),new T.ShaderMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-8,vertexShader:'varying vec2 q;void main(){q=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 q;void main(){float r=1.-dot(q,q);gl_FragColor=vec4(0.,0.,0.,r>0.?r*r*.5:0.);}'}));spot.position.y=.012;spot.scale.set(.85,1,1.0);grp.add(spot);
  // ---- the bubble
- const W=1024,HH=512,cv=document.createElement('canvas');cv.width=W;cv.height=HH;const x=cv.getContext('2d'),tex=new T.CanvasTexture(cv);tex.anisotropy=4;
- const bub=new T.Mesh(new T.PlaneGeometry(1,HH/W),new T.MeshBasicMaterial({map:tex,transparent:true,depthTest:false,depthWrite:false,toneMapped:false}));bub.renderOrder=30;bub.visible=false;scene.add(bub);let box=[0,0,0,0];
- function write(t){x.clearRect(0,0,W,HH);let z=62,L=[];for(;z>30;z-=2){x.font=`500 ${z}px system-ui,sans-serif`;L=[''];for(const w of t.split(' ')){const a=L[L.length-1],b=a?a+' '+w:w;if(x.measureText(b).width>W-130&&a)L.push(w);else L[L.length-1]=b}if(L.length*z*1.28<HH-130&&L.every(l=>x.measureText(l).width<=W-120))break}
-  const h=L.length*z*1.28+64,w=Math.max(...L.map(l=>x.measureText(l).width))+96,l=(W-w)/2,y=HH-62-h;box=[l/W,y/HH,(l+w)/W,(HH-62)/HH];x.beginPath();x.roundRect(l,y,w,h,46);x.moveTo(W/2-34,HH-64);x.lineTo(W/2-8,HH-8);x.lineTo(W/2+30,HH-64);x.closePath();x.fillStyle='#fdfbf4';x.strokeStyle='#143049';x.lineWidth=9;x.lineJoin='round';x.stroke();x.fill();
-  x.fillStyle='#143049';x.textAlign='center';x.textBaseline='middle';L.forEach((l,i)=>x.fillText(l,W/2,y+32+z*1.28*(i+.5)));tex.needsUpdate=true}
+ const bubble=makeBubble(),bub=bubble.mesh,write=bubble.write;scene.add(bub);
  // ---- how she moves. ph counts steps, amp is how much of a walk it is, both feet are set by where they stand on the floor
  const q=new T.Quaternion(),q2=new T.Quaternion(),e=new T.Euler(),m=new T.Matrix4(),m2=new T.Matrix4(),a=V3(),b=V3(),c=V3(),d=V3(),X=V3(),Y=V3(),Z=V3();
  const s={state:'away',t:0,in:0,said:0,page:-1,look:0,pos:V3(),yaw:0,y:0,path:null,i:0,ph:0,amp:0,fin:[0,0],finv:[0,0],lift:[0,0],down:[true,true],blink:2,wave:0,talk:0,hx:0,hy:0,arms:[0,0,0,0],tries:0,lost:0,goal:null};
@@ -100,7 +97,7 @@ float r=pow(1.-max(0.,dot(N,V)),4.);E*=mix(.25,1.,k.a);s+=(vec3(.62,.68,.74)*amb
  function light(){const L=(o.set(grp.position.x,grp.position.y+1.3,grp.position.z),lamps).map(p=>[o.distanceToSquared(p),p]).sort((a,b)=>a[0]-b[0]).slice(0,3);for(let i=0;i<3;i++){if(L[i])LU.lp.value[i].lerp(L[i][1],s.lit?.05:1);LU.lw.value[i]=L[i]?1:0}s.lit=1}
  // v_: head, dir and feet of the visitor in her axes, below: in the cabin, view(x,y,z,pad): whether that point is in the picture, wide: how wide the picture is at one meter, up: which way is up, quat: the same as a turn
  return{s,cells,grp,bub,B,get ready(){return!!mesh},now(){s.in=1e3},say:SAY,
-  hit(ray,far){if(!bub.visible||s.page!==SAY.length-1)return false;const h=ray.intersectObject(bub)[0];if(!h||h.distance>far)return false;const u=h.uv.x,w=1-h.uv.y;return u>box[0]&&u<box[2]&&w>box[1]&&w<box[3]},
+  hit(ray,far){if(!bub.visible||s.page!==SAY.length-1)return false;const h=ray.intersectObject(bub)[0];if(!h||h.distance>far)return false;const u=h.uv.x,w=1-h.uv.y,box=bubble.box;return u>box[0]&&u<box[2]&&w>box[1]&&w<box[3]},
   update(dt,v_){if(v_.below)s.in+=dt;const due=quick?6:WAIT;if(s.state==='away'){if(s.said||!v_.below)return;if(s.in>due-30||quick){if(!asked)load();if(!todo)todo=survey(v_.feet);if(!s.known)for(let i=0;i<2;i++)if(pass(()=>todo.next()).done){s.known=true;break}}
     if(s.in>due&&mesh&&s.known&&(s.t-=dt)<0){s.t=1.5;if(enter(v_)){s.state='come';s.tries=0;s.lost=0;s.lit=0;grp.visible=true;s.amp=.6;s.look=0}}if(s.state==='away')return}
    const there=s.pos.distanceTo(v_.head),sees=v_.below&&v_.view(s.pos.x,s.pos.y+1.5,s.pos.z,-.05);let talk=0,wave=0;
@@ -113,4 +110,4 @@ float r=pow(1.-max(0.,dot(N,V)),4.);E*=mix(.25,1.,k.a);s+=(vec3(.62,.68,.74)*amb
    s.talk+=(talk-s.talk)*Math.min(1,dt*7);s.wave+=(wave-s.wave)*Math.min(1,dt*6);
    {const c=cells.get(key(s.pos.x,s.pos.z));if(c)s.pos.y=c.p.y;s.y+=(s.pos.y-s.y)*Math.min(1,dt*9)}
    grp.position.set(s.pos.x,s.y,s.pos.z);grp.quaternion.copy(v_.quat).multiply(turn.setFromAxisAngle(UP,s.yaw));pose(dt,v_.head);light();
-   bub.visible=s.state==='talk'&&s.say>.25;if(bub.visible){const D=Math.max(.6,there),k=Math.min(.95,.62*D,v_.wide*D*.92);o.set(0,1.90,0).applyQuaternion(grp.quaternion).add(grp.position);bub.position.copy(o).addScaledVector(v_.up,k*HH/W*.5-.02);bub.scale.setScalar(k*ease(cl((s.say-.25)*4,0,1)));b.copy(v_.head).sub(bub.position);Z.copy(b).normalize();X.crossVectors(v_.up,Z).normalize();Y.crossVectors(Z,X);bub.quaternion.setFromRotationMatrix(m.makeBasis(X,Y,Z))}}}}
+   bub.visible=s.state==='talk'&&s.say>.25;if(bub.visible){const D=Math.max(.6,there),k=Math.min(.95,.62*D,v_.wide*D*.92);o.set(0,1.90,0).applyQuaternion(grp.quaternion).add(grp.position);bub.position.copy(o).addScaledVector(v_.up,k*SHAPE*.5-.02);bub.scale.setScalar(k*ease(cl((s.say-.25)*4,0,1)));b.copy(v_.head).sub(bub.position);Z.copy(b).normalize();X.crossVectors(v_.up,Z).normalize();Y.crossVectors(Z,X);bub.quaternion.setFromRotationMatrix(m.makeBasis(X,Y,Z))}}}}

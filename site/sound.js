@@ -1,7 +1,7 @@
 // What you hear. Gulls, halyards, ropes, thumps and the marina are recordings, short clips named in sounds/sounds.json (see docs/SOUNDS.md); drop in others
 // there to change them. What follows the conditions all the time is made here: wind, a sail that luffs, the wash of the propeller, splashes.
 // The motor is electric, so under power it is the wash that is heard. Levels are judged from the sums and not by ear: LOUD is the place to change them.
-export const LOUD={wind:.45,luff:.42,wash:.42,thruster:.55,splash:.10,mast:.11,thump:.9,gull:.13,pole:.10,rope:.32,creak:.16,marina:.09,flop:.8,horn:.30,rain:.20,osprey:.06,thunder:.9};
+export const LOUD={wind:.45,luff:.42,wash:.42,thruster:.55,splash:.10,mast:.11,thump:.9,gull:.13,pole:.10,rope:.32,creak:.16,marina:.09,flop:.8,horn:.30,rain:.20,osprey:.06,dolphin:.11,thunder:.9};
 const cl=(x,a,b)=>x<a?a:x>b?b:x;
 export function makeSound(A,out=A.destination){
  const rate=A.sampleRate,buf=(sec,f)=>{const b=A.createBuffer(1,Math.round(rate*sec),rate),d=b.getChannelData(0);f(d);return b};
@@ -27,6 +27,16 @@ export function makeSound(A,out=A.destination){
   rain(v,in_){to(wetS.g.gain,LOUD.rain*Math.pow(v,.8)*(in_?.75:1),.5);to(wetS.f.frequency,in_?620:5200,.2);to(wetS.h.frequency,in_?120:700,.2)},
   // an osprey: a run of short high whistles that climb and fall off again
   osprey(v){const t0=A.currentTime+.05,p=pan(Math.random()*1.4-.7),n=6+Math.random()*5|0;p.connect(deck);for(let i=0;i<n;i++){const t=t0+i*(.17+.02*Math.sin(i)),o=A.createOscillator(),g=gain(0),f=2500+900*Math.sin(i/(n-1)*Math.PI);o.frequency.setValueAtTime(f*.86,t);o.frequency.linearRampToValueAtTime(f*1.1,t+.04);o.frequency.exponentialRampToValueAtTime(f*.8,t+.12);env(g,t,.012,LOUD.osprey*v*(.6+.4*Math.sin(i/(n-1)*Math.PI)),.10);chain(o,g,p);o.start(t);o.stop(t+.2)}api.count.osprey=(api.count.osprey||0)+1},
+  // a dolphin, all made here: whistles that slide and quiver, and runs of clicks close together. kind: call, two whistles; chat, clicks with short whistles between; laugh, a run of falling squeaks
+  dolphin(v,x=0,kind='chat'){let t=A.currentTime+.03;const p=pan(cl(x,-1,1)),V=LOUD.dolphin*v;p.connect(deck);
+   const whistle=(a,b,c,d,w=1)=>{const o=A.createOscillator(),g=gain(0),l=A.createOscillator(),lg=gain(70);l.frequency.value=17+Math.random()*9;chain(l,lg);lg.connect(o.frequency);o.frequency.setValueAtTime(a,t);o.frequency.linearRampToValueAtTime(b,t+d*.45);o.frequency.exponentialRampToValueAtTime(c,t+d);env(g,t,.02,V*.55*w,d);chain(o,g,p);for(const q of[o,l]){q.start(t);q.stop(t+d+.1)}t+=d*.9},
+    clicks=(n,r0,r1,f)=>{for(let i=0;i<n;i++){const o=A.createOscillator(),g=gain(0),k=f*(.94+Math.random()*.12);o.type='triangle';o.frequency.setValueAtTime(k*1.5,t);o.frequency.exponentialRampToValueAtTime(k*.7,t+.014);env(g,t,.001,V*1.1*(.6+.4*Math.sin(Math.PI*(i+.5)/n)),.016);chain(o,g,p);o.start(t);o.stop(t+.04);t+=1/(r0+(r1-r0)*i/n)}},
+    squeak=(f,w)=>{const o=A.createOscillator(),g=gain(0),q=filt('bandpass',f*2.2,1.4);o.type='sawtooth';o.frequency.setValueAtTime(f*.8,t);o.frequency.linearRampToValueAtTime(f*1.15,t+.035);o.frequency.exponentialRampToValueAtTime(f*.7,t+.095);env(g,t,.010,V*1.1*w,.085);chain(o,q,g,p);o.start(t);o.stop(t+.14);t+=.115};
+   if(kind==='call'){whistle(1700,3900,2600,.34);t+=.10;whistle(2100,4500,3300,.42)}else if(kind==='laugh'){for(let i=0;i<9;i++)squeak(1250-55*i+60*Math.random(),1-.06*i);t+=.05;whistle(1900,4200,2300,.4,.8)}
+   else{clicks(16+Math.random()*10|0,34,70,2300);t+=.05;whistle(2300,3300,2700,.16,.8);for(let i=0;i<4;i++)squeak(1050+300*Math.random(),.8);clicks(12+Math.random()*8|0,60,30,1900);whistle(1800+500*Math.random(),4000,2800,.28)}
+   api.count.dolphin=(api.count.dolphin||0)+1},
+  // its breath as it comes up: a short puff
+  blow(v,x=0){const t=A.currentTime+.01,n=src(white,false),g=gain(0),p=pan(cl(x,-1,1));env(g,t,.02,LOUD.dolphin*1.5*v,.26);chain(n,filt('bandpass',1500,.5),filt('lowpass',3800),g,p,deck);n.start(t,Math.random()*3,.5);api.count.blow=(api.count.blow||0)+1},
   // d in meters. It comes after the flash by the time sound takes, and from far off only the low part is left
   thunder(d){const t=A.currentTime+d/343,k=LOUD.thunder*cl(1.25-d/6500,.18,1),f=filt('lowpass',cl(1500*Math.exp(-d/1300),95,1300),.4),p=pan(Math.random()*1.4-.7);chain(f,p,deck);api.count.thunder=(api.count.thunder||0)+1;
    if(d<1700){const c=src(white,false),g=gain(0);env(g,t,.004,k*.8,.22);chain(c,filt('highpass',300),g,f);c.start(t,Math.random()*3,.4)}

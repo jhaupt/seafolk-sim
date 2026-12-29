@@ -257,6 +257,20 @@ Virtual Justine, Justine's own idea (28 December 2026): a diver in full gear who
 - `site/diver.bin` is her shape, fetched 30 seconds before she is due (1.8 MB, 194,000 triangles, drawn only while she is there). `.venv/bin/python tools/make_diver.py` makes it. She is a cartoon with a big head: Justine found the literal likeness wanting (28 December 2026) and asked for cute, with the skin tone, eye color and hair from the photographs. Those are in `LOOK` at the top, with her height, 5'7" at Justine's request. The photographs it was judged from are private: keep them out of this repository, which is public.
 - The slap of her fins is `flop` in `sound.js`, made on the spot. Its level was set from the numbers and not by ear.
 
+### Where a headset begins at Mt. Sinai
+
+Choosing Mt. Sinai Harbor in the headset puts you on the pier, about halfway between her and Ralph's, facing her (Justine, 29 December 2026; facing her is a guess). The spot is the fifth entry of that line in `b.starts` in `site/bay.js`; any other berth can have one too. On a screen nothing changes. The page itself still opens in Port Jefferson.
+
+### The dolphin
+
+A small cartoon bottlenose dolphin with a notch in its fin, Justine's idea (28 December 2026), all of it approved on 29 December 2026: `site/dolphin.js`, with the speech bubble in `site/bubble.js`, which Virtual Justine shares. **It has no name yet; Justine has not given one.**
+
+- It comes in open water (deep all around to 150 m, nothing moored near), from spring to fall, by day, in less than 26 knots of wind, when somebody is on deck. First after 4 to 7 minutes of that, then every 8 to 14 (`EVERY`). `#dolphin` at the end of the page's address brings it in 6 seconds. These times are chosen, not asked for.
+- It rides the bow wave, swings out and leaps, then puts its head up where it is in the picture, not behind a menu, the hull or a fender, and off to the side of her course. It calls, and speaks only once somebody looks. After 15 seconds of nobody looking it leaves.
+- Hints bring it at once: a dock ahead within 150 m and no fender out, shallows ahead (the same `shoal` as the page's own warning), and a jib that flaps for some seconds with the wind far enough aft to fill it. Each at most every 7 minutes. All its words are in `HINTS`, `JOKES` and `ASK`, and are the ones Justine approved.
+- "Have you met Justine yet?" is asked only while Virtual Justine has not appeared since the page was opened (Justine). It is the one place that hints at her.
+- It is not in the physics: nothing can hit it. It goes round her hull or well below it. Its sounds are made in `site/sound.js` (`dolphin`, `blow`); how loud they are was worked out and not judged by ear.
+
 ## Checks
 
 ```
