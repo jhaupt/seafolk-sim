@@ -72,7 +72,11 @@ export function makeSim(D){
  // points that can touch the bottom: the keel, and the turn of the bilge on each side, at every other section
  const FEET=[];sec.forEach((q,i)=>{if(i%2||q.low>-.6-yc+.5)return;let b=0;for(let j=1;j<q.n/2;j++)if(q.x[j]-q.y[j]>q.x[b]-q.y[b])b=j;FEET.push([0,q.low,q.z],[q.x[b],q.y[b]-yc,q.z],[-q.x[b],q.y[b]-yc,q.z])});
  // the widest line around her above the water, where fenders hang: [forward of the center of gravity, half breadth]
- const RAIL=S.map(q=>[q.z-zc,Math.max(...q.p.filter(e=>e[1]<2.7).map(e=>e[0]))]),Rz=RAIL.map(q=>q[0]),Rb=RAIL.map(q=>q[1]),R0=Rz[0],R1=Rz[Rz.length-1]+.15;s.beam=b=>b<R0||b>R1?0:lerp(b,Rz,Rb);
+ const RAIL=S.map(q=>[q.z-zc,Math.max(...q.p.filter(e=>e[1]<2.7).map(e=>e[0]))]),Rz=RAIL.map(q=>q[0]),Rb=RAIL.map(q=>q[1]),R0=Rz[0],R1=Rz[Rz.length-1]+.15;s.wide=Math.max(...Rb);s.beam=b=>b<R0||b>R1?0:lerp(b,Rz,Rb);
+ // the same line from her stern round to her stem, with the small dents of the drawing taken out, for what touches her: a thing is pushed off square to her side where it touches, so only the speed into
+ // that side counts and not the speed along it (Justine, 29 December 2026). CONE: which ways she faces at each of its points, as an angle ahead of straight out to the side
+ const EDGE=(()=>{const o=[];for(const q of RAIL){while(o.length>1&&(o.at(-1)[1]-o.at(-2)[1])*(q[0]-o.at(-1)[0])<(q[1]-o.at(-1)[1])*(o.at(-1)[0]-o.at(-2)[0]))o.pop();o.push(q)}return[[R0,0],...o,[R1,0]]})(),
+  Eb=EDGE.slice(1,-1).map(q=>q[0]),Ea=EDGE.slice(1,-1).map(q=>q[1]),lean=(p,q)=>Math.atan2(lerp(p,Eb,Ea)-lerp(q,Eb,Ea),q-p),CONE=RAIL.map((q,i)=>[(i?lean(RAIL[Math.max(0,i-2)][0],q[0]):-Math.PI/2)-.17,(i<RAIL.length-1?lean(q[0],RAIL[Math.min(RAIL.length-1,i+2)][0]):Math.PI/2)+.17]);
  let near=[],nx_=1e9,nz_=0,nt=0,cx_=0,cz_=0;
  const bh=new Float64Array(80),bX=new Float64Array(80),bY=new Float64Array(80);
  // a new knock: after half a second clear of everything, or a good deal harder than the last. The page empties the list
@@ -118,20 +122,26 @@ export function makeSim(D){
    for(const[x,y,z]of FEET){const a=cp*x-sp*y,b=sp*x+cp*y,yy=b*ct+z*st,zz=z*ct-b*st;if(s.hy+yy>lvl+12)continue;const f0=at(a,zz),pen=lvl+f0-s.hy-yy;if(pen<=0)continue;
     const vy=s.dhy+zz*s.dth+a*s.dphi,F=cl_(1.2e5*pen-4e4*vy,0,3e5),vx=vg-s.r*zz-s.dphi*yy,vz=ug+s.r*a+s.dth*yy,q=.45*F/(Math.hypot(vx,vz)+.15);
     const gx=cl_((at(a+2,zz)-at(a-2,zz))/4,-.6,.6),gz=cl_((at(a,zz+2)-at(a,zz-2))/4,-.6,.6),fx=-q*vx-gx*F,fz=-q*vz-gz*F;
-    Y+=F;P+=fx;X+=fz;K+=F*a-fx*yy;M+=F*zz-fz*yy;N+=fz*a-fx*zz;s.ground+=F/(m*G);if(s.rock){const w=Math.hypot(vx,vz);if(w>.3&&s.t-kt>.6&&s.rock(s.x+cs*a-sn*zz,s.z+sn*a+cs*zz))knock(w,0,'rock')}}}
+    Y+=F;P+=fx;X+=fz;K+=F*a-fx*yy;M+=F*zz-fz*yy;N+=fz*a-fx*zz;s.ground+=F/(m*G);if(s.rock){// how fast she closes with it: up its slope, not along it
+     const ga=at(a+1,zz)-at(a-1,zz),gb=at(a,zz+1)-at(a,zz-1),w=(vx*ga+vz*gb)/(Math.hypot(ga,gb)||1);if(w>.05&&s.rock(s.x+cs*a-sn*zz,s.z+sn*a+cs*zz))knock(w,0,'rock')}}}
   // ---- docks, walls, piles and other boats: fenders all round her. Boxes against the hull, then corners and piles against the hull
   s.touch=0;if(s.solids){if(Math.hypot(s.x-nx_,s.z-nz_)>3||s.t-nt>2||s.t<nt){near=s.solids(s.x,s.z,22);nx_=s.x;nz_=s.z;nt=s.t}
    // one that hangs above a low float keeps nothing off
    const pad=(a,b,o)=>{const k=a>0?'port':'stbd';if(!s.fend[k])return 0;const h=o?.top===undefined?9:.55+o.top-(o.float?0:s.tide);return s.hung[k].some(q=>q.on&&Math.abs(q.z-b)<PAD.each&&q.y-PAD.half<h)?PAD.off:0};
-   const push=(a,b,na,nb,pen,soft,q_)=>{const Q=soft?FEND:BARE;const va=vg-s.r*b,vb=ug+s.r*a,vn=va*na+vb*nb,F=cl_(Q[0]*pen+Q[1]*pen*pen-Q[2]*vn,0,2.5e5),ta=va-vn*na,tb=vb-vn*nb,q=Q[3]*F/(Math.hypot(ta,tb)+.06),fa=F*na-q*ta,fb=F*nb-q*tb;P+=fa;X+=fb;N+=fb*a-fa*b;K-=fa*.35;s.touch+=F;if(-vn>s.bump)s.bump=-vn;knock(-vn,soft,q_)};
+   // the speed that counts is the closing speed: hers and the other's, square to where they touch
+   const push=(a,b,na,nb,pen,soft,q_)=>{const Q=soft?FEND:BARE,w=q_.v?(q_.back?-q_.v:q_.v):0,wx=w&&w*q_.ux,wz=w&&w*q_.uz;const va=vg-s.r*b-(cs*wx+sn*wz),vb=ug+s.r*a-(cs*wz-sn*wx),vn=va*na+vb*nb,F=cl_(Q[0]*pen+Q[1]*pen*pen-Q[2]*vn,0,2.5e5),ta=va-vn*na,tb=vb-vn*nb,q=Q[3]*F/(Math.hypot(ta,tb)+.06),fa=F*na-q*ta,fb=F*nb-q*tb;P+=fa;X+=fb;N+=fb*a-fa*b;K-=fa*.35;s.touch+=F;if(-vn>s.bump)s.bump=-vn;knock(-vn,soft,q_)};
    for(const q of near){const dx=q.x-s.x,dz_=q.z-s.z,ca=cs*dx+sn*dz_,cb=-sn*dx+cs*dz_;
-    const inside=(a,b,rad)=>{if(b<R0-rad||b>R1+rad)return;const f=pad(a,b,q),h=lerp(b,Rz,Rb)+f,o=h+rad-Math.abs(a);if(o<=0)return;const e=b>0?R1+rad-b:b-R0+rad,sg=Math.sign(a)||1;if(b<0&&e<o)push(cl_(a,-h,h),R0,0,1,e,0,q);else push(sg*h,b,-sg,0,o,f,q)};
+    // something round, or a corner, against her side: the nearest place on the line round her
+    const inside=(a,b,rad)=>{const A=Math.abs(a),sg=a<0?-1:1;if(b<R0-rad-1||b>R1+rad+1||A>s.wide+rad+1)return;let d=1e9,na=0,nb=0,pa=0,pb=0;
+     for(let i=1;i<EDGE.length;i++){const p=EDGE[i-1],e=EDGE[i],ea=e[1]-p[1],eb=e[0]-p[0],L=ea*ea+eb*eb;if(!L)continue;const t=cl_(((A-p[1])*ea+(b-p[0])*eb)/L,0,1),u=p[1]+ea*t,w=p[0]+eb*t,g=Math.hypot(A-u,b-w);if(g<d-1e-9){d=g;pa=u;pb=w;const l=Math.sqrt(L);na=eb/l;nb=-ea/l}}
+     const inn=b>R0&&b<R1&&A<=lerp(b,Eb,Ea);if(!inn&&d>1e-6){na=(A-pa)/d;nb=(b-pb)/d}const f=pad(a,b,q),o=rad+f+(inn?d:-d);if(o>0)push(sg*pa,pb,-sg*na,-nb,o,f,q)};
     if(q.r){inside(ca,cb,q.r);continue}
     // the box in boat axes: along u, across n
     const ua=cs*q.ux+sn*q.uz,ub=-sn*q.ux+cs*q.uz,cl=-(ca*ua+cb*ub),cn=-(-ca*ub+cb*ua); // where her center of gravity is, along and across the box
     if(Math.abs(cl)>q.l+13||Math.abs(cn)>q.w+13)continue;
-    const hit=(a,b)=>{const l=cl+a*ua+b*ub,n=cn-a*ub+b*ua;if(Math.abs(l)>=q.l||Math.abs(n)>=q.w)return;const oL=Math.abs(cl)>q.l?q.l-Math.sign(cl)*l:99,oN=Math.abs(cn)>q.w?q.w-Math.sign(cn)*n:99;if(oL>90&&oN>90)return;if(oL<oN){const g=Math.sign(cl);push(a,b,g*ua,g*ub,oL,pad(a,b,q),q)}else{const g=Math.sign(cn);push(a,b,-g*ub,g*ua,oN,pad(a,b,q),q)}};
-    for(let i=0;i<RAIL.length;i+=2){const h=RAIL[i][1],b=RAIL[i][0];hit(h+pad(1,b,q),b);hit(-h-pad(-1,b,q),b)}
+    // a point of her side in the box: only a face that the side is turned to there can stop it. Otherwise it is the box's corner that touches her, below
+    const hit=(a,b,c)=>{const l=cl+a*ua+b*ub,n=cn-a*ub+b*ua;if(Math.abs(l)>=q.l||Math.abs(n)>=q.w)return;const faces=(x,y)=>{const t=Math.atan2(-y,a<0?x:-x);return t>c[0]&&t<c[1]},g=Math.sign(cl),k=Math.sign(cn),oL=Math.abs(cl)>q.l&&faces(g*ua,g*ub)?q.l-g*l:99,oN=Math.abs(cn)>q.w&&faces(-k*ub,k*ua)?q.w-k*n:99;if(oL>90&&oN>90)return;if(oL<oN)push(a,b,g*ua,g*ub,oL,pad(a,b,q),q);else push(a,b,-k*ub,k*ua,oN,pad(a,b,q),q)};
+    for(let i=0;i<RAIL.length;i+=2){const h=RAIL[i][1],b=RAIL[i][0];hit(h+pad(1,b,q),b,CONE[i]);hit(-h-pad(-1,b,q),b,CONE[i])}
     for(const e of[-1,1])for(const f of[-1,1])inside(ca+e*q.l*ua-f*q.w*ub,cb+e*q.l*ub+f*q.w*ua,.02)}}
   // ---- docklines: nylon, so they only pull, give a good deal, get stiffer the more they stretch, and part when it is too much
   for(let i=s.lines.length;i--;){const l=s.lines[i],a=l.p[0],b=l.p[2]-zc,dx=l.q[0]-s.x,dz_=l.q[1]-s.z,ea=cs*dx+sn*dz_-a,eb=-sn*dx+cs*dz_-b,ey=.5+l.q[2]-(l.q[3]?0:s.tide)-(s.hy+l.p[1]-yc+b*st-a*sp),d=Math.hypot(ea,eb,ey)||1,na=ea/d,nb=eb/d,o=d-l.L,vn=(vg-s.r*b)*na+(ug+s.r*a)*nb+s.dhy*ey/d;l.d=d;l.T=o>0?Math.max(0,LINE.k1*o/l.L+LINE.k2*(o/l.L)**2-LINE.c*vn):0;

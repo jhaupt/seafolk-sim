@@ -36,5 +36,5 @@ export function makeShips(){
    for(const o of L){const p=place(o,T-(o.by||o).late);if(!p){o.away=true;continue}const v=o.x&&dt&&!o.away?Math.hypot(p[0]-o.x,p[1]-o.z)/dt:0;o.away=false;put(o,p);o.v=v<20?v:0;o.anchored=p[4]===2;
     if(!o.by&&o.v>1){const w=ahead(o,h,75,26);if(w&&!o.warned){o.horn=5;o.warned=true}else if(!w&&!ahead(o,h,110,60))o.warned=false}}
    last=h},
-  // the one that has run her down, if any: her middle, bow and stern against its sides
-  struck(h){for(const o of L){if(o.away||o.v<.3)continue;for(const e of[-8,0,9]){const dx=h.x+h.ux*e-o.x,dz=h.z+h.uz*e-o.z,a=dx*o.ux+dz*o.uz,b=-dx*o.uz+dz*o.ux;if(Math.abs(a)<o.l+.3&&Math.abs(b)<o.w+1)return o}}return null}}}
+  // the one that has run right over her, if any: her middle, bow or stern well inside its sides. A touch is for sim.js, which goes by the closing speed
+  struck(h){for(const o of L){if(o.away||o.v<.3)continue;for(const e of[-8,0,9]){const dx=h.x+h.ux*e-o.x,dz=h.z+h.uz*e-o.z,a=dx*o.ux+dz*o.uz,b=-dx*o.uz+dz*o.ux;if(Math.abs(a)<o.l-.3&&Math.abs(b)<o.w-.6)return o}}return null}}}
