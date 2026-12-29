@@ -2,7 +2,8 @@
 import * as T from 'three';
 import {PLACE,PULL,NOISE} from './shore.js';
 import {craft,parts} from './craft.js';
-import {TOWN,DRAW,GONE,letters} from './greenport.js';
+import * as GP from './greenport.js';
+import * as PJ from './portjeff.js';
 export const W=[.90,.89,.85],BLACK=[.085,.085,.095],RUST=[.20,.14,.11],GRAN=[.56,.47,.37],GREY=[.50,.49,.47],TRIM=[.88,.87,.83],ROOF=[.36,.32,.28],SLATE=[.15,.15,.17],PANE=[.09,.12,.15],LAMP=[.70,.78,.80],IRON=[.16,.16,.17],COPPER=[.30,.42,.37];
 // name, x, z, height of the ground, which way the front looks (world x west, z north)
 export const LIGHTS=[['Orient',-23248,25377,0,[.8,.6]],['Bug',-16317,19400,0,[-.35,-.94]],['Stratford',50575,13860,0,[0,-1]],['Plum',-24286,26516,7.8,[1,0]],['OldField',52025,4636,12.9,[0,1]],['Horton',-4580,16660,22.6,[0,1]]];
@@ -42,19 +43,20 @@ export function prepare(bay,town){// before the docks and houses are drawn: rock
  arm('Orient',[[-3,-6,10,-9],[10,-9,24,-20],[3,7,-9,9],[-9,9,-17,2]],7,2.5);arm('Bug',[[-10,0,10,0],[-6,-7,6,-7],[-6,7,6,7]],7,2.1);arm('Stratford',[[-13,-6,-9,9],[9,-10,14,4]],6,1.8);
  // the plain round pavilion that stood for the carousel
  town.harbor.tanks=town.harbor.tanks.filter(q=>Math.hypot(q[0]+11678,q[1]-18508.3)>2);
- const h=town.houses,S=town.size,gone=[...GONE,[-24289,26516,7],[-24284,26517,7],[52025,4636,7],[-4569,16667,5]];for(const[a,c,o,m]of town.houseSquares)for(let i=o;i<o+m;i++){const x=a*S+h.x[i]/50,z=c*S+h.z[i]/50;if(gone.some(g=>Math.hypot(x-g[0],z-g[1])<g[2]))h.w[i]=h.d[i]=h.h[i]=0}
+ const h=town.houses,S=town.size,gone=[...GP.GONE,...PJ.GONE,[-24289,26516,7],[-24284,26517,7],[52025,4636,7],[-4569,16667,5]];for(const[a,c,o,m]of town.houseSquares)for(let i=o;i<o+m;i++){const x=a*S+h.x[i]/50,z=c*S+h.z[i]/50;if(gone.some(g=>Math.hypot(x-g[0],z-g[1])<g[2]))h.w[i]=h.d[i]=h.h[i]=0}
  for(const l of bay.lights)if(Math.hypot(l.x-52026,l.z-4664)<5){l.x=52025;l.z=4640}}
+const DRAW={...GP.DRAW,...PJ.DRAW},TOWN=()=>[...GP.TOWN,...PJ.TOWN];
 export function drawLights({PIC,U,bay,shore,out,sun}){
- const words=new T.CanvasTexture(letters());words.anisotropy=4;const SU={...shore.SU,sun:{value:sun},eye:{value:new T.Vector3()},dusk:U.dusk,words:{value:words}},grp=new T.Group();out.add(grp);
+ const words=new T.CanvasTexture(GP.letters(PJ.words));words.anisotropy=4;const SU={...shore.SU,sun:{value:sun},eye:{value:new T.Vector3()},dusk:U.dusk,words:{value:words}},grp=new T.Group();out.add(grp);
  const M=new T.ShaderMaterial({uniforms:SU,side:T.DoubleSide,vertexShader:`attribute vec3 nm,tc;attribute vec4 pt;uniform vec3 eye;varying vec3 v,q,l,cl,N;varying float far,kd;${PLACE}void main(){kd=pt.x;cl=tc;l=position;N=mat3(modelMatrix)*nm;N=nm;v=position-eye;q=position;gl_Position=place(vec4(position,1.));${PULL}}`,
   fragmentShader:PIC+`uniform vec3 sun;uniform sampler2D words;uniform float dusk;varying vec3 v,q,l,cl,N;varying float far,kd;${NOISE}${shore.haze}void main(){vec3 n=normalize(N);if(dot(n,v)>0.)n=-n;vec3 c=cl;float near=1.-smoothstep(60.,400.,far);
 if(kd>.5&&kd<1.5&&n.y<.35){float r=floor(l.y/.42),s=(abs(n.x)>abs(n.z)?l.z:l.x)/.8+fract(sin(r*7.7)*31.)*3.,t=fract(sin(dot(vec2(floor(s),r),vec2(12.9,78.2)))*4375.5);float e=min(min(fract(s),1.-fract(s))*.8,min(fract(l.y/.42),1.-fract(l.y/.42))*.42);c*=mix(1.,(.84+.30*t)*mix(.80,1.,smoothstep(.0,.045,e)),near);c=mix(c,c*vec3(1.08,.95,.84),.6*near*step(.7,fract(t*7.)));}
 if(kd>1.5&&kd<2.5){float d=vn(vec3(l.x*1.6,l.y*.22,l.z*1.6));c=mix(c,vec3(.34,.20,.12),smoothstep(.52,.80,d)*.75);}
-if(kd>3.5&&kd<4.5)c=texture2D(words,vec2(cl.x,1.-(cl.z+1.-cl.y)/4.)).rgb;
+if(kd>3.5&&kd<4.5)c=texture2D(words,vec2(cl.x,1.-(cl.z+1.-cl.y)/8.)).rgb;
 if(kd>4.5){float r=floor(l.y/.085),s=(abs(n.x)>abs(n.z)?l.z:l.x)/.24+mod(r,2.)*.5,t=fract(sin(dot(vec2(floor(s),r),vec2(12.9,78.2)))*4375.5),k=1.-smoothstep(10.,60.,far);c*=.86+.28*vn(l*1.3);c=mix(c,c*(.8+.4*t),k);c=mix(c,vec3(.62,.58,.52),k*(1.-smoothstep(.04,.10,min(min(fract(s),1.-fract(s))*2.4,min(fract(l.y/.085),1.-fract(l.y/.085))))));}
 vec3 L=amb*.56+key*.5*max(0.,dot(n,sun));vec3 o=hazy(c*L,v);if(kd>2.5&&kd<3.5)o+=vec3(1.,.86,.62)*dusk*.75;gl_FragColor=vec4(o,1.);}`});
  // everything in world directions, so that the light of the sun needs no turning
- const all=[...LIGHTS,...TOWN].map(([n,x,z,y,f])=>{const l=bay.lights.reduce((a,b)=>Math.hypot(b.x-x,b.z-z)<Math.hypot(a.x-x,a.z-z)?b:a),L=[],base=y,H=(l.h||18)+bay.high(x,z)-base;(MAKE[n]||DRAW[n])(L,H);
+ const all=[...LIGHTS,...TOWN()].map(([n,x,z,y,f])=>{const l=bay.lights.reduce((a,b)=>Math.hypot(b.x-x,b.z-z)<Math.hypot(a.x-x,a.z-z)?b:a),L=[],base=y,H=(l.h||18)+bay.high(x,z)-base;(MAKE[n]||DRAW[n])(L,H);
   const g=parts(L.map(([g,k=0,at])=>{const p=g.attributes.position.array,m=g.attributes.nm.array,put=(c,s,dx,dz)=>{for(let i=0;i<p.length;i+=3){for(const[q,e]of[[p,1],[m,0]]){const X=q[i],Z=q[i+2];q[i]=X*c-Z*s*-1+dx*e;q[i+2]=-X*s+Z*c+dz*e}}};
    if(typeof at==='string')for(let i=2;i<p.length;i+=3)p[i]+=+at.slice(1);if(typeof at==='number')for(let i=2;i<p.length;i+=3)p[i]+=at;if(Array.isArray(at)){const a=at[2]/180*Math.PI;put(Math.sin(a),Math.cos(a),at[0],at[1])}else put(f[1],f[0],0,0);return[g,k]}));
   const o=new T.Mesh(g,M);o.frustumCulled=false;o.renderOrder=1;o.onBeforeRender=()=>{SU.eye.value.copy(shore.eye).sub(o.position);M.uniformsNeedUpdate=true};grp.add(o);return{n,x,z,y:base,o,g,H,far:DRAW[n]?4500:17000}});
