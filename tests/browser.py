@@ -68,7 +68,7 @@ with sync_playwright() as pw:
     p.evaluate(LOST,'ArrowRight'); p.evaluate("dispatchEvent(new MouseEvent('contextmenu',{bubbles:true}))"); ok('a right click lets go of the arrow key',not p.evaluate('vr.keys.ArrowRight'))
     p.evaluate(LOST,'ArrowRight'); p.evaluate(LOST,'ArrowLeft'); ok('the left arrow takes over from the right',not p.evaluate('vr.keys.ArrowRight') and p.evaluate('vr.keys.ArrowLeft')==1); p.keyboard.press('Space'); ok('Space lets go of everything',not p.evaluate('vr.keys.ArrowLeft') and p.evaluate('vr.sim.wheel')==0)
     p.evaluate(LOST,'ArrowRight'); p.evaluate(REP,'ArrowRight'); p.wait_for_timeout(1500); J(2); ok('an arrow key that has gone quiet is let go',not p.evaluate('vr.keys.ArrowRight')); p.keyboard.press('Space')
-    ok('twelve lamps in the cabins, from lamps.bin made for this boat file',p.evaluate('vr.globes.length')==12 and f'"boat":{os.path.getsize(R+"/site/boat-vr.bin")},'.encode() in gzip.open(R+'/site/lamps.bin').read(200))
+    ok('the lamps of the boat design light the cabins, from lamps.bin made for this boat file',p.evaluate('vr.globes.length')>20 and f'"boat":{os.path.getsize(R+"/site/boat-vr.bin")},'.encode() in gzip.open(R+'/site/lamps.bin').read(200))
     # the lines hold her against the motor, one at a time
     p.evaluate('vr.moveTo(vr.bay.starts[0]);vr.setThr(.6)'); J(600); d=p.evaluate('Math.hypot(vr.sim.x-vr.bay.starts[0][1],vr.sim.z-vr.bay.starts[0][2])'); ok(f"60% ahead on four lines: {d:.1f} m from her berth, says "+p.locator('#say').inner_text(),d<1.5 and p.evaluate("vr.sim.lines.length")==4); p.screenshot(path=O+'/lines.png')
     p.click('#tabs >> text=Boat'); J(1)
@@ -91,8 +91,10 @@ with sync_playwright() as pw:
     ok('no controls box, and the rudder is on the Boat page',p.locator('#dock').count()==0 and p.locator('#dash input').count()==0); ok('VMG in the data box: '+p.locator('#n6').inner_text(),'kn' in p.locator('#n6').inner_text())
     p.click('#tabs >> text=Boat'); J(1); a=p.evaluate('vr.sim.fend.stbd'); p.click('#list >> text=Fenders stbd'); J(2); ok('fenders to starboard go in and out',p.evaluate('vr.sim.fend.stbd')!=a and p.evaluate("vr.fenders.filter(f=>f.k==='stbd').every(f=>f.c.visible===vr.sim.fend.stbd)"))
     # her own lights
-    for t in('Running','Steaming','Deck'): p.click(f'#list >> text={t}: off'); J(2)
-    ok('running, steaming and deck lights go on',p.evaluate('vr.lights.run&&vr.lights.steam&&vr.U.flood.value===1'))
+    for t in('Dodger and gates','Running','Red over green','Steaming','Anchor light','Deck'): p.click(f'#list >> text={t}: off'); J(2)
+    ok('all her lights go on',p.evaluate('vr.lights.run&&vr.lights.steam&&vr.lights.mast&&vr.lights.anchor&&vr.U.court.value===1&&vr.U.flood.value===1'))
+    n0=p.evaluate('vr.U.nite.value.toArray()'); p.click('#list >> text=Night lights: red'); J(2); n1=p.evaluate('vr.U.nite.value.toArray()'); p.click('#list >> text=Night lights: white'); J(2); n2=p.evaluate('vr.U.nite.value.toArray()'); p.click('#list >> text=Night lights: off'); J(2); ok('night lights: red, white, off and red again',n0[0]>5*n0[1] and n1[1]>.9 and max(n2)==0)
+    for t in('Red over green','Anchor light'): p.click(f'#list >> text={t}: on'); J(2)
     ok('from the port bow: red and white, not green or the stern light',p.evaluate("(()=>{vr.ui.orb={a:.8,e:.15,d:25};vr.frame(performance.now()+9e6);const L=vr.lights;L.update(vr.out.matrix.clone().invert());return L.seen.filter(q=>q.a>.6).length})()")==2)
     # the anchor, by hand
     p.evaluate("vr.moveTo(vr.bay.open)"); J(2); p.click('#list >> text=Drop the anchor'); J(500); a=p.evaluate('vr.sim.anc'); ok(f"drops the anchor, {a['out']:.0f} m of chain for {a['h']:.1f} m, and neither motor nor sails change",a['out']>=a['h'] and p.evaluate("vr.sim.mode")=='motor')

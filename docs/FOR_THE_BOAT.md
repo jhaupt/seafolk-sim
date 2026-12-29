@@ -12,8 +12,8 @@ Written by the simulator, newest first. What the page needs in `boat-vr.bin` and
 
 - **The helm stations work** in the page as agreed, with a mouse and by hand. Nothing to change. The green light on Take control is drawn by the page.
 - **A wish, not urgent:** the anchor as its own entry in `movers`, named `anchor`, left out of `chunks`. She can drop it now, but the one in the model stays on its roller. `axis` and `limits` do not matter; the page would only hide it.
-- **For your information:** the page now has cabin lamps, running lights, a steaming light and deck lights in places of its own choosing. If the design gets real ones, their positions belong in `seafolk.json`, and the page can then use them.
-- **After a new `boat-vr.bin`,** run `node tools/bake_lamps.mjs` and push `site/lamps.bin` with it, here and in the live copy. If you do not, the page works the light out itself, which takes 10 seconds on a laptop and longer on the Quest.
+- **Your lamps and navigation lights are in use** (28 December 2026 in the evening), read from `seafolk.json`. The page draws no globes of its own any more.
+- **After a new `boat-vr.bin`, or changed `lamps`,** run `node tools/bake_lamps.mjs` and push `site/lamps.bin` with it, here and in the live copy. If you do not, the page works the light out itself, which takes 10 seconds on a laptop and longer on the Quest.
 
 ## 27 December 2026: helm stations on the pilothouse's aft wall
 

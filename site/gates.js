@@ -4,8 +4,8 @@ import {PLACE,PULL} from './shore.js';
 const NEXT=[1,.16,.60],LATER=[.52,.40,1],PAST=[.62,.70,.80];
 export function drawGates({course,out}){
  const G=course.gates,ox=G[0].x,oz=G[0].z,grp=new T.Group();out.add(grp);
- const U={t:{value:0},num:{value:null},cut:{value:-9}};
- const VS=(attrs,body)=>`${attrs}attribute vec4 at;attribute vec3 hue;uniform float t,cut;varying vec3 c;varying vec2 q;varying float far,s,n;${PLACE}
+ const U={t:{value:0},num:{value:null}};
+ const VS=(attrs,body)=>`${attrs}attribute vec4 at;attribute vec3 hue;uniform float t;varying vec3 c;varying vec2 q;varying float far,s,n;${PLACE}
 // a flat picture that faces the eye and stays upright in the world
 vec4 board(vec3 p,vec2 o){vec3 f=normalize((viewMatrix*modelMatrix*vec4(p,1.)).xyz),u=normalize((viewMatrix*modelMatrix*vec4(0.,1.,0.,0.)).xyz),r=normalize(cross(f,u));return place(vec4(p,1.))+projectionMatrix*vec4(r*o.x+u*o.y,0.);}
 void main(){c=hue;s=at.z;n=at.w;q=uv;float d=distance((modelMatrix*vec4(at.x,.5,at.y,1.)).xyz,cameraPosition);${body}${PULL}}`;
@@ -26,9 +26,8 @@ void main(){c=hue;s=at.z;n=at.w;q=uv;float d=distance((modelMatrix*vec4(at.x,.5,
  U.num.value=new T.CanvasTexture(cv);U.num.value.colorSpace=T.NoColorSpace;
  const pin=mesh(new T.PlaneGeometry(1,1),'float z=max(s>.5?4.2:3.,d*(s>.5?.045:.024));gl_Position=board(vec3(at.x,7.6+(s>.5?abs(sin(t*2.4))*.25*z:0.),at.y),vec2(position.x,position.y+.5)*z);','vec2 u=vec2((mod(n,4.)+q.x)/4.,1.-(floor(n/4.)+1.-q.y)/2.);vec4 k=texture2D(num,u);if(k.a<.5)discard;vec3 h=mix(vec3(.05,.03,.14),c,k.r/max(k.a,.01));h=mix(h,vec3(1.),k.g);gl_FragColor=vec4(h,1.);',{},11);
  // the trail of lights to the next gate, which runs toward it
- const dot=mesh(new T.PlaneGeometry(2,2),'vec4 o=place(vec4(at.x,1.5,at.y,1.));float w=pow(.5+.5*sin(t*3.2-n*.8),4.),z=max(.42,d*.0042)*(1.+.7*w);s=w;gl_Position=board(vec3(at.x,1.5,at.y),position.xy*z);if(o.x<cut*o.w)gl_Position=vec4(2.,2.,2.,1.);','float r=length(q-.5)*2.;if(r>1.)discard;gl_FragColor=vec4(r>.68?vec3(.05,.03,.14):mix(c,vec3(1.,.98,.8),s*.8+.2*step(r,.3)),1.);',{},8);
- let sig='';const api={grp,set cut(v){U.cut.value=v}, // lights of the trail left of this, across the picture from -1 to 1, are not drawn: the start screen uses it
-  update(s){grp.visible=course.on&&Math.hypot(s.x-ox,s.z-oz)<9000;if(!grp.visible)return;grp.position.set(ox-s.x,0,oz-s.z);U.t.value=s.t%3600;if(sig===course.next)return;sig=course.next;
+ const dot=mesh(new T.PlaneGeometry(2,2),'float w=pow(.5+.5*sin(t*3.2-n*.8),4.),z=max(.42,d*.0042)*(1.+.7*w);s=w;gl_Position=board(vec3(at.x,1.5,at.y),position.xy*z);','float r=length(q-.5)*2.;if(r>1.)discard;gl_FragColor=vec4(r>.68?vec3(.05,.03,.14):mix(c,vec3(1.,.98,.8),s*.8+.2*step(r,.3)),1.);',{},8);
+ let sig='';const api={grp,update(s){grp.visible=course.on&&Math.hypot(s.x-ox,s.z-oz)<9000;if(!grp.visible)return;grp.position.set(ox-s.x,0,oz-s.z);U.t.value=s.t%3600;if(sig===course.next)return;sig=course.next;
    const B=[],N=[];G.forEach((g,i)=>g.buoys.forEach(b=>{const st=i===sig?1:i<sig?-1:0,q=[[b[0]-ox,b[1]-oz,st,i],st>0?NEXT:st?PAST:LATER];B.push(q);if(st>0||i===sig+1)N.push(q)}));fill(line,B);fill(toy,B);fill(pin,N);fill(glow,N.filter(q=>q[0][2]>0));
    const g=G[sig],a=g.buoys[0],b=g.buoys[1];fill(veil,[[[g.x-ox,g.z-oz,b[0]-a[0],b[1]-a[1]],NEXT]]);
    const L=[],n=Math.floor(g.len/28);for(let i=1;i<n;i++){const f=i/n;L.push([[g.from[0]+(g.x-g.from[0])*f-ox,g.from[1]+(g.z-g.from[1])*f-oz,0,i],[1,.80,.18]])}fill(dot,L)},

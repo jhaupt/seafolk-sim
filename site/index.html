@@ -47,7 +47,7 @@ button{font:inherit;font-weight:600;width:100%;min-height:56px;border:0;border-r
 import * as T from 'three';
 import {MeshBVH} from 'three-mesh-bvh';
 import {makeSim,wrap,D2,LINES,PAD,CRASH,ANCHOR} from './sim.js';
-import {makeBay,makeTown,unpack} from './bay.js';import {makeShore} from './shore.js';import {drawTown} from './town.js';import {drawHarbor} from './harbor.js';import {makeCourse,clock} from './course.js';import {drawGates} from './gates.js';import {makeSky} from './sky.js';import {makeNight} from './night.js';import {makeShade,SHADE,LEVELS} from './shade.js';import {makeSound} from './sound.js';import {makeDiver,MAIL,SUBJECT} from './diver.js';import {makeNav} from './nav.js';import {makeAshore} from './ashore.js';import {sunAt,moonAt,crosses} from './almanac.js';
+import {makeBay,makeTown,unpack} from './bay.js';import {makeShore} from './shore.js';import {drawTown} from './town.js';import {drawHarbor} from './harbor.js';import {makeCourse,clock} from './course.js';import {drawGates} from './gates.js';import {makeSky} from './sky.js';import {makeNight} from './night.js';import {makeShade,SHADE,LEVELS} from './shade.js';import {makeSound} from './sound.js';import {makeDiver,MAIL,SUBJECT} from './diver.js';import {lampKey} from './lamps.js';import {makeNav} from './nav.js';import {makeAshore} from './ashore.js';import {sunAt,moonAt,crosses} from './almanac.js';
 const $=i=>document.getElementById(i),V3=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),clamp=T.MathUtils.clamp;
 // name, feet x y z in meters, facing in degrees (0 forward, 90 to port)
 // name, feet, facing (0 forward, 90 to port), beside her in the water, looking up (on a screen)
@@ -62,10 +62,10 @@ const cv=$('view'),R=new T.WebGLRenderer({canvas:cv,antialias:true,powerPreferen
 R.outputColorSpace=T.LinearSRGBColorSpace;R.setPixelRatio(Math.min(devicePixelRatio,2));R.xr.enabled=true;R.xr.setReferenceSpaceType('local-floor');R.xr.setFoveation(1);
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(75,1,.05,40000),rig=new T.Group();rig.add(cam);scene.add(rig);
 // light: the sun's height sets all of these, in sky.js. amb from the sky, key from the sun or the moon, day how bright it is, dusk 0 to 1 as lamps come on
-const U={day:{value:1},lamp:{value:1},ex:{value:1.15},amb:{value:V3(1,1,1)},key:{value:V3(1,1,1)},dusk:{value:0},glint:{value:V3()},sunb:{value:V3(0,1,0)},flood:{value:0},near:{value:[0,1,2].map(()=>new T.Vector4(0,0,0,0))},sh:{value:null},shM:{value:new T.Matrix4()},shOn:{value:0},shPx:{value:1}},out=new T.Group();out.matrixAutoUpdate=false;scene.add(out);
+const U={day:{value:1},lamp:{value:1},ex:{value:1.15},amb:{value:V3(1,1,1)},key:{value:V3(1,1,1)},dusk:{value:0},glint:{value:V3()},sunb:{value:V3(0,1,0)},flood:{value:0},court:{value:0},nite:{value:V3()},near:{value:[0,1,2].map(()=>new T.Vector4(0,0,0,0))},sh:{value:null},shM:{value:new T.Matrix4()},shOn:{value:0},shPx:{value:1}},out=new T.Group();out.matrixAutoUpdate=false;scene.add(out);
 const SKY=`uniform float day,ex;uniform vec3 amb,key;vec3 tone(vec3 c){c*=ex;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);return sqrt(clamp(c,0.,1.));}
 `;
-const VS=`attribute vec4 col,lit;attribute float deck;uniform float flood;varying vec3 e,sp,ks,sc;uniform mat4 shM;uniform float shOn;varying vec2 q;uniform float day,lamp;uniform vec3 amb,key,sunb;uniform vec4 near[3];
+const VS=`attribute vec4 col,lit;attribute vec4 more;uniform float flood,court;uniform vec3 nite;varying vec3 e,sp,ks,sc;uniform mat4 shM;uniform float shOn;varying vec2 q;uniform float day,lamp;uniform vec3 amb,key,sunb;uniform vec4 near[3];
 void main(){vec4 p=modelMatrix*vec4(position,1.);vec3 n=normalize(mat3(modelMatrix)*normal),v=normalize(p.xyz-cameraPosition);if(dot(n,v)>0.)n=-n;
 float a=lit.x*lit.x*2.,b=lit.y*lit.y*2.;float o=smoothstep(.45,.95,lit.x);// with real shadows there is less light from the sky and more from the sun, as on a clear day
 float sk=shOn*smoothstep(0.,.6,key.r);vec3 A2=amb*amb,K2=key*key,D=mix(A2*.7+K2*.3,A2*mix(vec3(.64),vec3(.19,.215,.26),sk),o);
@@ -73,7 +73,7 @@ float sk=shOn*smoothstep(0.,.6,key.r);vec3 A2=amb*amb,K2=key*key,D=mix(A2*.7+K2*
 float nl=max(0.,dot(n,sunb)),tw=.9+.1*n.y+.04*n.x;ks=K2*nl*tw*col.rgb*col.rgb*mix(vec3(1.7,1.6,1.45)*shOn*smoothstep(.03,.16,lit.x),a*mix(.72,.98,sk)*vec3(1.32,1.35,1.4),o);sc=(shM*vec4(p.xyz+n*.03+sunb*.06,1.)).xyz;
 // lamps on the wharf beside her
 for(int i=0;i<3;i++)if(near[i].w>0.){vec3 g=near[i].xyz-p.xyz;float q=dot(g,g);D+=vec3(1.,.72,.42)*near[i].w*o*(.35+.65*max(0.,dot(n,g)/sqrt(q)))/(1.+q*.09);}
-vec3 E=a*D*vec3(1.32,1.35,1.4)+b*lamp*vec3(1.34,.98,.60)+deck*deck*2.*flood*vec3(1.12,1.04,.90)+(.018+.075*lit.z)*(.12+.45*day*day+.22*lamp*lit.w);E*=tw;
+vec3 E=a*D*vec3(1.32,1.35,1.4)+b*lamp*mix(vec3(1.34,.98,.60),vec3(1.16,1.05,.88),more.w)+2.*(more.x*more.x*flood*vec3(1.12,1.04,.90)+more.y*more.y*court*vec3(1.34,.98,.60)+more.z*more.z*nite)+(.018+.075*lit.z)*(.12+.45*day*day+.22*lamp*lit.w);E*=tw;
 float f=pow(1.-abs(dot(n,v)),4.);e=E*col.rgb*col.rgb;sp=(vec3(.62,.68,.74)*min(1.,a*2.)*amb*amb+vec3(1.,.85,.65)*b*lamp*.6)*(col.a>.9?.22+.4*f:col.a*(.04+.45*f));
 q=uv;gl_Position=projectionMatrix*viewMatrix*p;}`;
 const load1=f=>{const t=new T.TextureLoader().load(f);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;t.generateMipmaps=true;return t},white=new T.DataTexture(new Uint8Array([255,255,255,255]),1,1);white.needsUpdate=true;
@@ -122,7 +122,7 @@ async function load(){
  for(const m of Object.values(mv))(m.parent&&mv[m.parent]?mv[m.parent].g:scene).add(m.g);
  if(H.hull){const h=H.hull,a=arr(h.t),t=new T.DataTexture(new Uint8Array(a),h.nz,h.ny,T.RedFormat);t.minFilter=t.magFilter=T.LinearFilter;t.unpackAlignment=1;t.needsUpdate=true;sea.material.uniforms.hull.value=t}
  (H.screens||[]).forEach((q,i)=>{const c=document.createElement('canvas');c.width=512;c.height=Math.round(512*q.h/q.w);const t=new T.CanvasTexture(c);t.generateMipmaps=false;t.minFilter=T.LinearFilter;const o=new T.Mesh(new T.PlaneGeometry(q.w*.94/1000,q.h*.92/1000),new T.MeshBasicMaterial({map:t,toneMapped:false})),n=V3(...q.n),u=V3(...q.u);o.matrixAutoUpdate=false;o.matrix.makeBasis(u.clone().cross(n),u,n).setPosition(V3(...q.c).divideScalar(1000));(mv.helm?mv.helm.g:scene).add(o);screens.push({c,t,x:c.getContext('2d'),i})});
- shades();cabin(n);nav=makeNav({scene,U,cam});stations(plan.helmStations);
+ shades();cabin(n,plan.lamps);nav=makeNav({scene,U,cam,plan});stations(plan.helmStations);
  for(const n in mv)if(n.startsWith('sail '))mv[n].g.visible=false;if(mv.helm)sim.helmLim=mv.helm.lim.map(v=>v*D2);
  const mb=await mapFile;if(mb){bay=makeBay(mb);ash=makeAshore({bay,s:sim});LIFT.value=.0048;shore=makeShore({PIC,bay,U,sea:sea.material,sun:SUN,out});night=makeNight({U,bay,shore,out});sim.floor=bay.floor;sim.rock=bay.stone;sim.tide=tideAt();
   // she starts at the wharf in Port Jefferson, adrift for the moment that the docks take to load, then tied up
@@ -134,16 +134,14 @@ async function load(){
 }
 // ---- shadows. The light copy of her is made off to one side, so it arrives a moment after she does
 const shadow=makeShade({U});if(matchMedia('(pointer:coarse)').matches)shadow.level=1; // a phone or a Quest: the simpler ones, which Justine likes. They never switch off by themselves
-// ---- the cabin lamps. Where their light falls is worked out ahead in lamps.bin, or here in a worker when the boat is newer than that file
-let nav=null;const globes=[];async function cabin(size){let g=null;const put=(at,each)=>{shapes.forEach(([m,o],i)=>{const a=o.geometry.attributes.lit;if(!a)return;const f=new Uint8Array(a.array.length/4);each(i,a.array,f);a.needsUpdate=true;o.geometry.setAttribute('deck',new T.BufferAttribute(f,1,true))});hangLamps(at)};
- try{const r=await fetch('lamps.bin');if(r.ok){const b=await unpack(await r.blob()),n=new DataView(b).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n)));if(h.boat===size&&h.n.length===shapes.length&&h.n.every((k,i)=>k*4===shapes[i][1].geometry.attributes.lit.array.length))g={h,d:new Uint8Array(b,4+n)}}}catch(e){console.warn('lamps',e)}
- if(g){const t=g.h.n.reduce((a,c)=>a+c,0),from=[];let o=0;for(const k of g.h.n){from.push(o);o+=k}put(g.h.at,(i,a,f)=>{for(let j=0,q=from[i];j<a.length;j+=4,q++){a[j+1]=g.d[q];a[j+3]=g.d[t+q];f[j/4]=g.d[2*t+q]}});return}
+// ---- her lamps, from the boat design. Where their light falls is worked out ahead in lamps.bin, or here in a worker when the boat or her lamps are newer than that file
+let nav=null;const globes=[];async function cabin(size,lamps){let g=null;const key=lampKey(lamps),put=(at,each)=>{shapes.forEach(([m,o],i)=>{const a=o.geometry.attributes.lit;if(!a)return;const f=new Uint8Array(a.array.length);each(i,a.array,f);a.needsUpdate=true;o.geometry.setAttribute('more',new T.BufferAttribute(f,4,true))});globes.push(...at)};
+ try{const r=await fetch('lamps.bin');if(r.ok){const b=await unpack(await r.blob()),n=new DataView(b).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n)));if(h.boat===size&&h.key===key&&h.n.length===shapes.length&&h.n.every((k,i)=>k*4===shapes[i][1].geometry.attributes.lit.array.length))g={h,d:new Uint8Array(b,4+n)}}}catch(e){console.warn('lamps',e)}
+ if(g){const t=g.h.n.reduce((a,c)=>a+c,0),from=[];let o=0;for(const k of g.h.n){from.push(o);o+=k}put(g.h.at,(i,a,f)=>{for(let j=0,q=from[i];j<a.length;j+=4,q++){a[j+1]=g.d[q];a[j+3]=g.d[t+q];for(let c=0;c<4;c++)f[j+c]=g.d[(2+c)*t+q]}});return}
  let w;try{w=new Worker(new URL('lamps.js',location.href),{type:'module'})}catch(e){console.warn('no lamps',e);return}w.onerror=e=>{console.warn('no lamps',e.message);w.terminate()};
- w.onmessage=e=>{w.terminate();put(e.data.at,(i,a,f)=>{const q=e.data.out[i];for(let j=0,k=0;j<a.length;j+=4,k+=3){a[j+1]=q[k];a[j+3]=q[k+1];f[j/4]=q[k+2]}})};w.postMessage({walls:H.chunks,all:shapes.map(q=>q[0]),buf,s:H.s,lo:H.lo})}
-// a small opal globe under a brass rose. They belong to the simulator, not to the design
-function hangLamps(at){const gl=new T.InstancedMesh(new T.SphereGeometry(.045,16,12),new T.ShaderMaterial({uniforms:U,vertexShader:'varying vec3 n,v;void main(){vec4 p=modelMatrix*instanceMatrix*vec4(position,1.);n=normalize(mat3(modelMatrix)*normal);v=normalize(cameraPosition-p.xyz);gl_Position=projectionMatrix*viewMatrix*p;}',fragmentShader:SKY+'uniform float lamp;varying vec3 n,v;void main(){float f=max(0.,dot(normalize(n),normalize(v)));gl_FragColor=vec4(mix(tone(vec3(.55,.53,.48)*(amb*amb*.35+.02)),mix(vec3(1.,.74,.42),vec3(1.,.95,.82),f),lamp),1.);}'}),at.length),
-  br=new T.InstancedMesh(new T.CylinderGeometry(.024,.036,.045,16),new T.ShaderMaterial({uniforms:U,vertexShader:'varying vec3 n;void main(){n=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*modelMatrix*instanceMatrix*vec4(position,1.);}',fragmentShader:SKY+'uniform float lamp;varying vec3 n;void main(){gl_FragColor=vec4(tone(vec3(.42,.28,.11)*(amb*amb*.3+.03+lamp*vec3(1.,.8,.55)*(.35-.25*n.y))),1.);}'}),at.length);
- at.forEach((q,i)=>{gl.setMatrixAt(i,mt.makeTranslation(q.x,q.y,q.z));br.setMatrixAt(i,mt.makeTranslation(q.x,q.y+.062,q.z))});for(const o of[gl,br]){o.frustumCulled=false;scene.add(o)}globes.push(...at)}
+ w.onmessage=e=>{w.terminate();put(e.data.at,(i,a,f)=>{const q=e.data.out[i];for(let j=0,k=0;j<a.length;j+=4,k+=6){a[j+1]=q[k];a[j+3]=q[k+1];for(let c=0;c<4;c++)f[j+c]=q[k+2+c]}})};w.postMessage({walls:H.chunks,all:shapes.map(q=>q[0]),buf,s:H.s,lo:H.lo,lamps})}
+// ankle lights, pilothouse and the light over the chart have a red setting, which leaves the eyes used to the dark
+const NITE=[['off',[0,0,0]],['red',[1.25,.10,.03]],['white',[1.34,.98,.60]]];let nite=0;const niteTo=i=>{nite=i%3;U.nite.value.set(...NITE[nite][1])};niteTo(1);
 function shades(){hang();let w;const sets={all:H.chunks};for(const d of doors)sets['d '+d.name]=H.doors[d.name].meshes;for(const n in mv)if(!/^(sail|throttle|thruster|take|stop) /.test(n))sets['m '+n]=H.movers[n].meshes;
  try{w=new Worker(new URL('casters.js',location.href),{type:'module'})}catch(e){console.warn('no shadows',e);return}w.onerror=e=>{console.warn('no shadows',e.message);w.terminate()};
  w.onmessage=e=>{w.terminate();const all=new T.Box3();for(const k in e.data){const q=e.data[k],g=new T.BufferGeometry();if(!q.i.length)continue;g.setAttribute('position',new T.BufferAttribute(q.p,3));g.setIndex(new T.BufferAttribute(q.i,1));g.computeBoundingBox();all.union(g.boundingBox);shadow.add(g,k==='all'?null:k[0]==='d'?doors.find(d=>d.name===k.slice(2)).g:mv[k.slice(2)].g)}
@@ -225,7 +223,7 @@ const turnBy=d=>()=>{sim.want=(sim.want+d+360)%360;sim.auto=true;sim.hold=''},SE
 // the anchor in words. Four to seven times the depth is the usual amount of chain
 const ancSay=()=>{const k=sim.anc;return k.off?k.want>0?'The anchor is on its way down':'The anchor is off the bottom':k.stuck?'Too much pull for the windlass':`${k.drag>.04?'Dragging':'Holding'}, ${(k.T/98.1).toFixed(0)*10} kg on the chain, ${(k.out/Math.max(1,k.h)).toFixed(1)} times the depth`};
 const light=(t,on,f)=>[`${t}: ${on?'on':'off'}`,f,1,on,2];
-const P1=()=>[H_('Lights'),light('Cabin',U.lamp.value>0,()=>{U.lamp.value=1-U.lamp.value}),...(nav?[light('Running',nav.run,()=>{nav.run=!nav.run}),light('Steaming',nav.steam,()=>{nav.steam=!nav.steam}),light('Deck',U.flood.value>0,()=>{U.flood.value=1-U.flood.value})]:[]),
+const P1=()=>[H_('Lights'),light('Cabin',U.lamp.value>0,()=>{U.lamp.value=1-U.lamp.value}),[`Night lights: ${NITE[nite][0]}`,()=>niteTo(nite+1),1,nite>0,2],light('Dodger and gates',U.court.value>0,()=>{U.court.value=1-U.court.value}),light('Deck',U.flood.value>0,()=>{U.flood.value=1-U.flood.value}),...(nav?[['Running','run'],['Red over green','mast'],['Steaming','steam'],['Anchor light','anchor']].map(([t,k])=>light(t,nav[k],()=>{nav[k]=!nav[k]})):[]),
  H_('Help on board'),['Autopilot: '+(sim.auto?'on':'off'),pilot,1,sim.auto,2],['Crew trims and reefs: '+(crewed()?'on':'off'),()=>crew(!crewed()),1,crewed(),2],...(sim.auto?[['10° to port',turnBy(-10),0,0,3],[Math.abs(sim.awa)>100?'Gybe':'Tack',tack,0,0,3],['10° to stbd',turnBy(10),0,0,3]]:[]),...(XR()?[[rudSay(),()=>{},2,0,2],['Center the rudder',center,0,0,2]]:TOUCH?[['Bow to port',()=>{burst=1.5},0,0,2],['Bow to starboard',()=>{burst=-1.5},0,0,2]]:[]),
  H_('Lines, fenders and anchor'),...(sim.mode==='moored'?[]:[['Tie up here',tieUp,sim.alongside()&&Math.hypot(sim.ug,sim.vg)<.5?0:2,0,1]]),
  ...((sim.lines.length||sim.alongside(5,.7))?Object.keys(LINES).flatMap(k=>{const l=lineOn(k);return[[LINES[k][0]+(l?', '+kilos(l):''),()=>flip(k),0,!!l,2.1],['Haul',()=>sim.adjust(k,-.25),l&&l.T<6e3?1:2,0,4.4],['Ease',()=>sim.adjust(k,.5),l?1:2,0,4.4]]}):[]),
@@ -362,14 +360,6 @@ const quiet=()=>{if(heard.r&&keys[heard.k]&&performance.now()-heard.t>1200){keys
 const front=()=>{ui.orb=null;yaw=pitch=0;cam.rotation.set(0,0,0);cam.updateMatrixWorld()},helmView=()=>{if(!atHelm||ui.orb){front();atHelm=null;sit();yaw=0;pitch=-.12}},leave=()=>{if(ui.orb){front();go(PLACES.find(p=>p[0]==='Pilothouse'))}};
 function chase(){if(ui.orb){leave();return}atHelm=null;off=null;land=null;ui.orb={...OUTVIEW,d:innerWidth<innerHeight?44:OUTVIEW.d}}
 const orbAt=a=>{const o=ui.orb;return V3(o.d*Math.sin(a)*Math.cos(o.e),5+o.d*Math.sin(o.e),o.d*Math.cos(a)*Math.cos(o.e)).applyAxisAngle(UP,-sim.psi*D2)};
-// On the start screen the trail of lights to the first gate runs out of the tail of the k in her name (Justine saw it, 28 December 2026). The view goes a little around her and tilts until a point a good third of the
-// way along the trail is behind the end of the tail, wherever the window has put that, and the lights before it are not drawn. Once aboard the view eases back to the usual one
-const TAIL=[(829.4+86)/932,(328-13)/410];
-function fromTail(dt){const g=course?.gates[0],t=ui.tail,on=!ui.on&&g&&!$('title').hidden;if(gates)gates.cut=-9;if(!on){if(t){const k=Math.exp(-3*dt);t.a*=k;t.e*=k;if(Math.abs(t.a)+Math.abs(t.e)<.0005)ui.tail=null}return}
- const b=$('title').firstElementChild.getBoundingClientRect(),H=innerHeight/2/Math.tan(ui.fov*D2/2),X=(b.left+b.width*TAIL[0]-innerWidth/2)/H,Y=(innerHeight/2-b.top-b.height*TAIL[1])/H;if(!b.width||!b.height)return;
- const P=V3(g.from[0]+(g.x-g.from[0])*.38-sim.x,1.5,g.from[1]+(g.z-g.from[1])*.38-sim.z),see=(a,e)=>{const E=orbAt(ui.orb.a+a),q=V3(0,5,0).sub(E).normalize(),d=P.clone().sub(E).applyAxisAngle(UP,-Math.atan2(-q.x,-q.z)).applyAxisAngle(r1.set(1,0,0),-Math.asin(q.y)-e);return d.z<-1?[d.x/-d.z-X,d.y/-d.z-Y]:null};
- let a=t?.a||0,e=t?.e||0;for(let i=0;i<(t?2:12);i++){const p=see(a,e),u=see(a+.01,e),v=see(a,e+.01);if(!p||!u||!v)return;const A=(u[0]-p[0])*100,B_=(v[0]-p[0])*100,C=(u[1]-p[1])*100,D=(v[1]-p[1])*100,n=A*D-B_*C;if(Math.abs(n)<1e-3)return;a=clamp(a-clamp((p[0]*D-p[1]*B_)/n,-.2,.2),-1.2,1.2);e=clamp(e-clamp((A*p[1]-C*p[0])/n,-.1,.1),-.35,.35)}
- ui.tail={a,e};if(gates)gates.cut=X*H/innerWidth*2}
 // Justine's view from off the port quarter: around her, up, and how far
 const OUTVIEW={a:2.424,e:.452,d:33.55};
 const visit=n=>()=>{const p=PLACES.find(p=>p[0]===n);front();go(p);pitch=(p[4]||0)*D2};
@@ -506,7 +496,7 @@ function float(dt){const s=sim;acc=Math.min(acc+dt,.1);while(acc>=1/120){s.step(
  if(atHelm){const e=V3(...helmEye);if(mv.helm)e.applyMatrix4(mv.helm.g.matrix);const a=atHelm.clone().applyMatrix4(rig.matrixWorld);rig.position.add(e.sub(a));rig.updateMatrixWorld()}
  else if(land){const p=toB(land.x,land.y,land.z);where();rig.position.add(p.sub(feet));rig.updateMatrixWorld();land.px=land.x;land.pz=land.z}
  else if(off){const p=V3(off.x,0,off.z).applyAxisAngle(UP,-s.psi*D2);p.y=.5+off.y;p.applyMatrix4(Bi);where();rig.position.add(p.sub(feet));rig.updateMatrixWorld()}
- if(ui.orb){fromTail(dt);const o=ui.orb,E=orbAt(o.a+(ui.tail?.a||0));E.y=Math.max(E.y,s.height(E.x,E.z)+.8);E.applyMatrix4(Bi);const Q=V3(0,5,0).applyMatrix4(Bi).sub(E).applyQuaternion(cq.copy(rig.quaternion).invert()).normalize();cam.rotation.set(Math.asin(clamp(Q.y,-1,1)),Math.atan2(-Q.x,-Q.z),0,'YXZ');if(ui.tail){cam.rotation.x+=ui.tail.e;cam.updateMatrix()}rig.position.copy(E).sub(r4.copy(cam.position).applyQuaternion(rig.quaternion));rig.updateMatrixWorld()}
+ if(ui.orb){const o=ui.orb,E=orbAt(o.a);E.y=Math.max(E.y,s.height(E.x,E.z)+.8);E.applyMatrix4(Bi);const Q=V3(0,5,0).applyMatrix4(Bi).sub(E).applyQuaternion(cq.copy(rig.quaternion).invert()).normalize();cam.rotation.set(Math.asin(clamp(Q.y,-1,1)),Math.atan2(-Q.x,-Q.z),0,'YXZ');rig.position.copy(E).sub(r4.copy(cam.position).applyQuaternion(rig.quaternion));rig.updateMatrixWorld()}
  if(shore)shore.update(s,cam.getWorldPosition(tv).applyMatrix4(B),U.dusk.value);if(town)town.update(s,land||s);if(harbor)harbor.update(s,land||s);race();if(gates)gates.update(s);if(night){nav?.update(B,shore.eye);night.update(s,shore.eye,U.dusk.value,Bi,town,harbor,nav?.seen)}warps();strands();if(++sc%14===0)for(const q of screens)dash(q);noise(dt);knocks()}
 let sc=0;
 function sit(){if(atHelm){atHelm=null;go(PLACES.find(p=>p[0]==='Pilothouse'));return}off=null;land=null;where();yawR-=Math.atan2(dir.x,dir.z);pose();where();atHelm=loc.clone();expo(1)}
