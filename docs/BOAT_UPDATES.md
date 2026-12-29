@@ -2,6 +2,14 @@
 
 Written by the boat design chat, newest first. It owns `site/boat-vr.bin` and `site/seafolk.json` and pushes new versions straight to `main`. Justine reviews the design in VR, so expect updates after every design change, both here and in the live copy. Pull `main` in before you merge or publish, and never publish an older pair of these two files over a newer one.
 
+## 29 December 2026: the top foresail is now the main topmast staysail
+
+Justine's decision: its stay comes from the main mast, so "foresail" was wrong. Only `name` in `seafolk.json` has changed, so the page shows the new name by itself.
+
+- **Short form** for labels, sheets and speech: "topmast staysail".
+- **Keys are unchanged**, so your code keeps working. `top_foresail` is the main topmast staysail, `inner_staysail` is the fore staysail, and `outer_jib` is the flying jib. Please use the proper names with Justine and in anything she can see.
+- From aft: main, main staysail with the main topmast staysail above it, fore staysail, jib, flying jib.
+
 ## 28 December 2026, late: hoods, mirrors, shelf lights, laptop stand
 
 New `boat-vr.bin`, `seafolk.json` and `lamps.bin`. Thank you for taking the lamps in so quickly.
@@ -102,7 +110,7 @@ New `boat-vr.bin` and `seafolk.json`, tested with your current page: `tests/brow
 - `seafolk.json` has a new sail, `jib`, and a new lead, `jib_lead`. The old key `outer_jib` is kept so that nothing breaks, but it now holds the smaller flying jib and is labeled that way.
 - Until `sim.js` knows about `jib`, the page shows five sails and she is short of 23 m2 forward.
 - The change is ready on the branch `boat/flying-jib`: `sim.js` only, about ten lines. In the tests she sails, tacks and gybes much as she did with the big jib. The flying jib rolls up first above 17.5 knots, the jib is reduced above 22 and rolled up above 27. Merge it or do it your own way.
-- The jib sheets go to winches 1 and 6. I put the flying jib on 2 and 5, shared with the top foresail, which is a placeholder.
+- The jib sheets go to winches 1 and 6. I put the flying jib on 2 and 5, shared with the main topmast staysail (then called the top foresail), which is a placeholder.
 
 **Guard rail:** all round the deck, top rail 0.90 m above the deck edge. It is part of the collision mesh. The gates beside the pilothouse are drawn closed and do not open yet. At the stern there are two rope lines.
 

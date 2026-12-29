@@ -36,7 +36,7 @@ sails={}
 def tri(n):
     V=B['rig.sails.'+n][0]; V=np.unique(V.round(3),axis=0); V=V[V[:,0]>=0]; return V[:,1:]
 # model name -> (key in seafolk.json, label). The two older keys stay so that sim.js keeps working
-nm=dict(main=('main','Main'),main_staysail=('main_staysail','Main staysail'),fore_staysail=('inner_staysail','Fore staysail'),top_foresail=('top_foresail','Top foresail'),jib=('jib','Jib'),flying_jib=('outer_jib','Flying jib'))
+nm=dict(main=('main','Main'),main_staysail=('main_staysail','Main staysail'),fore_staysail=('inner_staysail','Fore staysail'),top_foresail=('top_foresail','Main topmast staysail'),jib=('jib','Jib'),flying_jib=('outer_jib','Flying jib'))
 for n,(key,l) in nm.items():
     p=tri(n); head=p[p[:,0].argmax()]; low=p[p[:,0]<p[:,0].min()+.25*np.ptp(p[:,0])]; tack=low[low[:,1].argmax()]; clew=low[low[:,1].argmin()] if n!='top_foresail' else p[p[:,0].argmin()]
     if n=='top_foresail': tack=np.array([14.25,2.695]); 

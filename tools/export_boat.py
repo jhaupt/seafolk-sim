@@ -16,7 +16,7 @@ def lin(h): c=np.array([int(h[i:i+2],16) for i in(1,3,5)])/255; return c**2.2
 G2=[('partitions.louver_door_port','Louver door, port'),('partitions.louver_door_stbd','Louver door, starboard'),('partitions.aft_head_door','Aft head door'),('partitions.machinery_door','Machinery room door'),('aft_head.shower_door','Shower door'),('saloon.stairs_flight','Stairs'),('pilothouse.companionway.travel','Companionway hatch'),('interior.sole_hatches','Sole hatches'),('interior.pump_hatch','Pump hatch')]
 CW=('hatch','hatch_pane','hatch_oring','dog_stbd','dog_port','dog_top','hatch_pane_frame')
 RUD=('rudder','rudder_skins','quadrant','quadrant_port','head','hub','handle','rod','rod_bolt_front','rod_bolt_back','lock_pin','extension_stop','tab_tendons_tiller')
-SAIL={'main':'Main','main_staysail':'Main staysail','fore_staysail':'Fore staysail','top_foresail':'Top foresail','jib':'Jib','flying_jib':'Flying jib'}
+SAIL={'main':'Main','main_staysail':'Main staysail','fore_staysail':'Fore staysail','top_foresail':'Main topmast staysail','jib':'Jib','flying_jib':'Flying jib'}
 OUT='pilothouse.outside_helm.'; WORD={'port':'port','stbd':'starboard'}; ANCHOR=re.compile(r'anchor\.part')
 def outside(n):
     # helm stations on the aft wall: (mover name, joint name), or None for the parts that stay still
