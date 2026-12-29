@@ -9,6 +9,8 @@ export function makeAshore({bay,s}){
   // the houses and bridges, once town.bin is there
   town(t){const h=t.houses,S=t.size;for(const[a,c,o,n]of t.houseSquares)for(let i=o;i<o+n;i++){const x=a*S+h.x[i]/50,z=c*S+h.z[i]/50,k=h.a[i]/255*Math.PI,q={x,z,ux:Math.cos(k),uz:Math.sin(k),l:h.w[i]/40,w:h.d[i]/40,y:h.y[i]/20,h:h.h[i]/10},m=Math.floor(x/Q)+','+Math.floor(z/Q);H.has(m)?H.get(m).push(q):H.set(m,[q])}
    for(const[k,x,z,X,Z,w,a,b]of t.lines)if(k===3){const l=Math.hypot(X-x,Z-z)||.01;BR.push({x:(x+X)/2,z:(z+Z)/2,ux:(X-x)/l,uz:(Z-z)/l,l:l/2,w:w/2,top:a,top2:b,k})}cx=1e9},
+  // walls and decks that another file draws (sinai.js)
+  add({solid,decks}){for(const q of solid){const m=Math.floor(q.x/Q)+','+Math.floor(q.z/Q);H.has(m)?H.get(m).push(q):H.set(m,[q])}BR.push(...decks);cx=1e9},
   // rail: a wide wharf has a timber .30 m high along its edge, which town.js draws
   // the highest thing under somebody whose feet are at y. A dock can be climbed from the water, a bridge cannot
   top(x,z,y=3.5){near(x,z);const g=.5+bay.floor(x,z)-s.tide,w=.5+(s.height(x-s.x,z-s.z)-.5)*.5;let r=g>w?{y:g+.03,k:'land'}:{y:w+.02,k:'water'};
