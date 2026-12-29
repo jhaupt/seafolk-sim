@@ -21,7 +21,7 @@ const tanker=()=>{const L=TANKER.len,B=TANKER.beam/2,o=craft(L,B*2).hull(SHIP(B)
  for(const g of[-1,1])for(const h of[.55,1.1])o.bar([g*(B-.3),8+h,-58],[g*(B-.3),8+h,L*.38],.05,W,3);return parts([[bow(o,L).done()]])};
 // a towline: down from the stern into the water. It hangs deep between the two
 const sag=(o,a,z,k)=>{const L=[...Array(7)].map((_,i)=>{const u=i/6;return[a[0]*(1-u),a[1]-(a[1]+1.6)*u*u,a[2]+z*u]});return o.line(L,.055,k,4)};
-const tug=()=>{const L=TUG.len,o=craft(L,TUG.beam).hull([[0,3.7,1.7,3.4],[.25,4.6,1.65,4.3],[.55,4.65,2.05,4.25],[.8,3.8,3.0,2.7],[.94,1.9,3.8,.8],[1,.15,4.15,.06]],{rake:1.6,deep:1.4,n:13,deck:[.30,.16,.13],low:INK,band:HULL,foot:INK});
+const tug=()=>{const L=TUG.len,o=craft(L,TUG.beam).hull([[0,3.7,1.7,3.4],[.25,4.6,1.65,4.3],[.55,4.65,2.05,4.25],[.8,3.8,3.0,2.7],[.94,1.9,3.8,.8],[1,.004,4.15,.004]],{rake:1.6,deep:.45,n:13,deck:[.30,.16,.13],low:INK,band:HULL,foot:INK});
  o.house(1.9,2.9,[3.0,2.3,-4.5,8.2],[3.0,2.2,-4.5,7.9],W,[.62,.64,.63],{y:[.46,.72],n:5,f:3,off:.04}).house(4.8,2.5,[2.4,1.9,.5,7.0],[2.3,1.7,.5,6.6],W,W,{y:[.40,.70],n:3,f:3,off:.04}).house(7.3,2.6,[1.9,1.5,1.8,6.0],[2.1,1.7,1.6,6.4],W,W,{y:[.28,.82],n:3,f:3,aft:true,off:.04}).box(0,9.9,3.9,4.6,.16,5.4,[.66,.16,.12]);
  for(const g of[-1,1])o.house(4.8,4.4,[.62,.62,-3.4,-1.6],[.50,.50,-3.6,-1.9],[.66,.16,.12],INK).shift(g*1.7);
  o.bar([0,10,2.6],[0,17.5,2.4],.16,W,5,.08).bar([-1.2,13.2,2.5],[1.2,13.2,2.5],.06,W,3).box(0,12.2,3.0,2.2,.18,.3,W).bar([1.5,10,2],[1.6,14,1.9],.03,W,3);
@@ -34,4 +34,12 @@ const scow=()=>{const L=SCOW.len,B=SCOW.beam,h=2.3,o=craft(L,B),S=[[-.5,1],[-.45
  {const n=36,m=10,H=(x,z)=>{let y=1.7;for(const[a,b,r]of[[-.4,-26,7.6],[.5,-17.5,8.0],[-.2,-8.5,7.4],[.3,.8,8.2],[-.4,10,7.7],[.2,18.8,8.1],[-.2,27,7.2]])y=Math.max(y,r*.62-Math.hypot(x-a,(z-b))*.62+1.9);return y+.16*Math.sin(x*3.1+z*1.7)*Math.sin(z*2.3-x)};o.sheet([...Array(n+1)].map((_,i)=>[...Array(m+1)].map((_,j)=>{const x=(j/m-.5)*2*(w-.2),z=(i/n-.5)*2*(l-.2);return[x,h+H(x,z)-.6,z]})),[.56,.47,.36])}
  for(const g of[-1,1]){o.bar([g*(B/2-1),h,-L/2+1.5],[g*(B/2-1),h+.9,-L/2+1.5],.25,INK,6);o.bar([g*(B/2-1),h+.4,L/2-1],[0,.6,L/2+9],.05,WIRE,4)}o.bar([0,.6,L/2+9],[0,-1.4,L/2+20],.06,BUFF,4);
  for(const z of[-L/2+2,L/2-2])o.bar([0,h,z],[0,h+3.4,z],.08,W,4);return parts([[o.done()]])};
-export const makeShapes=()=>({freighter:freighter(),tanker:tanker(),tug:tug(),scow:scow()});
+// a research vessel: white over blue, a big working deck aft with a frame that swings the submersible over the stern
+const research=()=>{const L=RESEARCH.len,B=RESEARCH.beam/2,o=craft(L,B*2).hull([[0,B*.86,1.7,B*.8],[.3,B,1.6,B*.96],[.55,B,2.2,B*.92],[.8,B*.8,3.3,B*.5],[.94,B*.38,4.1,B*.14],[1,.004,4.5,.004]],{rake:2.6,deep:.4,n:14,deck:[.30,.42,.38],low:W,band:HULL,foot:BOTTOM});
+ o.house(2.0,2.6,[B*.82,B*.66,-1.5,L*.5-7],[B*.82,B*.62,-1.5,L*.5-7.4],W,[.62,.66,.66],{y:[.42,.70],n:7,f:5,off:.04}).house(4.6,2.5,[B*.70,B*.52,0,L*.5-9],[B*.68,B*.50,0,L*.5-9.4],W,W,{y:[.40,.72],n:5,f:5,off:.04}).house(7.1,2.5,[B*.60,B*.46,1.5,L*.5-9.8],[B*.68,B*.54,1.3,L*.5-9.4],W,W,{y:[.30,.82],n:4,f:5,aft:true,off:.04});
+ o.bar([0,9.6,3],[0,17,2.6],.18,W,5,.08).bar([-1.6,13,2.8],[1.6,13,2.8],.08,W,4).box(0,11.4,3.4,2.4,.2,.35,W).house(4.6,3.4,[.8,.7,-3.4,-1.4],[.65,.6,-3.5,-1.7],[.14,.30,.44],INK);ball_(o,[1.5,10.6,1.8],.75);
+ for(const g of[-1,1])o.bar([g*(B-.7),1.6,-L*.5+2.2],[g*(B-1.0),7.4,-L*.5-.4],.22,BUFF,5);o.bar([-(B-1),7.4,-L*.5-.4],[B-1,7.4,-L*.5-.4],.26,BUFF,5).bar([0,7.3,-L*.5-.4],[0,5.6,-L*.5-.4],.03,WIRE,3);
+ o.bar([2.6,1.7,-6],[2.6,5.4,-6],.35,BUFF,7).bar([2.6,5.3,-6],[-1.6,7.2,-10],.22,BUFF,4,.12).box(-2.2,1.6,-5.4,2.4,2.3,3.6,[.70,.34,.12]).box(.6,1.6,-10,1.8,.9,2.2,STEEL);o.rail([.02,.16,.30],1.05,.03,W);o.rail([.72,.82,.92],1.0,.03,W);return parts([[o.done()]])};
+const ball_=(o,[x,y,z],r)=>o.sheet([...Array(6)].map((_,i)=>{const b=i/5*Math.PI,R=Math.sin(b)*r+.001;return[...Array(10)].map((_,j)=>{const a=j/9*6.28318;return[x+Math.cos(a)*R,y+Math.cos(b)*r,z+Math.sin(a)*R]})}),W);
+export const RESEARCH={len:34,beam:9};
+export const makeShapes=()=>({research:research(),freighter:freighter(),tanker:tanker(),tug:tug(),scow:scow()});

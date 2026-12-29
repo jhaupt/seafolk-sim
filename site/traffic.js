@@ -55,9 +55,9 @@ export function makeTraffic({bay}){
   const a=Math.atan2(-(o.ux*w[1]-o.uz*w[0]),-(o.ux*w[0]+o.uz*w[1])),b=Math.abs(a);o.boom+=(Math.sign(a)*cl((b-.6)*.62+.12,.10,1.4)-o.boom)*Math.min(1,dt*2);o.heel+=(-Math.sign(a)*Math.max(0,Math.sin(b))*cl(s.kn/60,.03,.30)-o.heel)*Math.min(1,dt);return b<.5?.25:.6+.4*Math.sin(Math.min(b,1.9))}
  // the ends of the North Ferry's slips: where, and which way is out. The ferry's end stops 20 m from its middle
  const slips=NF.flatMap(R=>[0,1].map(e=>{const p=R.at(e?R.L:0),d=R.dir(e?R.L:0),g=e?-1:1;return{x:p[0]-g*d[0]*22,z:p[1]-g*d[1]*22,ux:g*d[0],uz:g*d[1],len:1,beam:1}}));
- const api={F,S,pots,slips,ships,get classes(){return classes},POTS,
+ const extra=[],api={F,S,extra,pots,slips,ships,get classes(){return classes},POTS,
   // what she can run into, for bay.solids: the ferries and the ships
-  near(x,z,r){return[...F.filter(o=>!o.away&&Math.hypot(o.x-x,o.z-z)<r+o.l),...ships.near(x,z,r)]},
+  near(x,z,r){return[...F.filter(o=>!o.away&&Math.hypot(o.x-x,o.z-z)<r+o.l),...ships.near(x,z,r),...extra.filter(o=>o.solid&&Math.hypot(o.x-x,o.z-z)<r+o.l)]},
   season(n){year=n;key=null},
   // s: the simulation. now: the clock, in ms. k: changes when somebody sets the clock. dayl: 1 by day, 0 at night
   update(s,dt,now,k,dayl){

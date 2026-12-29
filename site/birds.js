@@ -26,6 +26,7 @@ const new_=()=>craft(1,1,10),M_={
  // one that sits in the nest, and the fish that is brought there
  brood(){const b=new_();tube(b,[[-.30,.10,.02,.02],[-.14,.12,.07,.06],[.02,.16,.085,.085],[.10,.24,.055,.06],[.13,.31,.040,.042],[.18,.33,.038,.038],[.215,.32,.012,.014]],(i,j)=>i>=4&&i<8?WHITE:j>3?WHITE:BROWN);b.bar([0,.322,.205],[0,.295,.235],.013,BLACK,5,.003);for(const g of[-1,1])b.bar([g*.036,.338,.19],[g*.042,.32,.10],.011,BROWN,4);return[[b.done(),0]]},
  fish(){const b=new_();tube(b,[[-.17,-.10,.004,.035],[-.12,-.10,.010,.012],[0,-.10,.022,.045],[.10,-.10,.020,.036],[.15,-.10,.004,.006]],GRAY);return[[b.done(),0]]}};
+export const gullShape=()=>parts(M_.gull());
 const MAX={osprey:6,gull:26,stand:60,cormorant:40,duck:70,hen:70,swan:12,nest:14,brood:14,fish:6};
 export function drawBirds({PIC,U,bay,town,shore,out,sun}){
  const SU={...shore.SU,sun:{value:sun},eye:{value:shore.eye}},grp=new T.Group();out.add(grp);

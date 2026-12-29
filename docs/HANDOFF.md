@@ -280,11 +280,22 @@ Virtual Justine, Justine's own idea (28 December 2026): a diver in full gear who
 
 ### The wind vane
 
-On top of the main mast, above its lights (Justine, 29 December 2026): the dark point into the wind, the red tail away from it. It shows the apparent wind (`sim.awa`), as the instruments do, and swings and settles by itself. `vaneUp` and `vaneTurn` in `site/index.html`. Its size, 1.3 m, two or three times the usual so that it can be read from the deck, and its shape are chosen here and are not in the boat design.
+On top of the main mast, above its lights (Justine, 29 December 2026): the dark point into the wind, the red tail away from it. It shows the apparent wind (`sim.awa`), as the instruments do, and swings and settles by itself. `vaneUp` and `vaneTurn` in `site/index.html`. It is 584 mm long, as the Windex XL is, a real one sold for boats of 40 to 100 feet (Justine asked for a real size). Its shape is drawn simply here and is not in the boat design. From the deck it is small, as it would be; the instruments show the same.
 
 ### Where a headset begins at Mt. Sinai
 
 Choosing Mt. Sinai Harbor in the headset puts you on the pier, about halfway between her and Ralph's, facing her (Justine, 29 December 2026; facing her is a guess). The spot is the fifth entry of that line in `b.starts` in `site/bay.js`; any other berth can have one too. On a screen nothing changes. The page itself still opens in Port Jefferson.
+
+### What turns up on the water
+
+Justine's idea (29 December 2026): `site/finds.js` decides, moves and draws, `site/creatures.js` has the shapes, and the larger boats go through `traffic.extra` and are drawn by `site/fleet.js`. In open water, once in a while and one at a time: seals, a pod of bottlenose dolphins, a feeding frenzy (bunker, diving gulls, sometimes a humpback), a field of lobster pots, a dive boat with its flag on a float, a research vessel with a submersible, windsurfers and kites, a race under spinnakers or a few catboats, and jet skis with something to say.
+
+- `#finds` at the end of the page's address brings one after another within seconds, `#finds=seals` only that kind. The names are the keys of `K`.
+- They are meant to stay rare: the first after 4 to 7 minutes of open water, then every 5 to 11 (`EVERY`). `w` in each kind is how likely it is in spring, summer, fall and winter. All of this is judged, not measured.
+- Animals and habits are to be true to eastern Long Island (Justine): harbor and gray seals from fall to spring and never sea lions, bottlenose dolphins from spring to fall, humpbacks after bunker. Only the talking dolphin is excepted.
+- Jet skis come in summer by day near the beaches in `BEACHES`. What they shout is in `INSULTS`: funny, never crude. They go round her and leave after a minute or so.
+- Nothing here can be hit but the dive boat and the research vessel. Animals, people, pots and small craft get out of her way or are put beside her, so nobody is ever run down.
+- `tests/browser.py` calls each one, sails at it and checks that it keeps clear and goes.
 
 ### The dolphin
 
