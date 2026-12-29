@@ -65,7 +65,7 @@ float r=pow(1.-max(0.,dot(N,V)),4.);E*=mix(.25,1.,k.a);s+=(vec3(.62,.68,.74)*amb
   // legs
   for(const[i,S,g]of[[0,'L',1],[1,'R',-1]]){const u=((s.ph/2+(i?.5:0))%1+1)%1,st=.56;let z,y=0,pt=0;if(u<st){z=.5-u/st;}else{const v=(u-st)/(1-st);z=-.5+ease(v);y=Math.pow(Math.sin(Math.PI*Math.min(1,v*1.02)),.8)*.27;pt=(v<.55?.42*Math.sin(Math.PI*v/.55):-.30*Math.sin(Math.PI*(v-.55)/.45))}
    z*=STEP*2*st*A;y*=A;pt*=A;const on=y<.012;if(on&&!s.down[i]&&A>.25)flop(grp,i,A);s.down[i]=on;
-   const T_=V3(g*(.105+.035)-.0,R0.footL.y+y,z-.02),G=R0['leg'+S].clone().sub(R0.hips).applyQuaternion(H.quaternion).add(H.position),yaw=g*.30;
+   const T_=V3(g*(R0.footL.x+.035),R0.footL.y+y,z-.02),G=R0['leg'+S].clone().sub(R0.hips).applyQuaternion(H.quaternion).add(H.position),yaw=g*.30;
    const Q=limb('leg'+S,{n:'shin'+S,e:'foot'+S},G,T_,V3(Math.sin(yaw)*1.2,.15,1),H.quaternion);q.setFromEuler(e.set(pt,yaw,0,'YXZ'));e.order='XYZ';B['foot'+S].quaternion.copy(Q).invert().multiply(q);
    // the blade: a springy thing that lags behind the foot, droops, slaps the floor and shivers
    const v=(y-s.lift[i])/Math.max(dt,.004);s.lift[i]=y;const n=Math.max(1,Math.ceil(dt/.008)),h=dt/n;for(let k=0;k<n;k++){s.finv[i]+=(-260*(s.fin[i]-(y>.02?.22:0))-9*s.finv[i]+v*(v>0?52:30))*h;s.fin[i]+=s.finv[i]*h}
@@ -76,9 +76,9 @@ float r=pow(1.-max(0.,dot(N,V)),4.);E*=mix(.25,1.,k.a);s+=(vec3(.62,.68,.74)*amb
   eu('armL',-.10*Math.sin(w)*A-.15*talk,0,r+sway*.12);eu('foreL',f1*1.5,-.3*talk,.05);eu('handL',-.1,0,.25*A);
   eu('armR',.10*Math.sin(w)*A-.15*talk-.2*wv,0,-l+sway*.12);eu('foreR',f2*1.5*(1-wv),.3*talk,-wv*(.95+.42*Math.sin(t*9)));eu('handR',-.1,-wv*1.2,-.25*A-wv*.2*Math.sin(t*9-.6));
   // the head finds the one she is talking to
-  a.copy(head).sub(grp.position).applyQuaternion(q.copy(grp.quaternion).invert());const far=Math.hypot(a.x,a.z),ty=Math.atan2(a.x,a.z),hy=s.look&&Math.abs(ty)<2?cl(ty,-1.15,1.15):0,hx=s.look?cl(-Math.atan2(a.y-1.60,far),-.5,.5):.10*A;s.hy+=(hy-s.hy)*Math.min(1,dt*5);s.hx+=(hx-s.hx)*Math.min(1,dt*5);
+  a.copy(head).sub(grp.position).applyQuaternion(q.copy(grp.quaternion).invert());const far=Math.hypot(a.x,a.z),ty=Math.atan2(a.x,a.z),hy=s.look&&Math.abs(ty)<2?cl(ty,-1.15,1.15):0,hx=s.look?cl(-Math.atan2(a.y-1.42,far),-.5,.5):.10*A;s.hy+=(hy-s.hy)*Math.min(1,dt*5);s.hx+=(hx-s.hx)*Math.min(1,dt*5);
   eu('neck',s.hx*.35-.04*A,s.hy*.4,sway*.05);eu('head',s.hx*.65+talk*.03*Math.sin(t*3.1),s.hy*.6,sway*.06+talk*.04*Math.sin(t*1.9));
-  eu('jaw',talk*(.05+.10*Math.max(0,Math.sin(t*13)*Math.sin(t*5.3+1))),0,0);s.blink-=dt;if(s.blink<-.14)s.blink=1.5+Math.random()*4;eu('lids',s.blink<0?1.15*Math.sin(Math.PI*cl(-s.blink/.14,0,1)):0,0,0)}
+  {const o_=Math.min(1,talk*1.3*(.12+.95*Math.max(0,Math.sin(t*13)*Math.sin(t*5.3+1))));B.jaw.scale.set(1,o_,1).multiplyScalar(o_>.05?1:.001)}s.blink-=dt;if(s.blink<-.14)s.blink=1.5+Math.random()*4;{const o_=s.blink<0?Math.sin(Math.PI*cl(-s.blink/.14,0,1)):0;B.lids.scale.set(1,o_,1).multiplyScalar(o_>.1?1:.001)}} // both shut away to a point inside her head when not in use
  // ---- can they see that spot, or her
  const PT=[.25,.95,1.65],o=V3(),v=V3();function seen(p,v_,pad=0){for(const h of PT){o.set(p.x,p.y+h,p.z).sub(v_.head);const l=o.length();o.divideScalar(l||1);if(v_.view(p.x,p.y+h,p.z,pad)&&cast(v_.head,o,l)>l-.25)return true}return false}
  const go=(to,from)=>{const r=reach(from,s.state==='leave'?s.eye:null);if(!r.D.has(to))return false;s.path=way(r,to);s.i=1;s.goal=to;return true};

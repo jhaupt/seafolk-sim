@@ -6,17 +6,16 @@ import numpy as np
 V = lambda *a: np.array(a, float)
 HERE = os.path.dirname(os.path.abspath(__file__))
 
-LOOK = dict(  # Virtual Justine, by eye from photographs that Justine sent. The photographs are not kept here
-    height=1.702,      # barefoot and without the hat
-    skin=(.74, .485, .365), lips=(.60, .27, .25), hair=(.040, .023, .016), brow=(.105, .062, .045), iris=(.115, .055, .027),
-    long=1.13,         # how much longer the face is from the eyes down
-    face_w=.975, jaw_w=1.0, chin=0.0, nose=1.10, cheek=1.12)
+LOOK = dict(  # Virtual Justine, a cartoon. Skin, eyes and hair by eye from photographs that Justine sent, which are not kept here; the rest is made up to be cute (Justine, 28 December 2026)
+    height=1.702,      # barefoot and without the hat, which is where the top of the hair is
+    skin=(.90, .625, .505), blush=(.92, .36, .30), hair=(.052, .026, .016), sheen=(.125, .062, .036), brow=(.050, .026, .018), iris=(.20, .078, .026), rim=(.045, .018, .008), glow=(.52, .23, .075), lips=(.56, .17, .15), inside=(.20, .022, .025), tongue=(.72, .22, .20))
+SHORT = V(.88, .83, .92)  # the body is modeled at a grown-up's measures, then squeezed: a small body under a big head
 SUIT, TRIM, HAT, TANK, VEST, RUBBER, METAL, FIN = (.045, .05, .06), (.86, .56, .06), (.44, .060, .038), (.88, .60, .07), (.060, .066, .078), (.05, .05, .055), (.62, .63, .64), (.88, .62, .05)
 GLOVE = (.60, .74, .05)
 
 # ---- bones: name, parent, where it turns
 BONES = [('hips', None, (0, .93, 0)), ('spine', 'hips', (0, 1.06, -.005)), ('chest', 'spine', (0, 1.21, -.01)), ('neck', 'chest', (0, 1.435, -.01)), ('head', 'neck', (0, 1.505, .005)),
-         ('jaw', 'head', (0, 1.545, .02)), ('lids', 'head', (0, 1.602, .062)),
+         ('jaw', 'head', (0, 0, 0)), ('lids', 'head', (0, 0, 0)),
          ('armL', 'chest', (.165, 1.385, -.01)), ('foreL', 'armL', (.262, 1.135, -.015)), ('handL', 'foreL', (.325, .905, .025)),
          ('armR', 'chest', (-.165, 1.385, -.01)), ('foreR', 'armR', (-.262, 1.135, -.015)), ('handR', 'foreR', (-.325, .905, .025)),
          ('legL', 'hips', (.088, .90, 0)), ('shinL', 'legL', (.10, .495, .012)), ('footL', 'shinL', (.105, .095, -.02)), ('finL', 'footL', (.115, .03, .20)),
@@ -96,61 +95,76 @@ def hand(p):
         a = H + V(.022, -.088, z + .004); b = a + V(.006, -l * .55, z * .10); c = b + V(-.008, -l * .5, z * .05); d = melt(d, np.minimum(cone(q, a, b, .0108, .0100), cone(q, b, c, .0100, .0082)), .008)
     a = H + V(.006, -.035, .034); return melt(d, np.minimum(cone(q, a, a + V(-.004, -.035, .026), .0135, .0115), cone(q, a + V(-.004, -.035, .026), a + V(-.010, -.064, .032), .0115, .0088)), .012)
 
-# ---- the head
-E = V(.0318, 1.602, .0705)  # her left eye
-def low(p): q = p.copy(); y = p[..., 1] - E[1]; q[..., 1] = E[1] + np.where(y < 0, y / LOOK['long'], y); return q
+# ---- the head, at its real size
+C = V(0, 1.43, 0)
+E = V(.079, 1.400, .1520)  # her left eye
+TURN = 21  # how far each eye faces outward
 def face(p):
-    p = low(p)
-    w, j = LOOK['face_w'], LOOK['jaw_w']
-    d = egg(p, (0, 1.632, -.004), (.074 * w, .098, .092)); d = melt(d, egg(p, (0, 1.572, .022), (.058 * w * j, .075, .066)), .04)
-    d = melt(d, egg(p, (0, 1.522 - LOOK['chin'], .060), (.022 * j, .016, .018)), .035); d = melt(d, cone(p, (0, 1.42, -.012), (0, 1.55, -.012), .046, .046), .025)
-    for q in (p, flip(p)):
-        d = melt(d, egg(q, (.042 * w, 1.572, .058), (.024, .021, .018 * LOOK['cheek'])), .028)  # cheeks
-        d = -melt(-d, egg(q, E + V(0, 0, .022), (.021, .0125, .017)), .014)  # eye sockets
-        d = melt(d, cone(q, (.014, 1.624, .080), (.045, 1.625, .067), .0055, .005), .014)  # brow bones
-        ear = egg(rot(q, (.074, 1.595, -.008), 1, 22), (.0765 * w, 1.597, -.010), (.0085, .029, .018)); ear = -melt(-ear, egg(q, (.088 * w, 1.600, -.004), (.008, .017, .010)), .008); d = melt(d, ear, .008)
-    n = LOOK['nose']; d = melt(d, cone(p, (0, 1.612, .083), (0, 1.578, .100 + .006 * n), .0065, .0092 * n), .014)
-    for q in (p, flip(p)): d = melt(d, egg(q, (.0095 * n, 1.5735, .094), (.0072, .0066, .0085)), .007)
-    d = melt(d, egg(p, (0, 1.5458, .0822), (.0245, .0040, .0092)), .008); d = melt(d, egg(p, (0, 1.5380, .0805), (.0205, .0052, .0094)), .007)  # lips
-    return d
-def mouth(p):  # the lips once more in finer steps, just over the face, with the line between them
-    d = face(p) - .0005; p = low(p); m = tube(p * V(1, 1, 0), curve([(-.029, 1.5450, 0), (-.015, 1.5422, 0), (0, 1.5414, 0), (.015, 1.5424, 0), (.030, 1.5480, 0)], 5), 0)  # the line of the mouth, a little higher on her left
-    return d + .0024 * np.exp(-(m / .0016)**2) * smooth(.04, .06, p[..., 2])
+    d = egg(p, C, (.192, .222, .182))
+    for q in (p, flip(p)): d = melt(d, egg(q, (.088, 1.322, .080), (.092, .078, .080)), .06)  # cheeks
+    d = melt(d, egg(p, (0, 1.252, .105), (.052, .036, .046)), .06); d = melt(d, cone(p, (0, 1.12, -.012), (0, 1.26, -.012), .050, .050), .02)
+    return melt(d, egg(p, (0, 1.352, .184), (.0170, .0140, .0170)), .016)  # a button of a nose
+def front(x, y, f=face):  # how far forward the face is there
+    a, b = np.full(np.shape(x), .02), np.full(np.shape(x), .30)
+    for _ in range(26): m = (a + b) / 2; k = f(np.stack([x, y, m], -1)) < 0; a, b = np.where(k, m, a), np.where(k, b, m)
+    return a
 def face_color(p):
-    p = low(p)
-    o = np.tile(V(*LOOK['skin']), (len(p), 1)); lip = smooth(1.15, .92, np.sqrt((p[:, 0] / .0275)**2 + ((p[:, 1] - 1.5418 - 3.5 * p[:, 0]**2) / .0080)**2)) * (p[:, 2] > .06)
-    rosy = np.exp(-(((np.abs(p[:, 0]) - .042) / .018)**2 + ((p[:, 1] - 1.570) / .016)**2)) * (p[:, 2] > .02) + .7 * np.exp(-(p[:, 0] / .012)**2 - ((p[:, 1] - 1.577) / .012)**2) * (p[:, 2] > .08)
-    o += rosy[:, None] * V(.05, -.055, -.05); return o + lip[:, None] * (V(*LOOK['lips']) - o)
-def mouth_color(p):
-    q = low(p); o = face_color(p); m = tube(q * V(1, 1, 0), curve([(-.029, 1.5450, 0), (-.015, 1.5422, 0), (0, 1.5414, 0), (.015, 1.5424, 0), (.030, 1.5480, 0)], 5), 0); return o * (1 - .62 * np.exp(-(m / .0013)**2))[:, None]
+    o = np.tile(V(*LOOK['skin']), (len(p), 1)); f = p[:, 2] > .02; r = .62 * np.exp(-((np.abs(p[:, 0]) - .118)**2 + ((p[:, 1] - 1.318) * 1.25)**2) / .030**2) * f + .30 * np.exp(-(p[:, 0]**2 + (p[:, 1] - 1.352)**2) / .016**2) * f
+    return o + r[:, None] * (V(*LOOK['blush']) - o)
 def face_w(p):
-    p = low(p)
-    w = np.zeros((len(p), len(NAME))); j = smooth(1.5425, 1.5390, p[:, 1]) * smooth(.0, .05, p[:, 2]) * smooth(1.492, 1.512, p[:, 1]); n = smooth(1.520, 1.480, p[:, 1]) * (1 - j)
-    w[:, NAME.index('jaw')] = j; w[:, NAME.index('neck')] = n; w[:, NAME.index('head')] = 1 - j - n; return w
-def drawn(p, lines, up):  # strands that lie on the skin, drawn from the front: points x, y and how thick
-    f = np.abs(face(p)) - up; d = np.full(len(p), 9.); q = p * V(1, 1, 0)
-    for L_ in lines:
-        c = curve([(x, y, 0) for x, y, _ in L_], 6); w = np.interp(np.linspace(0, 1, len(c)), np.linspace(0, 1, len(L_)), [t for _, _, t in L_])
-        for a, b, ra, rb in zip(c, c[1:], w, w[1:]): d = np.minimum(d, cone(q, a, b, ra, rb))
-    return np.maximum(np.maximum(d, f), -p[:, 2])
-ARCH = [(.0140, 1.6258, .0021), (.026, 1.6288, .0022), (.038, 1.6290, .0018), (.0515, 1.6235, .0009)]
-def brows(p): return drawn(p, [ARCH, [(-x, y, t) for x, y, t in ARCH]], .0016)
-def fringe(p): return drawn(p, [[(x, 1.690, k), (x + a * .30, 1.664, k * .9), (x + a * .65, (1.664 + y) / 2, k * .7), (x + a, y, .0006)] for x, a, y, k in ((-.024, -.034, 1.618, .0042), (-.016, -.030, 1.630, .0030), (-.010, -.018, 1.633, .0024), (-.006, -.006, 1.639, .0018), (.002, .010, 1.636, .0022), (.008, .024, 1.631, .0032), (.018, .032, 1.626, .0036), (.028, .032, 1.616, .0044))], .0030)
+    w = np.zeros((len(p), len(NAME))); n = smooth(1.235, 1.17, p[:, 1]); w[:, NAME.index('neck')] = n; w[:, NAME.index('head')] = 1 - n; return w
+EYE = V(.0445, .0565, .0230)
+def eye(p, k=0.): return egg(rot(p, E, 1, -TURN), E, EYE + k)
+def eye_color(p):
+    q = rot(p, E, 1, -TURN) - E; x, y = q[:, 0] + .0005, q[:, 1] - .001; r = np.hypot(x, y * .94); o = np.tile(V(.93, .92, .90), (len(p), 1)); o *= (1 - .30 * smooth(.030, .052, q[:, 1]))[:, None]
+    i = V(*LOOK['iris']) + (V(*LOOK['glow']) - V(*LOOK['iris'])) * (smooth(.004, -.026, y) * smooth(.012, .022, r))[:, None]; dab = lambda d, R, c: o + smooth(R + .0008, R - .0008, d)[:, None] * (c - o)
+    o = dab(r, .0360, V(*LOOK['rim'])); o = dab(r, .0325, i); o = dab(r, .0172, V(.010, .008, .008))
+    for a, b, c in ((.011, .0165, .0100), (-.0135, -.0150, .0052)): o = dab(np.hypot(q[:, 0] + .0005 - a, q[:, 1] - b), c, V(1.6, 1.6, 1.6))
+    return o
+def on_eye(a, k):  # a point on the edge of the eye, k times as wide, on whichever is in front
+    q = E + V(EYE[0] * k * np.cos(a), EYE[1] * k * np.sin(a), 0); q[0] = E[0] + (q[0] - E[0]) * np.cos(np.radians(TURN)); x, y = np.array([q[0]]), np.array([q[1]]); q[2] = max(front(x, y)[0], front(x, y, eye)[0]); return q
+def stroke(p, P, r, w=1.):
+    d = np.full(len(p), 9.); r = np.interp(np.linspace(0, 1, len(P)), np.linspace(0, 1, len(r)), r)
+    for a, b, u, v in zip(P, P[1:], r, r[1:]): d = np.minimum(d, cone(p, a, b, u, v))
+    return d
+LASH = [on_eye(np.radians(a), 1.0) for a in np.linspace(168, 22, 16)]; LASH += [LASH[-1] + V(.010, .004, -.004), LASH[-1] + V(.020, .012, -.012)]
+WING = [on_eye(np.radians(44), 1.0), on_eye(np.radians(44), 1.0) + V(.010, .012, -.003), on_eye(np.radians(44), 1.0) + V(.017, .021, -.008)]
+def lash(p): return np.minimum(stroke(p, LASH, (.0016, .0044, .0058, .0062, .0050, .0012)), stroke(p, WING, (.0040, .0030, .0010)))
+LIDTOP = E[1] + EYE[1] * .97
+def lid(p): return np.maximum(eye(p, .0030), -(p[:, 2] - .12))
+def lid_color(p):
+    q = rot(p, E, 1, -TURN) - E; o = np.tile(V(*LOOK['skin']) * .94, (len(p), 1)); o[q[:, 1] < -.0385 + 9 * q[:, 0]**2] = LOOK['brow']; return o
+def on_face(P, up=.001): return [V(x, y, front(np.array([x]), np.array([y]))[0] + up) for x, y, *_ in curve([(x, y, 0) for x, y in P], 6)]
+BROW = on_face([(.034, 1.484), (.062, 1.497), (.094, 1.497), (.124, 1.482)], .002); SMILE = on_face([(-.050, 1.303), (-.028, 1.288), (0, 1.2825), (.028, 1.289), (.052, 1.307)]); LIP = on_face([(-.018, 1.262), (0, 1.2595), (.018, 1.262)], -.0015)
+def brows(p): return stroke(np.where(p[:, :1] < 0, flip(p), p), BROW, (.0052, .0072, .0066, .0018))
+def smile(p): return np.minimum(stroke(p, SMILE, (.0024, .0036, .0040, .0036, .0024)), stroke(p, LIP, (.0008, .0030, .0008)))
+MOUTH = V(0, 1.290, front(np.zeros(1), np.array([1.275]))[0])  # opens downward from here when she talks
+def mouth(p): return np.maximum(egg(p, MOUTH + V(0, 0, -.004), (.033, .036, .0095)), p[:, 1] - MOUTH[1])
+def mouth_color(p):
+    o = np.tile(V(*LOOK['inside']), (len(p), 1)); o[np.hypot(p[:, 0] / 1.25, p[:, 1] - MOUTH[1] + .034) < .0165] = LOOK['tongue']; o[(p[:, 1] > MOUTH[1] - .0085) & (np.abs(p[:, 0]) < .025)] = (.93, .92, .88); return o
+def crown(x, y, up): return V(x, y, front(np.array([x]), np.array([y]), lambda p: egg(p, C + V(0, .005, -.004), (.200, .230, .190)))[0] + up)
+def lock(P, R, n=5):
+    c = curve(P, n); return lambda p: stroke(p, c, R)
+LOCKS = [lock([(g * .172, 1.56, .030), (g * .200, 1.44, .052), (g * .207, 1.31, .066), (g * .196, 1.18, .098), (g * .165, 1.06, .128), (g * .150 + b, y, .132)], (.022, .034, .037, .034, .027, .006)) for g, b, y in ((1, .004, .905), (-1, .004, .930))]
+LOCKS += [lock([(g * .180, 1.55, -.005), (g * .215, 1.40, .005), (g * .222, 1.24, .020), (g * .212, 1.10, .050), (g * .205, y, .078)], (.020, .034, .036, .030, .005)) for g, y in ((1, .985), (-1, 1.000))]
+LOCKS += [lock([(np.sin(a) * .16, 1.52, np.cos(a) * .15 - .01), (np.sin(a) * .200, 1.36, np.cos(a) * .185 - .01), (np.sin(a) * .200, 1.20, np.cos(a) * .180 - .01), (np.sin(a) * .185, 1.03 + .02 * np.sin(a * 9), np.cos(a) * .165 - .01)], (.030, .040, .040, .012)) for a in np.linspace(np.radians(108), np.radians(252), 9)]
+BANG = [lock([crown(x, 1.585, .004), crown(x + a * .35, 1.545, .010), crown(x + a * .75, (1.545 + y) / 2 - .004, .012), crown(x + a, y, .004)], (.021, .0205, .0155, .0022)) for x, a, y in ((-.128, -.034, 1.452), (-.100, -.026, 1.474), (-.068, -.020, 1.487), (-.036, -.012, 1.494), (-.006, .006, 1.500), (.026, .014, 1.494), (.060, .022, 1.488), (.094, .028, 1.474), (.126, .036, 1.450))]
 def hair(p):
-    # falls from under the cap to the shoulders behind, where the tank is, and in two long locks in front
-    low_ = 1.42; d = egg(p, (0, 1.635, -.012), (.086, .105, .100)); fall = np.full(len(p), 9.)
-    for i, a in enumerate(np.linspace(-1.0, 1.0, 17)):
-        t = np.pi + a * 1.72; x, z = np.sin(t), np.cos(t); e = .5 + .5 * np.sin(i * 7.3); fall = melt(fall, tube(p, curve([(x * .077, 1.665, z * .090 - .012), (x * (.088 + .003 * e), 1.59, z * .100 - .014), (x * (.090 + .010 * e), 1.48, z * .098 - .016), (x * (.086 + .012 * e), low_ + .03 * e, z * .092 - .010)], 5), .0155), .012)
-    for g in (1, -1):
-        for x, z, y, k in ((0, 0, 1.215, .0150), (.016, -.008, 1.245, .0135), (-.013, .003, 1.262, .0120)):
-            c = curve([(g * .080, 1.655, .012), (g * (.087 + x * .4), 1.57, .022 + z), (g * (.092 + x), 1.475, .055 + z), (g * (.094 + x), 1.40, .110 + z), (g * (.088 + x), 1.31, .150 + z), (g * (.080 + x), y, .152 + z)], 6); w = k * np.interp(np.linspace(0, 1, len(c)), [0, .75, 1], [1, .95, .25])
-            for a, b, ra, rb in zip(c, c[1:], w, w[1:]): fall = melt(fall, cone(p, a, b, ra, rb), .016)
-    d = melt(np.maximum(d, -(p[:, 1] - 1.60)), fall, .016); return np.maximum(d, -box(p, (0, 1.56, .115), (.0605, .125, .085), .03)) + .0007 * np.sin(np.arctan2(p[:, 0], p[:, 2]) * 40)
+    d = egg(p, C + V(0, .006, -.012), (.204, .234, .196)); d = np.maximum(d, -box(p, (0, 1.36, .16), (.150, .165, .135), .06)); d = np.maximum(d, 1.24 - p[:, 1])
+    for f in LOCKS: d = melt(d, f(p), .010)
+    return d + .0012 * np.sin(np.arctan2(p[:, 0], p[:, 2] + .01) * 46)
+def bangs(p):
+    d = None
+    for f in BANG: v = f(p); d = v if d is None else melt(d, v, .003)
+    return d
+def hair_color(p):  # a band of light around it, broken into strands
+    a = np.arctan2(p[:, 0], p[:, 2] + .01); y = p[:, 1] - 1.375 - .012 * np.sin(a * 13) - .007 * np.sin(a * 31 + 1); k = .85 * np.exp(-(y / .030)**2) + .25 * smooth(1.12, .92, p[:, 1]); o = np.tile(V(*LOOK['hair']), (len(p), 1)); return o + k[:, None] * (V(*LOOK['sheen']) - o)
+def bang_color(p): k = .8 * np.exp(-((p[:, 1] - 1.522 - .006 * np.sin(p[:, 0] * 95)) / .012)**2); o = np.tile(V(*LOOK['hair']), (len(p), 1)); return o + k[:, None] * (V(*LOOK['sheen']) - o)
 def hat(p):
-    # a knitted watch cap, tall and a little slack, with a turned up brim
-    a = np.arctan2(p[:, 0], p[:, 2] + .008); rib = .0017 * np.abs(np.sin(a * 24)); q = rot(p, (0, 1.66, -.01), 0, -9)
-    d = egg(q, (0, 1.672, -.012), (.0935, .112, .108)); d = melt(d, egg(q, (.004, 1.765, -.022), (.045, .034, .046)), .05); d = both(d, 1.660 - q[:, 1]) - .001 - rib
-    b = both(np.abs(egg(q, (0, 1.660, -.010), (.0975, .16, .1115))) - .0078, np.abs(q[:, 1] - 1.669) - .0205, .008); return np.minimum(d, b - .0035 - rib)
+    # a knitted watch cap, a little slack at the top, with a turned up brim
+    a = np.arctan2(p[:, 0], p[:, 2] + .012); rib = .0036 * np.abs(np.sin(a * 17)); q = rot(p, (0, 1.58, -.01), 0, -11)
+    d = egg(q, (0, 1.575, -.012), (.209, .180, .200)); d = melt(d, egg(q, (.006, 1.738, -.030), (.070, .040, .070)), .07); d = both(d, 1.575 - q[:, 1], .02) - .002 - rib
+    b = both(np.abs(egg(q, (0, 1.575, -.012), (.214, .40, .205))) - .016, np.abs(q[:, 1] - 1.597) - .036, .018); return np.minimum(d, b - .004 - rib)
 
 # ---- the gear
 def torso(p): o = limbs(p); return melt(melt(o['chest'], o['spine'], .05), o['hips'], .05)
@@ -165,31 +179,32 @@ def belt(p):
     for x, z in ((.105, .075), (-.105, .075), (.150, .0), (-.150, .0)): d = np.minimum(d, box(rot(p, (x, .99, z), 1, np.degrees(np.arctan2(x, z + .02))), (x, .99, z + .012), (.027, .030, .016), .007))
     return d
 belt_mark = lambda p: .026 - torso(p)
+DOWN = V(0, .13, .035)  # the tank sits this much lower and further back, clear of her head
 T0, T1 = (0, .985, -.222), (0, 1.40, -.222)
-def tank(p): return melt(np.maximum(cone(p, T0, T1, .087, .087), .955 - p[:, 1]), cone(p, (0, 1.44, -.222), (0, 1.505, -.222), .033, .026), .04)
+def tank(p): p = p + DOWN; return melt(np.maximum(cone(p, T0, T1, .087, .087), .955 - p[:, 1]), cone(p, (0, 1.44, -.222), (0, 1.505, -.222), .033, .026), .04)
 def tank_color(p):
-    o = np.tile(V(*TANK), (len(p), 1)); o[np.abs(p[:, 1] - 1.36) < .012] = (.86, .85, .80); o[p[:, 1] < 1.005] = RUBBER; return o
+    p = p + DOWN; o = np.tile(V(*TANK), (len(p), 1)); o[np.abs(p[:, 1] - 1.36) < .012] = (.86, .85, .80); o[p[:, 1] < 1.005] = RUBBER; return o
 def metal(p):
-    d = np.minimum(cone(p, (0, 1.50, -.222), (0, 1.545, -.222), .017, .017), cone(p, (0, 1.527, -.222), (-.050, 1.527, -.222), .011, .011)); d = np.minimum(d, cone(p, (0, 1.527, -.222), (0, 1.527, -.172), .017, .020))
+    p = p + DOWN; d = np.minimum(cone(p, (0, 1.50, -.222), (0, 1.545, -.222), .017, .017), cone(p, (0, 1.527, -.222), (-.050, 1.527, -.222), .011, .011)); d = np.minimum(d, cone(p, (0, 1.527, -.222), (0, 1.527, -.172), .017, .020))
     for y in (1.13, 1.30): d = np.minimum(d, np.maximum(np.abs(np.hypot(p[:, 0], p[:, 2] + .222) - .0895) - .0028, np.abs(p[:, 1] - y) - .017))
-    return np.minimum(d, box(p, (0, .990, .118), (.021, .021, .007), .004))
-HOSE = curve([(-.02, 1.527, -.180), (-.13, 1.545, -.15), (-.205, 1.47, -.05), (-.175, 1.33, .100), (-.115, 1.235, .170), (-.075, 1.275, .158)])
-HOSE2 = curve([(.02, 1.527, -.180), (.12, 1.53, -.16), (.205, 1.40, -.10), (.205, 1.20, .02), (.165, 1.05, .125), (.150, .93, .140)])
+    return d
+HOSE = curve([(-.02, 1.397, -.215), (-.15, 1.40, -.20), (-.262, 1.36, -.07), (-.225, 1.29, .080), (-.115, 1.235, .170), (-.075, 1.275, .158)])
+HOSE2 = curve([(.02, 1.397, -.215), (.14, 1.40, -.20), (.225, 1.33, -.10), (.205, 1.20, .02), (.165, 1.05, .125), (.150, .93, .140)])
 def rubber(p):
     d = np.minimum(tube(p, HOSE, .0068), tube(p, HOSE2, .0062)); c = V(-.066, 1.292, .154); d = np.minimum(d, np.maximum(cone(p, c + V(0, 0, -.004), c + V(0, 0, .022), .036, .033), -(p[:, 2] - c[2]) - .016)); d = np.minimum(d, box(p, c + V(0, -.006, -.020), (.017, .010, .018), .007))
-    d = np.minimum(d, box(rot(p, (.150, .885, .143), 0, -6), (.150, .885, .143), (.030, .052, .012), .010)); return np.minimum(d, cone(p, (-.050, 1.527, -.222), (-.076, 1.527, -.222), .016, .016))
+    d = np.minimum(d, box(rot(p, (.150, .885, .143), 0, -6), (.150, .885, .143), (.030, .052, .012), .010)); return np.minimum(d, cone(p, (-.050, 1.397, -.257), (-.076, 1.397, -.257), .016, .016))
 def rubber_color(p):
     o = np.tile(V(*RUBBER), (len(p), 1)); c = V(-.066, 1.292, .154); r = np.hypot(p[:, 0] - c[0], p[:, 1] - c[1]); o[(r < .024) & (p[:, 2] > c[2] + .035)] = TRIM
     for y in (.907, .862): o[(np.hypot(p[:, 0] - .150, p[:, 1] - y) < .017) & (p[:, 2] > .148)] = (.80, .82, .78)
     return o
 def about(p, c, deg): return rot(p, c, 0, deg)
-MC = V(0, 1.432, .092)
+MC = V(0, 1.315, .150)
 def mask(p):
     # hanging around her neck: pushed up on the forehead is how a diver says that something is wrong
-    q = about(p, MC, -34); d = None
-    f = np.sqrt((q[:, 0] / 1.55)**2 + (q[:, 1] - MC[1])**2); nose = egg(q, MC + V(0, -.030, .010), (.017, .022, .022)); d = np.maximum(np.abs(f - .042) - .0065, np.abs(q[:, 2] - MC[2]) - .020); d = np.minimum(d, np.maximum(nose, -(q[:, 2] - MC[2]) - .02))
-    return np.minimum(d, ring(p, (0, 1.440, -.012), .092, .0050, (0, 1, .42), (1, .95)))
-def glass(p): q = about(p, MC, -34); return np.maximum(np.sqrt((q[:, 0] / 1.55)**2 + (q[:, 1] - MC[1])**2) - .038, np.abs(q[:, 2] - MC[2] - .010) - .0022)
+    q = about(p, MC, -20); d = None
+    f = np.sqrt((q[:, 0] / 1.55)**2 + (q[:, 1] - MC[1])**2); nose = egg(q, MC + V(0, -.038, .010), (.022, .028, .026)); d = np.maximum(np.abs(f - .054) - .0080, np.abs(q[:, 2] - MC[2]) - .020); d = np.minimum(d, np.maximum(nose, -(q[:, 2] - MC[2]) - .02))
+    return np.minimum(d, ring(p, (0, 1.385, .012), .125, .0055, (0, 1, .55), (.95, 1.1)))
+def glass(p): q = about(p, MC, -20); return np.maximum(np.sqrt((q[:, 0] / 1.55)**2 + (q[:, 1] - MC[1])**2) - .049, np.abs(q[:, 2] - MC[2] - .008) - .0065)
 def boot(p):  # the foot pocket of a fin
     d = melt(cone(p, (.105, .058, -.055), (.110, .050, .090), .045, .050), box(p, (.112, .036, .13), (.055, .026, .085), .022), .03); return np.maximum(d, -(p[:, 1] - .010))
 def blade(p):
@@ -197,26 +212,24 @@ def blade(p):
     d = np.maximum.reduce([np.abs(x) - w, np.abs(y) - .0060 + .001 * t, .13 - z, z - .625 + .55 * np.abs(x)**1.35]); rail = np.maximum.reduce([np.abs(np.abs(x) - w + .004) - .0065, np.abs(y) - .015 * (1 - .55 * t), .13 - z, z - .60]); rib = np.maximum.reduce([np.abs(np.abs(x) - w * .36) - .004, np.abs(y) - .009 * (1 - .5 * t), .13 - z, z - .50]); return np.minimum(np.minimum(d, rail), rib)
 def fin_w(p):
     w = np.zeros((len(p), len(NAME))); b = smooth(.17, .42, p[:, 2]); w[:, NAME.index('finL')] = b; w[:, NAME.index('footL')] = 1 - b; return w
-def eye(p): return L(p - E - V(0, 0, -.0035)) - .0137
-def eye_color(p):
-    q = p - E - V(0, 0, -.0035); o = np.tile(V(.86, .85, .82), (len(p), 1)); r = np.hypot(q[:, 0], q[:, 1]); f = q[:, 2] > 0; o[f & (r < .0066)] = LOOK['iris']; o[f & (r < .0068) & (r > .0056)] = V(*LOOK['iris']) * .45; o[f & (r < .0030)] = (.015, .015, .015); return o
-def lid(p):  # the upper lid, which comes down by turning about the eyes
-    q = p - E - V(0, 0, -.0035); d = np.maximum(np.abs(L(q) - .0150) - .0011, -(q[:, 1] - .0070 + .10 * q[:, 2])); return np.maximum(d, -q[:, 2] - .001)
-def lid_color(p): q = p - E - V(0, 0, -.0035); o = np.tile(V(*LOOK['skin']) * .93, (len(p), 1)); o[q[:, 1] < .0072 + .0008] = V(*LOOK['brow']) * .5; return o
-def necklace(p):  # a gold ring on a fine chain, over the suit
-    b = np.abs(body(p) - .0015) - .0017; q = p * V(1, 1, 0); d = np.maximum(tube(q, curve([(-.060, 1.440, 0), (-.030, 1.375, 0), (0, 1.352, 0), (.030, 1.375, 0), (.060, 1.440, 0)], 6), .0013), b)
-    return np.maximum(np.minimum(d, np.maximum(np.abs(np.hypot(p[:, 0], p[:, 1] - 1.339) - .0125) - .0020, b - .0008)), -p[:, 2])
-
 flat = lambda c: lambda p: np.tile(V(*c), (len(p), 1))
+# her body and gear are given at a grown-up's measures: S squeezes them
+U = lambda p: p / SHORT
+def S(f, mm, lo, hi, col, gloss, bones, twin):
+    g = lambda p: f(U(p)) * .88; g.__name__ = f.__name__; k = MARK.get(f); h = lambda p: col(U(p)); w = lambda p: bones(U(p)); MARK.update({g: lambda p: k(U(p)) * .88} if k else {}); return g, mm, tuple(V(*lo) * SHORT), tuple(V(*hi) * SHORT), h, gloss, w, twin
+MARK = {body: suit_mark, vest: vest_mark, belt: belt_mark}  # where the yellow lines are
+h_ = rigid('head')
 # shape, size of a step in mm, from, to, color, shine, bones, mirrored
-P = [(body, 17, (-.42, .03, -.20), (.42, 1.48, .20), suit_color, .30, SMOOTH, 0), (hand, 7, (.28, .72, -.05), (.39, .95, .11), flat(GLOVE), .25, rigid('handL'), 1),
-     (face, 5, (-.10, 1.44, -.115), (.10, 1.75, .125), face_color, .10, face_w, 0), (mouth, 1.7, (-.036, 1.506, .055), (.036, 1.560, .115), mouth_color, .22, face_w, 0), (brows, 1.7, (-.056, 1.612, .04), (.056, 1.640, .10), flat(LOOK['brow']), .05, rigid('head'), 0), (fringe, 1.9, (-.075, 1.615, .02), (.075, 1.690, .11), flat(LOOK['hair']), .25, rigid('head'), 0),
-     (hair, 7.5, (-.14, 1.19, -.14), (.14, 1.70, .19), flat(LOOK['hair']), .25, None, 0), (hat, 5.5, (-.125, 1.60, -.15), (.125, 1.83, .13), flat(HAT), .02, rigid('head'), 0),
-     (vest, 11, (-.24, .97, -.17), (.24, 1.46, .19), flat(VEST), .15, rigid('chest'), 0), (belt, 8, (-.22, .94, -.16), (.22, 1.04, .16), flat((.13, .13, .14)), .2, rigid('hips'), 0), (tank, 16, (-.11, .93, -.33), (.11, 1.55, -.11), tank_color, .7, rigid('chest'), 0),
-     (metal, 6, (-.10, .95, -.33), (.10, 1.58, .135), flat(METAL), .9, rigid('chest'), 0), (rubber, 6.5, (-.24, .81, -.26), (.24, 1.58, .22), rubber_color, .35, rigid('chest'), 0),
-     (mask, 6, (-.12, 1.36, -.12), (.12, 1.51, .15), flat(RUBBER), .45, rigid('chest'), 0), (glass, 6, (-.08, 1.36, .05), (.08, 1.50, .15), flat((.30, .42, .47)), 1., rigid('chest'), 0),
-     (boot, 10, (.03, -.005, -.12), (.19, .12, .24), flat(RUBBER), .35, rigid('footL'), 1), (blade, 7.5, (-.02, -.005, .11), (.28, .06, .64), flat(FIN), .5, fin_w, 1),
-     (eye, 2.2, (.014, 1.585, .05), (.047, 1.62, .084), eye_color, 1., rigid('head'), 1), (lid, 1.7, (.012, 1.585, .05), (.049, 1.62, .086), lid_color, .1, rigid('lids'), 1), (necklace, 1.9, (-.062, 1.32, .03), (.062, 1.44, .13), flat((.72, .46, .28)), 1., rigid('chest'), 0)]
+P = [S(body, 15, (-.42, .03, -.20), (.42, 1.48, .20), suit_color, .30, SMOOTH, 0), S(hand, 6.5, (.28, .72, -.05), (.39, .95, .11), flat(GLOVE), .25, rigid('handL'), 1),
+     (face, 9.5, (-.23, 1.10, -.21), (.23, 1.68, .23), face_color, .12, face_w, 0), (eye, 1.7, (.026, 1.335, .125), (.134, 1.47, .20), eye_color, 1., h_, 1), (lash, 2.6, (.020, 1.36, .07), (.160, 1.485, .21), flat((.012, .008, .008)), .2, h_, 1), (lid, 4.5, (.026, 1.335, .098), (.134, 1.47, .20), lid_color, .1, rigid('lids'), 1),
+     (brows, 3.6, (-.140, 1.465, .08), (.140, 1.515, .20), flat(LOOK['brow']), .05, h_, 0), (smile, 1.9, (-.062, 1.248, .10), (.062, 1.320, .22), flat(LOOK['lips']), .25, h_, 0), (mouth, 2.8, (-.040, 1.245, .12), (.040, 1.298, .21), mouth_color, .2, rigid('jaw'), 0),
+     (hair, 13, (-.29, .86, -.27), (.29, 1.70, .20), hair_color, .35, None, 0), (bangs, 6.5, (-.20, 1.43, .02), (.20, 1.63, .24), bang_color, .35, h_, 0), (hat, 10, (-.26, 1.50, -.27), (.26, 1.83, .26), flat(HAT), .02, h_, 0),
+     S(vest, 11, (-.24, .97, -.17), (.24, 1.46, .19), flat(VEST), .15, rigid('chest'), 0), S(belt, 8, (-.22, .94, -.16), (.22, 1.04, .16), flat((.13, .13, .14)), .2, rigid('hips'), 0), S(tank, 14, (-.11, .80, -.37), (.11, 1.42, -.14), tank_color, .7, rigid('chest'), 0),
+     S(metal, 6, (-.10, .82, -.37), (.10, 1.45, -.14), flat(METAL), .9, rigid('chest'), 0), S(rubber, 6.5, (-.29, .81, -.30), (.29, 1.48, .22), rubber_color, .35, rigid('chest'), 0),
+     S(mask, 6, (-.15, 1.22, -.16), (.15, 1.48, .21), flat(RUBBER), .45, rigid('chest'), 0), S(glass, 6, (-.10, 1.23, .09), (.10, 1.40, .21), flat((.30, .42, .47)), 1., rigid('chest'), 0),
+     S(boot, 9, (.03, -.005, -.12), (.19, .12, .24), flat(RUBBER), .35, rigid('footL'), 1), S(blade, 7.5, (-.02, -.005, .11), (.28, .06, .64), flat(FIN), .5, fin_w, 1)]
+# where the bones are once she is squeezed. The head turns on the neck, the lids close downward from the top of the eyes, the mouth opens downward from the smile
+AT2 = {n: AT[n] * SHORT for n in NAME}; AT2['head'] = V(0, 1.235, .0); AT2['lids'] = V(0, LIDTOP, E[2]); AT2['jaw'] = MOUTH
 
 def nets(f, h, lo, hi):
     """A surface through the points where f is 0: one corner in every cell that it crosses, pulled onto it."""
@@ -238,11 +251,10 @@ def nets(f, h, lo, hi):
     return X, N, np.concatenate([Q[:, [0, 1, 2]], Q[:, [0, 2, 3]]])
 
 def whole(p):  # everything big, for how much light gets into the corners
-    q = np.where((p[:, 0] > 0)[:, None], p, flip(p)); return np.minimum.reduce([body(p), vest(p), tank(p), face(p), hat(p), hair(p), hand(q), boot(q), mask(p)])
+    q = np.where((p[:, 0] > 0)[:, None], p, flip(p)); u, v = U(p), U(q); return np.minimum.reduce([body(u), vest(u), tank(u), face(p), hat(p), hair(p), hand(v), boot(v), mask(u)])
 def hair_w(p):
-    w = np.zeros((len(p), len(NAME))); t = smooth(1.53, 1.40, p[:, 1]); w[:, NAME.index('head')] = 1 - t; w[:, NAME.index('chest')] = t; return w
+    w = np.zeros((len(p), len(NAME))); t = smooth(1.26, 1.10, p[:, 1]); w[:, NAME.index('head')] = 1 - t; w[:, NAME.index('chest')] = t; return w
 
-MARK = {body: suit_mark, vest: vest_mark, belt: belt_mark}  # where the yellow lines are
 if __name__ == '__main__':
     A = dict(p=[], n=[], c=[], b=[], w=[], i=[]); o = 0
     for f, mm, lo, hi, col, gloss, bones, twin in P:
@@ -254,6 +266,6 @@ if __name__ == '__main__':
             t = np.argsort(-w, -1)[:, :4]; u = np.take_along_axis(w, t, -1); u = np.round(u / u.sum(-1, keepdims=True) * 255); u[:, 0] += 255 - u.sum(-1)
             A['p'].append(np.round(np.concatenate([X * s, np.clip(MARK[f](X) if f in MARK else np.full(len(X), -.03), -.03, .03)[:, None]], -1) * 10000).astype('<i2')); A['n'].append(np.concatenate([np.round(N * s * 127), np.full((len(X), 1), round(gloss * 127))], -1).astype('i1')); A['c'].append(np.round(c * 255).astype('u1')); A['b'].append(t.astype('u1')); A['w'].append(u.astype('u1')); A['i'].append(((I if g > 0 else I[:, ::-1]) + o).astype('<u4')); o += len(X)
         print(f'{f.__name__:8} {len(X):6} corners {len(I):6} triangles')
-    A = {k: np.concatenate(v) for k, v in A.items()}; B = b''; H = dict(scale=round(LOOK['height'] / 1.730, 4), trim=TRIM, bones=[[n, NAME.index(q) if q else -1, [round(float(x), 4) for x in at]] for n, q, at in BONES], count=o, tri=len(A['i']))
+    A = {k: np.concatenate(v) for k, v in A.items()}; B = b''; H = dict(scale=round(LOOK['height'] / 1.666, 4), trim=TRIM, bones=[[n, NAME.index(q) if q else -1, [round(float(x), 4) for x in AT2[n]]] for n, q, _ in BONES], count=o, tri=len(A['i']))
     for k in 'pncbwi': H[k] = len(B); B += A[k].tobytes()
     h = json.dumps(H, separators=(',', ':')).encode(); h += b' ' * (-(len(h) + 4) % 4); z = gzip.compress(struct.pack('<I', len(h)) + h + B, 9, mtime=0); open(os.path.join(HERE, '../site/diver.bin'), 'wb').write(z); print(o, 'corners,', len(A['i']), 'triangles,', len(z), 'bytes')

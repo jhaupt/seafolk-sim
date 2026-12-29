@@ -205,7 +205,7 @@ Virtual Justine, Justine's own idea (28 December 2026): a diver in full gear who
 
 - `site/diver.js`: she comes once in a visit to the page, after 90 seconds in the cabin (`WAIT`; time below adds up over several visits). `#diver` at the end of the page's address brings her in 6 seconds, for looking at her.
 - She walks on a grid that is worked out from the boat's own walls while the page runs, so it follows new boat files. She starts where nobody can see her, opens the doors on her way, and disappears only when out of sight. A click or tap on her last bubble opens an email.
-- `site/diver.bin` is her shape, fetched 30 seconds before she is due (1.5 MB, 160,000 triangles, drawn only while she is there). `.venv/bin/python tools/make_diver.py` makes it; `LOOK` at the top is the likeness and her height, 5'7" at Justine's request. The photographs it was judged from are private: keep them out of this repository, which is public.
+- `site/diver.bin` is her shape, fetched 30 seconds before she is due (1.8 MB, 194,000 triangles, drawn only while she is there). `.venv/bin/python tools/make_diver.py` makes it. She is a cartoon with a big head: Justine found the literal likeness wanting (28 December 2026) and asked for cute, with the skin tone, eye color and hair from the photographs. Those are in `LOOK` at the top, with her height, 5'7" at Justine's request. The photographs it was judged from are private: keep them out of this repository, which is public.
 - The slap of her fins is `flop` in `sound.js`, made on the spot. Its level was set from the numbers and not by ear.
 
 ## Checks
