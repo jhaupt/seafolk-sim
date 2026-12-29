@@ -19,7 +19,7 @@ with sync_playwright() as pw:
     p=page(viewport=dict(width=1280,height=800)); p.goto(URL); p.wait_for_function("!document.getElementById('go').disabled"); J=lambda n=1:p.evaluate(STEP,n)
     ok('the outside view at night is behind the first card',p.evaluate("!!vr.ui.orb&&vr.tm.set==='Moonlight'")); p.click('#go'); J(); p.wait_for_function('!!vr.harbor')
     # the light: it follows the clock until an hour is chosen, and the lamps come on after sunset
-    ok('afternoon once aboard, '+p.evaluate('new Date(vr.now_()).toISOString()'),p.evaluate("vr.tm.set==='Afternoon'&&Math.abs(vr.now_()-Date.now())<864e5")); p.evaluate("vr.jump(0,'Now')"); ok('and the real time when asked',p.evaluate('Math.abs(vr.now_()-Date.now())<5'))
+    ok('afternoon once aboard, '+p.evaluate('new Date(vr.now_()).toISOString()'),p.evaluate("vr.tm.set==='Afternoon'&&/-07-0/.test(new Date(vr.now_()).toISOString())")); p.evaluate("vr.jump(0,'Now')"); ok('and the real time when asked',p.evaluate('Math.abs(vr.now_()-Date.now())<5'))
     L=p.evaluate("""async()=>{const z=m=>new Promise(r=>setTimeout(r,m)),o={};for(const h in vr.HOURS){vr.jump(vr.HOURS[h](),h);vr.frame(performance.now());o[h]=[vr.sky.sun.el,vr.U.day.value,vr.U.dusk.value,vr.sky.moon.lit,vr.sky.moon.el,vr.sky.stars.visible]}return o}""")
     print('     sun, brightness, lamps, moon lit, moon high, stars:',{k:[round(float(x),2) for x in v] for k,v in L.items()})
     ok('the hours do what they say',L['Afternoon'][1]>.8 and 4<L['Golden hour'][0]<7 and -1<L['Sunset'][0]<1.5 and L['Dusk'][2]==1 and L['Moonlight'][3]>.9 and L['Moonlight'][4]>15 and L['Dark night'][0]<-12 and L['Dark night'][5] and not L['Afternoon'][5])
@@ -102,6 +102,15 @@ with sync_playwright() as pw:
         for h in('Afternoon','Moonlight'): p.click(f'#list >> text={se}'); J(15); p.click(f'#list >> text={h}'); p.wait_for_function("vr.sky.loaded",timeout=60000); J(20); q_.append(p.evaluate("[vr.sky.sun.el,vr.sky.moon.el,vr.sky.moonlight]"))
     ok(f'afternoon sun {q_[0][0]:.0f} degrees high in summer and {q_[2][0]:.0f} in winter, the full moon {q_[1][1]:.0f} and {q_[3][1]:.0f}',q_[0][0]>50 and q_[2][0]<25 and 17<q_[1][1]<30 and q_[3][1]>65 and q_[1][2]>.9 and q_[3][2]>.9)
     p.click('#list >> text=Summer'); J(15); p.click('#list >> text=Afternoon'); J(3)
+    # the water glows at night in summer where it is stirred, less under the moon, and never in winter; the dolphin comes in it and leaves a trail
+    g_=[]
+    for se,h in(('Summer','Dark night'),('Summer','Moonlight'),('Summer','Afternoon'),('Winter','Dark night')): p.evaluate("([a,h])=>{vr.season(a,'Clear');vr.jump(vr.HOURS[h](),h)}",[se,h]); J(3); g_.append(p.evaluate('vr.lively.level'))
+    ok(f'glowing water: dark summer night {g_[0]:.2f}, under the moon {g_[1]:.2f}, by day {g_[2]:.2f}, in winter {g_[3]:.2f}',g_[0]>.9 and .1<g_[1]<.5 and g_[2]==0 and g_[3]==0)
+    p.evaluate("vr.season('Summer','Clear');vr.jump(vr.HOURS['Dark night'](),'Dark night');vr.moveTo(vr.bay.open);vr.crew(true);vr.sim.kn=13;vr.sim.psi=vr.sim.want=vr.sim.from+80;vr.sim.auto=true;vr.start('sail');vr.dolphin.now()"); J(900); h_=p.evaluate("[vr.lively.trail.length,vr.lively.how.value[0].y,vr.sim.u]"); ok(f'the dolphin leaves a trail of light {h_}',h_[0]>1 and h_[1]>.2); p.screenshot(path=O+'/glow.png')
+    p.evaluate("vr.start('motor');vr.sim.kn=8;vr.crew(false);vr.season('Summer','Partly cloudy');vr.jump(vr.HOURS.Afternoon(),'Afternoon');vr.moveTo(vr.bay.starts[0])"); p.wait_for_function("vr.sky.loaded",timeout=60000); J(3)
+    # the sea grows as she leaves shelter, without a new start; swell only where the ocean gets in; the bow throws sheets of spray when it blows
+    w_=p.evaluate('''()=>{const s=vr.sim,r=vr.R.render,run=n=>{for(let i=0;i<n;i++)vr.frame(T_+=33)},at=(lon,lat)=>[-(lon+72.5)*84109.7455,(lat-40.935)*111054.2959];vr.R.render=()=>{};s.gusty=0;s.kn=24;s.from=250;vr.moveTo(vr.bay.starts[0]);run(900);const o=[s.Hs];s.lines=[];vr.crew(true);[s.x,s.z]=at(-72.75,41.06);s.psi=s.want=325;s.auto=true;vr.start('sail');const n=s.sprayed||0;run(1500);o.push(s.Hs,s.waves[0].L,(s.sprayed||0)-n,vr.bay.swell(...at(-72.05,41.08),0),vr.bay.swell(...at(-72.75,41.06),0),s.u);vr.crew(false);s.kn=8;s.gusty=1;s.from=225;vr.start('motor');vr.moveTo(vr.bay.starts[0]);run(700);vr.R.render=r;return o}''')
+    ok(f'24 knots of wind: waves of {w_[0]:.2f} m at the dock and {w_[1]:.2f} m out in the Sound, {w_[3]} sheets of spray in 50 s, she makes {w_[6]/.5144:.1f} knots; swell {w_[4]:.2f} m by Block Island Sound and {w_[5]:.2f} m off Mattituck',w_[0]<.3 and w_[1]>.9 and w_[2]>40 and w_[3]>3 and w_[4]>.4 and w_[5]==0 and w_[6]>2)
     # seasons and skies: every pair, with the light that belongs to it
     p.evaluate("vr.jump(Date.parse('2026-07-20T17:00Z'))"); Y=[]
     for se in('Spring','Summer','Fall','Winter'):

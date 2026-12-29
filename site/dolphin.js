@@ -37,7 +37,7 @@ function shape(){const P=[],N=[],C=[],K=[],I=[];
  for(const g of[-1,1]){ball(g*.196,.095,.735,.074,[.97,.97,.95],[.8,1.12,.9]);ball(g*.226,.092,.766,.047,[.02,.03,.05],[.8,1.15,.9]);ball(g*.252,.118,.793,.014,[1,1,1])}
  const g=new T.BufferGeometry();for(const[k,a,n]of[['position',P,3],['nm',N,3],['tc',C,3],['part',K,1]])g.setAttribute(k,new T.BufferAttribute(new Float32Array(a),n));g.setIndex(I);return g}
 export function makeDolphin({PIC,U,bay,shore,out,sun,quick=false}){
- const SU={...shore.SU,sun:{value:sun},eye:{value:shore.eye},pose:{value:new T.Matrix4()},how:{value:new T.Vector4()},jaw:{value:0},lid:{value:0},fins:{value:0}},grp=new T.Group();out.add(grp);
+ const SU={...shore.SU,glow:U.glow,sun:{value:sun},eye:{value:shore.eye},pose:{value:new T.Matrix4()},how:{value:new T.Vector4()},jaw:{value:0},lid:{value:0},fins:{value:0}},grp=new T.Group();out.add(grp);
  const M=new T.ShaderMaterial({uniforms:SU,side:T.DoubleSide,vertexShader:`attribute vec3 nm,tc;attribute float part;uniform vec3 eye;uniform mat4 pose;uniform vec4 how;uniform float jaw,lid,fins;varying vec3 v,N,cl;varying float far,wet;${PLACE}
 void turn(inout vec3 p,inout vec3 n,vec2 o,float a){float c=cos(a),s=sin(a);mat2 m=mat2(c,-s,s,c);p.yz=m*(p.yz-o)+o;n.yz=m*n.yz;}
 void main(){vec3 p=position,n=nm;wet=part>2.5?2.:1.;
@@ -51,10 +51,10 @@ N=mat3(pose)*n;cl=tc;p=(pose*vec4(p,1.)).xyz;v=p-eye;gl_Position=place(vec4(p,1.
   fragmentShader:PIC+`uniform vec3 sun;varying vec3 v,N,cl;varying float far,wet;${shore.haze}void main(){vec3 n=normalize(N),e=normalize(-v);float up=.5+.5*n.y;vec3 c=cl*(amb*(.42+.26*up)+key*.62*pow(max(0.,dot(n,sun)*.75+.25),1.3));float r=pow(1.-max(0.,dot(n,e)),3.);c+=amb*r*.16+key*pow(max(0.,dot(n,normalize(sun+e))),wet>1.5?160.:55.)*.42*wet;gl_FragColor=vec4(hazy(c,v),1.);}`});
  const body=new T.Mesh(shape(),M);body.frustumCulled=false;body.renderOrder=2;grp.add(body);
  // ---- drops thrown up where it leaves the water and where it comes down
- const DN=120,DU={...shore.SU,eye:{value:shore.eye},org:{value:[new T.Vector4(),new T.Vector4()]},age:{value:[9,9]}},dg=new T.InstancedBufferGeometry();dg.setAttribute('position',new T.BufferAttribute(new Float32Array([-1,-1,0,1,-1,0,1,1,0,-1,1,0]),3));dg.setIndex([0,1,2,0,2,3]);dg.setAttribute('rnd',new T.InstancedBufferAttribute(new Float32Array([...Array(DN*2*4)].map((_,i)=>i%4===3?(i>>2)%2:Math.random())),4));dg.instanceCount=DN*2;
+ const DN=120,DU={...shore.SU,glow:U.glow,eye:{value:shore.eye},org:{value:[new T.Vector4(),new T.Vector4()]},age:{value:[9,9]}},dg=new T.InstancedBufferGeometry();dg.setAttribute('position',new T.BufferAttribute(new Float32Array([-1,-1,0,1,-1,0,1,1,0,-1,1,0]),3));dg.setIndex([0,1,2,0,2,3]);dg.setAttribute('rnd',new T.InstancedBufferAttribute(new Float32Array([...Array(DN*2*4)].map((_,i)=>i%4===3?(i>>2)%2:Math.random())),4));dg.instanceCount=DN*2;
  const drops=new T.Mesh(dg,new T.ShaderMaterial({uniforms:DU,transparent:true,depthWrite:false,vertexShader:`attribute vec4 rnd;uniform vec3 eye;uniform vec4 org[2];uniform float age[2];varying vec2 q;varying vec3 v;varying float far,f;${PLACE}void main(){int i=int(rnd.w+.5);vec4 o=i==0?org[0]:org[1];float t=i==0?age[0]:age[1],a=rnd.x*6.2832,s=.35+1.1*rnd.y,h=1.4+2.5*rnd.z;vec3 p=o.xyz+vec3(cos(a)*(.18+s*t),h*o.w*t-4.9*t*t,sin(a)*(.18+s*t));q=position.xy;v=p-eye;f=1.-smoothstep(.55,1.,t);
 if(t>1.||p.y<o.y-.05)gl_Position=vec4(0.,0.,2.,1.);else{gl_Position=place(vec4(p,1.));gl_Position.xy+=position.xy*(.011+.032*rnd.y*rnd.z)*o.w*vec2(projectionMatrix[0][0],projectionMatrix[1][1]);${PULL}}}`,
-  fragmentShader:PIC+`varying vec2 q;varying vec3 v;varying float far,f;${shore.haze}void main(){float r=dot(q,q);if(r>1.)discard;gl_FragColor=vec4(hazy(vec3(.86,.90,.92)*(amb*.55+key*.42),v),f*(1.-r*r)*.9);}`}));drops.frustumCulled=false;drops.renderOrder=3;drops.visible=false;grp.add(drops);
+  fragmentShader:PIC+`uniform float glow;varying vec2 q;varying vec3 v;varying float far,f;${shore.haze}void main(){float r=dot(q,q);if(r>1.)discard;gl_FragColor=vec4(hazy(vec3(.86,.90,.92)*(amb*.55+key*.42),v)+vec3(.08,.60,.58)*glow,f*(1.-r*r)*.9);}`}));drops.frustumCulled=false;drops.renderOrder=3;drops.visible=false;grp.add(drops);
  const wetAt=[[0,0],[0,0]];let slot=0;
  const bubble=makeBubble(),bub=bubble.mesh;grp.add(bub);body.visible=false;
  // ---- what it is about. x and z in the world, y from the water's surface, up: 0 swims, 1 stands in the water with its head out. bx, bz: where to, from her middle, to port and forward
@@ -74,7 +74,7 @@ if(t>1.||p.y<o.y-.05)gl_Position=vec4(0.,0.,2.,1.);else{gl_Position=place(vec4(p
  const pick=()=>{if(q.kind)return HINTS[q.kind];if(!q.met&&q.talks%3===1)return ASK;const i=q.deck.shift();q.deck.push(i);return JOKES[i]};
  const api={q,body,bub,drops,bubble,open,now(kind=''){q.want=kind},
   // v: on: somebody is on deck to see it, day 0 to 1, season 0 spring to 3 winter, wind and weather fit for it, shoal: how far ahead the shallows are, ahead: her heading, look(x,y,z): whether a point is in the picture and nothing in the way, wide: width of the picture at one meter, met: Virtual Justine has been
-  update(s,dt,v){const au=v.au;c=Math.cos(s.psi*D2);n=Math.sin(s.psi*D2);q.met||=v.met;const may=v.on&&v.day>.35&&v.season<3&&v.fit;q.any-=dt;for(const k in q.cool)q.cool[k]-=dt;
+  update(s,dt,v){const au=v.au;c=Math.cos(s.psi*D2);n=Math.sin(s.psi*D2);q.met||=v.met;const may=v.on&&(v.day>.35||v.glow>.3)&&v.season<3&&v.fit;q.any-=dt;for(const k in q.cool)q.cool[k]-=dt;
    if((q.tick-=dt)<0){q.tick=.5;q.open=may&&(q.state==='away'||q.state==='ride')?open(s):q.open;
     const H=q.had,moving=Math.hypot(s.ug,s.vg)>.5;H.shoal=v.shoal>0&&moving?H.shoal+.5:0;H.jib=flaps(s)?H.jib+.5:Math.max(0,H.jib-.25);H.dock=s.mode!=='moored'&&!s.fend.port&&!s.fend.stbd&&!s.lines.length&&dockAhead(s)?H.dock+.5:0;
     if(may&&q.any<0&&(q.state==='away'||q.state==='ride')&&depth(s,s.x,s.z)>1.9)for(const[k,w]of[['dock',.5],['shoal',1],['jib',5]])if(H[k]>=w&&q.cool[k]<0){q.cool[k]=EVERY.same;start(s,k);break}}

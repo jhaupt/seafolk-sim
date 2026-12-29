@@ -37,7 +37,7 @@ export function makeSim(D){
  // sections: port side bottom to top, then starboard top to bottom
  const sec=S.map(s=>{const p=s.p,n=p.length,x=new Float64Array(2*n),y=new Float64Array(2*n);p.forEach(([a,b],i)=>{x[i]=a;y[i]=b;x[2*n-1-i]=-a;y[2*n-1-i]=b});return{z:s.z-zc,x,y,low:p[0][1]-yc,n:2*n}});
  const Zm=sec.reduce((a,q)=>a+q.z*Math.max(0,.5-yc-q.low),0)/sec.reduce((a,q)=>a+Math.max(0,.5-yc-q.low),0);
- const s={mode:'sail',sea:'bay',kn:14,from:225,gusty:1,psi:300,phi:0,dphi:0,th:0,dth:0,hy:yc,dhy:0,u:2,v:0,r:0,x:0,z:0,t:0,rud:0,wheel:0,auto:true,want:300,trim:true,throttle:0,aws:0,awa:0,tws:0,twd:225,helm:'level',ha:0,dha:0,leeway:0,Hs:0,slam:0,power:0,gust:0,floor:null,tide:0,cur:0,curTo:90,ug:0,vg:0,fetch:0,thr:0,bow:0,bt:0,solids:null,lines:[],parted:null,touch:0,bump:0,fend:{port:true,stbd:true},hung:{port:HANG(),stbd:HANG()},hits:[],rock:null,ap:null,ground:0,depth:99,sails:{},dbg:{}};
+ const s={mode:'sail',sea:'bay',kn:14,from:225,gusty:1,psi:300,phi:0,dphi:0,th:0,dth:0,hy:yc,dhy:0,u:2,v:0,r:0,x:0,z:0,t:0,rud:0,wheel:0,auto:true,want:300,trim:true,throttle:0,aws:0,awa:0,tws:0,twd:225,helm:'level',ha:0,dha:0,leeway:0,Hs:0,slam:0,power:0,gust:0,floor:null,tide:0,cur:0,curTo:90,ug:0,vg:0,fetch:0,swell:0,thr:0,bow:0,bt:0,solids:null,lines:[],parted:null,touch:0,bump:0,fend:{port:true,stbd:true},hung:{port:HANG(),stbd:HANG()},hits:[],rock:null,ap:null,ground:0,depth:99,sails:{},dbg:{}};
  // ---- sails
  const V=(a,b)=>[b[0]-a[0],b[1]-a[1],b[2]-a[2]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],len=a=>Math.hypot(...a),nrm=a=>{const l=len(a);return[a[0]/l,a[1]/l,a[2]/l]};
  const rot=(p,k,a)=>{const c=Math.cos(a),q=Math.sin(a),x=cr(k,p),d=dot(k,p)*(1-c);return[p[0]*c+x[0]*q+k[0]*d,p[1]*c+x[1]*q+k[1]*d,p[2]*c+x[2]*q+k[2]*d]};
@@ -57,12 +57,14 @@ export function makeSim(D){
  if(D.mainsheet){const q=s.sails.main;q.at=(q.T[2]-D.mainsheet.boom[2])/-q.foot[2]}
  s.attach=attach;s.dist=dist;for(const q of Object.values(s.sails)){q.scale=1;q.len=q.lead.map((_,i)=>dist(q,i,.25)+(i?3:0))}
  // ---- sea
- const SEAS={bay:[21,15,11,8.2,6.1,4.4,3.1,2.1],ocean:[125,84,57,38,25,16,9,4.2]},DR=[-9,14,-22,28,-34,40,-12,8];
- const wv=[0,1,2,3,4,5,6,7].map(i=>({L:SEAS.bay[i],ph:i*2.4,a:0,k:0,w:0,kx:0,kz:0}));s.waves=wv;let seaNow='bay',fade=1;
- function sea(dt){if(s.sea!==seaNow){fade-=dt/3;if(fade<=0){seaNow=s.sea;fade=0}}else fade=Math.min(1,fade+dt/3);
-  const U=Math.max(1.5,s.kn*KN),F=seaNow==='bay'?s.fetch||9e3:6e5,gf=G*F/U/U,Hs=Math.min(.0016*Math.sqrt(gf),.243)*U*U/G,Tp=Math.min(.286*Math.cbrt(gf),7.7)*U/G,fp=1/Tp;s.Hs+=(Hs-s.Hs)*Math.min(1,dt/6);let e=0;
+ const SEAS={bay:[21,15,11,8.2,6.1,4.4,3.1,2.1],sound:[52,37,27,19,13,8.6,5.2,3.0],ocean:[125,84,57,38,25,16,9,4.2]},DR=[-9,14,-22,28,-34,40,-12,8];
+ const wv=[0,1,2,3,4,5,6,7].map(i=>({L:SEAS.bay[i],ph:i*2.4,a:0,k:0,w:0,kx:0,kz:0}));s.waves=wv;let seaNow='bay',fade=1,long=false;
+ // the ninth is the swell that comes in from the ocean, whatever the wind here does: s.swell is its height, crest to trough, in meters. The page sets it from where she is
+ const SW={L:92,a:0,p:0,ph:0,k:2*Math.PI/92,w:Math.sqrt(G*2*Math.PI/92)*.96,d:0,h:0};SW.d=Math.exp(-SW.k*.65);SW.kx=-Math.sin(-38*D2)*SW.k;SW.kz=Math.cos(-38*D2)*SW.k;wv.push(SW);
+ function sea(dt){const set=s.sea==='bay'&&long?'sound':s.sea;if(set!==seaNow){fade-=dt/3;if(fade<=0){seaNow=set;fade=0}}else fade=Math.min(1,fade+dt/3);
+  const U=Math.max(1.5,s.kn*KN),F=seaNow!=='ocean'?s.fetch||9e3:6e5,gf=G*F/U/U,Hs=Math.min(.0016*Math.sqrt(gf),.243)*U*U/G,Tp=Math.min(.286*Math.cbrt(gf),7.7)*U/G,fp=1/Tp,peak=G*Tp*Tp/2/Math.PI;long=peak>(long?15:19);s.Hs+=(Hs-s.Hs)*Math.min(1,dt/6);let e=0;
   const f=SEAS[seaNow].map(L=>Math.sqrt(G/(2*Math.PI*L))),E=f.map((q,i)=>{const lo=i?Math.sqrt(q*f[i-1]):q*.85,hi=i<7?Math.sqrt(q*f[i+1]):q*1.25,x=Math.pow(q,-5)*Math.exp(-1.25*Math.pow(q/fp,-4))*Math.pow(3.3,Math.exp(-((q/fp-1)**2)/.0128))*(hi-lo);e+=x;return x});
-  const to=(s.from+180)*D2;wv.forEach((w,i)=>{w.L=SEAS[seaNow][i];w.k=2*Math.PI/w.L;w.w=Math.sqrt(G*w.k);w.a=Math.sqrt(2*(s.Hs/4)**2*E[i]/(e||1))*fade;const q=to+DR[i]*D2;w.kx=-Math.sin(q)*w.k;w.kz=Math.cos(q)*w.k;w.ph=(w.ph-w.w*dt)%(2*Math.PI);w.p=(w.ph+w.kx*s.x+w.kz*s.z)%(2*Math.PI);w.d=Math.exp(-w.k*.65)})}
+  const to=(s.from+180)*D2;wv.forEach((w,i)=>{if(i===8){SW.h+=((s.sea==='bay'?s.swell:0)-SW.h)*Math.min(1,dt/20);SW.a=SW.h/2;SW.ph=(SW.ph-SW.w*dt)%(2*Math.PI);SW.p=(SW.ph+SW.kx*s.x+SW.kz*s.z)%(2*Math.PI);return}w.L=SEAS[seaNow][i];w.k=2*Math.PI/w.L;w.w=Math.sqrt(G*w.k);w.a=Math.sqrt(2*(s.Hs/4)**2*E[i]/(e||1))*fade;const q=to+DR[i]*D2;w.kx=-Math.sin(q)*w.k;w.kz=Math.cos(q)*w.k;w.ph=(w.ph-w.w*dt)%(2*Math.PI);w.p=(w.ph+w.kx*s.x+w.kz*s.z)%(2*Math.PI);w.d=Math.exp(-w.k*.65)})}
  s.height=(x,z)=>{let y=0;for(const w of wv)y+=w.a*Math.sin(w.kx*x+w.kz*z+w.p);return y+.5};
  // points that can touch the bottom: the keel, and the turn of the bilge on each side, at every other section
  const FEET=[];sec.forEach((q,i)=>{if(i%2||q.low>-.6-yc+.5)return;let b=0;for(let j=1;j<q.n/2;j++)if(q.x[j]-q.y[j]>q.x[b]-q.y[b])b=j;FEET.push([0,q.low,q.z],[q.x[b],q.y[b]-yc,q.z],[-q.x[b],q.y[b]-yc,q.z])});
@@ -92,7 +94,7 @@ export function makeSim(D){
   }
   K-=s.dphi*(16e3+26e3*Math.abs(s.dphi)+7e3*Math.abs(s.u));
   // ---- keel induced drag and hull resistance
-  const spd=Math.hypot(s.u,s.v),lat=.5*RHO*29.5*.62*s.u*s.v;X-=Math.sign(s.u)*(lerp(Math.abs(s.u)/KN,RK,RN)*(1+.9*s.Hs*s.Hs*(seaNow==='bay'?1:.25))*(1+.9*sp*sp)+(spd>.3?lat*lat/(.5*RHO*spd*spd*25+500):0));
+  const spd=Math.hypot(s.u,s.v),lat=.5*RHO*29.5*.62*s.u*s.v;X-=Math.sign(s.u)*(lerp(Math.abs(s.u)/KN,RK,RN)*(1+.9*s.Hs*s.Hs*(seaNow==='bay'?1:seaNow==='sound'?.55:.25))*(1+.9*sp*sp)+(spd>.3?lat*lat/(.5*RHO*spd*spd*25+500):0));
   // broken ice along a winter shore, 0 to 1 how much. An estimate: thin plates that she shoulders aside, about as much again as the water at 4 knots
   s.iced=s.ice?s.ice(s.x,s.z):0;if(s.iced)X-=Math.tanh(s.u*4)*s.iced*(500+800*s.u*s.u);
   if(vol>5)N-=.5*RHO*1.59*18.58**3*s.r*(HULL.turn*Math.abs(s.u)+HULL.drift*s.v*s.v*Math.abs(s.u)/(spd*spd+.1)+HULL.spin*18.58*Math.abs(s.r));

@@ -42,6 +42,9 @@ export function makeBay(buf){
  b.stone=(x,z)=>{const k=key(Math.floor(x/Q),Math.floor(z/Q));for(const r of R.get(k)||[])if(Math.hypot(x-r[0],z-r[1])<6)return true;for(const s of W.get(k)||[]){const dx=s[3]-s[1],dz=s[4]-s[2],t=cl(((x-s[1])*dx+(z-s[2])*dz)/(dx*dx+dz*dz||1),0,1);if(Math.hypot(x-s[1]-dx*t,z-s[2]-dz*t)<s[5]/2+3)return true}return false};
  // how far the wind has blown over open water before it gets here
  b.fetch=(x,z,from)=>{const a=from*Math.PI/180,ux=-Math.sin(a),uz=Math.cos(a);let d=60;while(d<4e4){const X=x+ux*d,Z=z+uz*d;if(!b.inside(X,Z)||b.height(X,Z)>.6)break;d+=d<2000?60:200}return Math.max(400,d)};
+ // ocean swell where she is, crest to trough in meters: how much of the horizon from east to southeast is open to the end of the map, and how far that is. An estimate, by judgment; Block Island Sound gets it, Gardiners Bay a little, the rest none
+ b.swell=(x,z,tide=0)=>{let k=0;for(const from of[80,95,110,125,140]){const a=from*Math.PI/180,ux=-Math.sin(a),uz=Math.cos(a);let d=60;while(d<4e4&&b.inside(x+ux*d,z+uz*d)&&b.height(x+ux*d,z+uz*d)<=.6)d+=d<2000?60:200;if(d<4e4&&!b.inside(x+ux*d,z+uz*d))k+=Math.exp(-d/12000)/5}
+  return .6*Math.min(1,k*1.6)*Math.max(0,Math.min(1,(tide-b.floor(x,z)-1)/5))};
  b.solids=(x,z,r)=>{const o=new Set(),a=Math.floor((x-r)/Q),A=Math.floor((x+r)/Q),c=Math.floor((z-r)/Q),C=Math.floor((z+r)/Q);for(let i=a;i<=A;i++)for(let j=c;j<=C;j++)for(const q of U.get(key(i,j))||[])if(!q.gone)o.add(q);return[...o]};
  b.lonlat=(x,z)=>[b.lon0-x/b.kx,b.lat0+z/b.kz];b.xz=(lon,lat)=>[-(lon-b.lon0)*b.kx,(lat-b.lat0)*b.kz];
  b.clear=(x,z,need)=>{if(!b.inside(x,z)||-b.floor(x,z)<need)return false;for(let a=0;a<8;a++)for(const r of[15,35])if(-b.floor(x+r*Math.sin(a*.785),z+r*Math.cos(a*.785))<need)return false;return true};
