@@ -21,7 +21,7 @@ q=vec3(position.x*2.,(s-f)/max(.001,s<f?f-a:b-f),L*s);k=vec4(hue.rgb,hue.a*dusk*
  const S=new T.Mesh(strip(N),RM),S2=new T.Mesh(strip(K),RM.clone());S2.material.uniforms.dusk=U.dusk;for(const m of[S,S2]){m.frustumCulled=false;m.renderOrder=7;(m===S?grp:out).add(m)}
  let sig=null,ox=0,oz=0,L=[],tick=0,near=[];const v=V3();
  function gather(s,town,harbor){ox=s.x;oz=s.z;L=[];const add=(x,y,z,c,size,path,float=0)=>{if(L.length<N)L.push([x-ox,.5+y-(float?0:s.tide),z-oz,c,size,path])};
-  if(harbor){for(const[X,Z,y,r,h,st]of harbor.tanks)if(st===1&&Math.hypot(X-ox,Z-oz)<26000)add(X,y+h+1,Z,RED,9,.8);harbor.boats.forEach((b,i)=>{if(b.k<2&&hash(i*3.7)<.4&&Math.hypot(b.x-ox,b.z-oz)<2600)add(b.x,(b.k===1?1.27:.32)*b.len,b.z,WHITE,.35,.35,1)})}
+  if(harbor){for(const[X,Z,y,r,h,st]of harbor.tanks)if(st===1&&Math.hypot(X-ox,Z-oz)<26000)add(X,y+h+1,Z,RED,9,.8);harbor.boats.forEach((b,i)=>{if(!b.gone&&b.k<2&&hash(i*3.7)<.4&&Math.hypot(b.x-ox,b.z-oz)<2600)add(b.x,(b.k===1?1.27:.32)*b.len,b.z,WHITE,.35,.35,1)})}
   if(town){for(const q of town.lamps)add(...q,WARM,1,.85);for(const q of town.lit)add(...q,WINDOW,0,.22)}
   L.forEach(([x,y,z,c,size,path],i)=>{pg.attributes.position.array.set([x,y,z],i*3);pg.attributes.col.array.set([...c,size],i*4);S.geometry.attributes.at.array.set([x,y,z,0],i*4);S.geometry.attributes.hue.array.set([...c,path],i*4)});
   pg.setDrawRange(0,L.length);S.geometry.instanceCount=L.length;for(const g of[pg,S.geometry])for(const k of['position','col','at','hue'])if(g.attributes[k])g.attributes[k].needsUpdate=true;near=[]}

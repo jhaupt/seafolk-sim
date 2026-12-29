@@ -87,4 +87,19 @@ const dragger=()=>{const o=craft(21,6).hull(TRAWL,{rake:2.2,n:12,deck:[.42,.42,.
  o.box(0,1.5,-1.0,1.9,.9,1.1,RUST).box(0,1.5,-3.6,1.5,.45,1.5,STEEL).box(1.4,1.5,-4.6,.8,.6,1.2,BLUE);o.rail([.62,.74,.86,.96],.75,.025,STEEL);
  for(const g of[-1,1])for(const u of[.2,.4,.6]){const q=o.at(u);o.bar([g*(q.b+.22),q.y-.35,q.z],[g*(q.b+.12),q.y-1.15,q.z],.22,DARK,6)}
  return o.done()};
-export const makeCraft=()=>({near:[cruiser(),sloop(),consol()],far:[farCruiser(),farSloop(),farOpen()],barge:barge(),dragger:dragger()});
+// a lobster boat, as they work out of the harbors on the Sound: high bow, low sides aft, the house forward with an open back, pots on the stern. Invented
+const LOB=[[0,1.62,.92,1.42],[.25,1.80,.90,1.62],[.5,1.84,1.10,1.58],[.72,1.55,1.50,1.05],[.9,.80,1.92,.40],[1,.04,2.15,.02]],POT=[.72,.66,.28],ORANGE=[.86,.36,.10];
+const lobster=()=>{const o=craft(10.7,3.75).hull(LOB,{rake:1.3,deep:.5,well:[.03,.52,1.5,.5],n:14,deck:[.72,.73,.70]});
+ o.house(1.05,1.75,[1.25,1.12,.25,2.55],[1.2,1.0,.1,1.95],WHITE,WHITE,{y:[.50,.84],n:3,f:3}).box(0,2.78,.35,2.75,.09,3.6,WHITE); // the house, and its roof reaching aft
+ o.house(1.45,.42,[1.0,.45,2.4,4.0],[.85,.34,2.3,3.6],WHITE,DECK,{y:[.3,.72],n:2,f:1}); // the trunk forward
+ for(const g of[-1,1])o.bar([g*1.28,.95,-1.35],[g*1.28,2.8,-1.3],.035,STEEL,4);
+ o.bar([-1.2,2.85,-.2],[-1.2,3.75,-.3],.05,STEEL,4).bar([1.2,2.85,-.2],[1.2,3.75,-.3],.05,STEEL,4).bar([-1.2,3.75,-.3],[1.2,3.75,-.3],.05,STEEL,4).bar([0,3.75,-.3],[0,3.95,-.3],.26,WHITE,8,.2).bar([.8,2.85,1.2],[.85,6.2,.9],.014,WHITE,3).bar([-.8,2.85,1.2],[-.86,5.4,.9],.014,WHITE,3); // radar arch, whips
+ o.bar([-1.55,1.0,.0],[-1.55,2.1,-.05],.05,STEEL,5).bar([-1.55,2.1,-.05],[-2.05,2.0,-.05],.04,STEEL,4).bar([-1.45,1.25,-.25],[-1.62,1.25,-.25],.19,STEEL,10); // davit and hauler
+ for(let i=0;i<3;i++)for(let j=0;j<3;j++)for(let k=0;k<(i?2:3);k++)o.box((j-1)*.98,.44+k*.38,-4.7+i*.62,.92,.35,.54,(i+j+k)%3?POT:[.20,.42,.36]); // wire pots, stacked
+ for(let i=0;i<4;i++)o.bar([1.1,.5+i*.17,-2.4],[1.45,.5+i*.17,-2.4],.075,i%2?WHITE:ORANGE,6); // buoys
+ o.bar([-.9,.42,-2.3],[-.9,1.15,-2.3],.27,BLUE,9).rail([.66,.78,.90,.97],.55,.018,STEEL);
+ for(const g of[-1,1])for(const u of[.18,.45]){const q=o.at(u);o.bar([g*(q.b+.15),q.y-.10,q.z],[g*(q.b+.11),q.y-.72,q.z],.13,ORANGE,6)}
+ return o.done()};
+// the ball of an empty mooring, half a meter across when it is drawn
+export const makeBall=()=>{const q=new T.SphereGeometry(.5,14,10).toNonIndexed(),n=q.attributes.position.count,c=new Float32Array(n*3);for(let i=0;i<n;i+=3){const p=q.attributes.position,y=(p.getY(i)+p.getY(i+1)+p.getY(i+2))/3,k=Math.abs(y-.12)<.09?[.10,.22,.50]:WHITE;for(let j=0;j<3;j++)c.set(k,(i+j)*3)}const g=new T.BufferGeometry();g.setAttribute('position',q.attributes.position);g.setAttribute('nm',q.attributes.normal);g.setAttribute('tc',new T.Float32BufferAttribute(c,3));return g};
+export const makeCraft=()=>({near:[cruiser(),sloop(),consol()],far:[farCruiser(),farSloop(),farOpen()],barge:barge(),dragger:dragger(),lobster:lobster()});
