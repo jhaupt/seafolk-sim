@@ -24,9 +24,10 @@ export const GEAR={motor:120e3,ahead:13e3,astern:8e3,spool:.7,walk:.13,prop:[-.3
 // and the keel's extra resistance to turning: with her speed, with her drift, and with the rate of turn alone. The last three bring her to a published ship method
 export const HULL={sway:70,yaw:1300,cross:1.2,lift:.62,fore:.72,inflow:.75,wake:.85,turn:.055,drift:.7,spin:.022};
 const FEND=[3.2e4,3.5e5,4e4,.35],BARE=[1.6e5,1.5e6,7e4,.5]; // a fender, and her bare hull against wood: stiffness, how it grows, damping, friction. Estimates
-const HANG=()=>[-5,-1.7,1.7,5].map(z=>({z,on:true})); // four to a side: where along the rail, and whether it is out
-// where the fenders hang, forward and aft of her center of gravity, and how far they stand off her side. A bow or a stern has none
-export const PAD={fore:5.6,aft:-5.6,off:.2,each:1.9}; // each: how far to either side one fender keeps her off, an estimate
+const HANG=()=>[-5,-1.7,1.7,5].map(z=>({z,y:1.45,on:true})); // four to a side: where along the rail, how high its middle hangs, and whether it is out
+// the fenders: 38 cm thick and 147 cm long, which Polyform's table gives as its F-8 for boats of 56 to 65 feet. They go anywhere on the rail, from its end at the stern to where the bow is .7 m wide to a side.
+// off: how far they stand off her side, a little squeezed. each: how far to either side one keeps her off. Both are estimates
+export const PAD={fore:10.2,aft:-6.75,off:.33,each:2.4,half:.735,r:.19};
 // speed square into something, in m/s, that ends the voyage: on a fender, on her bare hull. Judged, not worked out from her structure
 export const CRASH={fender:1.3*KN,bare:1*KN}; // Justine, 28 December 2026
 export function makeSim(D){
@@ -114,16 +115,17 @@ export function makeSim(D){
     Y+=F;P+=fx;X+=fz;K+=F*a-fx*yy;M+=F*zz-fz*yy;N+=fz*a-fx*zz;s.ground+=F/(m*G);if(s.rock){const w=Math.hypot(vx,vz);if(w>.3&&s.t-kt>.6&&s.rock(s.x+cs*a-sn*zz,s.z+sn*a+cs*zz))knock(w,0,'rock')}}}
   // ---- docks, walls, piles and other boats: fenders all round her. Boxes against the hull, then corners and piles against the hull
   s.touch=0;if(s.solids){if(Math.hypot(s.x-nx_,s.z-nz_)>3||s.t-nt>2||s.t<nt){near=s.solids(s.x,s.z,22);nx_=s.x;nz_=s.z;nt=s.t}
-   const pad=(a,b)=>b<PAD.fore&&b>PAD.aft&&s.fend[a>0?'port':'stbd']&&s.hung[a>0?'port':'stbd'].some(q=>q.on&&Math.abs(q.z-b)<PAD.each)?PAD.off:0;
+   // one that hangs above a low float keeps nothing off
+   const pad=(a,b,o)=>{const k=a>0?'port':'stbd';if(!s.fend[k])return 0;const h=o?.top===undefined?9:.55+o.top-(o.float?0:s.tide);return s.hung[k].some(q=>q.on&&Math.abs(q.z-b)<PAD.each&&q.y-PAD.half<h)?PAD.off:0};
    const push=(a,b,na,nb,pen,soft,q_)=>{const Q=soft?FEND:BARE;const va=vg-s.r*b,vb=ug+s.r*a,vn=va*na+vb*nb,F=cl_(Q[0]*pen+Q[1]*pen*pen-Q[2]*vn,0,2.5e5),ta=va-vn*na,tb=vb-vn*nb,q=Q[3]*F/(Math.hypot(ta,tb)+.06),fa=F*na-q*ta,fb=F*nb-q*tb;P+=fa;X+=fb;N+=fb*a-fa*b;K-=fa*.35;s.touch+=F;if(-vn>s.bump)s.bump=-vn;knock(-vn,soft,q_)};
    for(const q of near){const dx=q.x-s.x,dz_=q.z-s.z,ca=cs*dx+sn*dz_,cb=-sn*dx+cs*dz_;
-    const inside=(a,b,rad)=>{if(b<R0-rad||b>R1+rad)return;const f=pad(a,b),h=lerp(b,Rz,Rb)+f,o=h+rad-Math.abs(a);if(o<=0)return;const e=b>0?R1+rad-b:b-R0+rad,sg=Math.sign(a)||1;if(b<0&&e<o)push(cl_(a,-h,h),R0,0,1,e,0,q);else push(sg*h,b,-sg,0,o,f,q)};
+    const inside=(a,b,rad)=>{if(b<R0-rad||b>R1+rad)return;const f=pad(a,b,q),h=lerp(b,Rz,Rb)+f,o=h+rad-Math.abs(a);if(o<=0)return;const e=b>0?R1+rad-b:b-R0+rad,sg=Math.sign(a)||1;if(b<0&&e<o)push(cl_(a,-h,h),R0,0,1,e,0,q);else push(sg*h,b,-sg,0,o,f,q)};
     if(q.r){inside(ca,cb,q.r);continue}
     // the box in boat axes: along u, across n
     const ua=cs*q.ux+sn*q.uz,ub=-sn*q.ux+cs*q.uz,cl=-(ca*ua+cb*ub),cn=-(-ca*ub+cb*ua); // where her center of gravity is, along and across the box
     if(Math.abs(cl)>q.l+13||Math.abs(cn)>q.w+13)continue;
-    const hit=(a,b)=>{const l=cl+a*ua+b*ub,n=cn-a*ub+b*ua;if(Math.abs(l)>=q.l||Math.abs(n)>=q.w)return;const oL=Math.abs(cl)>q.l?q.l-Math.sign(cl)*l:99,oN=Math.abs(cn)>q.w?q.w-Math.sign(cn)*n:99;if(oL>90&&oN>90)return;if(oL<oN){const g=Math.sign(cl);push(a,b,g*ua,g*ub,oL,pad(a,b),q)}else{const g=Math.sign(cn);push(a,b,-g*ub,g*ua,oN,pad(a,b),q)}};
-    for(let i=0;i<RAIL.length;i+=2){const h=RAIL[i][1],b=RAIL[i][0];hit(h+pad(1,b),b);hit(-h-pad(-1,b),b)}
+    const hit=(a,b)=>{const l=cl+a*ua+b*ub,n=cn-a*ub+b*ua;if(Math.abs(l)>=q.l||Math.abs(n)>=q.w)return;const oL=Math.abs(cl)>q.l?q.l-Math.sign(cl)*l:99,oN=Math.abs(cn)>q.w?q.w-Math.sign(cn)*n:99;if(oL>90&&oN>90)return;if(oL<oN){const g=Math.sign(cl);push(a,b,g*ua,g*ub,oL,pad(a,b,q),q)}else{const g=Math.sign(cn);push(a,b,-g*ub,g*ua,oN,pad(a,b,q),q)}};
+    for(let i=0;i<RAIL.length;i+=2){const h=RAIL[i][1],b=RAIL[i][0];hit(h+pad(1,b,q),b);hit(-h-pad(-1,b,q),b)}
     for(const e of[-1,1])for(const f of[-1,1])inside(ca+e*q.l*ua-f*q.w*ub,cb+e*q.l*ub+f*q.w*ua,.02)}}
   // ---- docklines: nylon, so they only pull, give a good deal, get stiffer the more they stretch, and part when it is too much
   for(let i=s.lines.length;i--;){const l=s.lines[i],a=l.p[0],b=l.p[2]-zc,dx=l.q[0]-s.x,dz_=l.q[1]-s.z,ea=cs*dx+sn*dz_-a,eb=-sn*dx+cs*dz_-b,ey=.5+l.q[2]-(l.q[3]?0:s.tide)-(s.hy+l.p[1]-yc+b*st-a*sp),d=Math.hypot(ea,eb,ey)||1,na=ea/d,nb=eb/d,o=d-l.L,vn=(vg-s.r*b)*na+(ug+s.r*a)*nb+s.dhy*ey/d;l.d=d;l.T=o>0?Math.max(0,LINE.k1*o/l.L+LINE.k2*(o/l.L)**2-LINE.c*vn):0;
