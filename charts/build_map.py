@@ -24,6 +24,7 @@ NECK=[(-73.3,40.905),(-72.67,40.935),(-72.60,40.960),(-72.52,41.000),(-72.45,41.
 TIDE=[(-73.077,2.08,1.13),(-72.562,1.61,.87),(-72.205,.85,.59)]; BAY=(.85,.5)
 WHARVES=[[(-73.0840,40.9535),(-73.0665,40.9455)],[(-72.3690,41.1075),(-72.3440,41.0940)],[(-73.0410,40.9628),(-73.0230,40.9560)]]   # north-west and south-east corners: Port Jefferson, Greenport, Mt. Sinai
 PORTS=[__import__(n).PORT for n in('greenport','sinai','jamesport')]
+import inlet      # the inlet of Mt. Sinai Harbor, newer than the chart
 def tidal(lon,lat,k): lon=np.asarray(lon); t=np.array(TIDE).T; return np.where(np.asarray(lat)>np.interp(lon,*zip(*NECK)),np.interp(lon,t[0],t[k]),BAY[k-1]).astype('f4')
 def fc(n): return json.load(open(os.path.join(D,n+'.geojson')))['features']
 def xy(lon,lat): return -(np.asarray(lon)-LON0)*KX,(np.asarray(lat)-LAT0)*KZ   # world: x west, z north
@@ -35,6 +36,7 @@ lo,hi=[0,0],[0,0]
 for f in A: a,b=f['properties'].get('DRVAL1'),f['properties'].get('DRVAL2'); a=float(a or 0); lo.append(a); hi.append(float(b) if b is not None else a+.6)
 DIG=[(p.ring(g),d) for p in PORTS for g,d in p.DIG]      # water that a port says is there and the chart does not show
 for _,d in DIG: lo.append(d); hi.append(d+.3)
+lo.append(0.); hi.append(6.)      # Mt. Sinai's inlet, see cover
 LO,HI=np.array(lo),np.array(hi)
 def cover(x0,z0,nx,nz,cell,sub):
     """which depth area, or land, covers each point of a grid, and the distance to the shoreline, + on land"""
@@ -60,6 +62,9 @@ def cover(x0,z0,nx,nz,cell,sub):
       c=[px([q])[0] for q in box]; (i0,j0),(i1,j1)=[(int(np.clip(a,0,lab.shape[1])),int(np.clip(b,0,lab.shape[0]))) for a,b in c]
       if i1-i0>9 and j1-j0>9:
         q=lab[j0:j1,i0:i1].copy(); l=q==1; core=ND.distance_transform_edt(l)>12.5/px_; thin=l&(ND.distance_transform_edt(~core)>12.5/px_); ix=ND.distance_transform_edt(q<=1,return_distances=False,return_indices=True); q[thin]=q[tuple(ix)][thin]; lab=lab.copy(); lab[j0:j1,i0:i1]=q
+    # Mt. Sinai's inlet from the photograph of 2023: a last kind of area, 0 to 6 m deep, where the chart has land and there is water now
+    px2,pz2=x0+cell/2-(np.arange(lab.shape[1])+.5)/k,z0+cell/2-(np.arange(lab.shape[0])+.5)/k; i=np.nonzero((px2>inlet.BOX[0])&(px2<inlet.BOX[2]))[0]; j=np.nonzero((pz2>inlet.BOX[1])&(pz2<inlet.BOX[3]))[0]
+    if len(i) and len(j): s_=np.s_[j[0]:j[-1]+1,i[0]:i[-1]+1]; l_=inlet.look(*np.meshgrid(px2[i],pz2[j]))[0]; lab=lab.copy(); q=lab[s_]; q[(q==1)&~l_]=len(A)+2+len(DIG); q[l_]=1
     land=lab==1; sd=(ND.distance_transform_edt(land).astype('f4')-ND.distance_transform_edt(~land).astype('f4'))*cell/sub
     c=sub//2; lab=lab[c::sub,c::sub]; sd=sd.reshape(nz,sub,nx,sub).mean((1,3)); return sd>0,sd,LO[lab],HI[lab]
 print('grid',nx,nz)
@@ -98,7 +103,9 @@ def surface(x0,z0,nx,nz,cell,sub,blur=2):
     d=LIN(gx[w],gz[w]); b=np.isnan(d); d[b]=NEAR(gx[w][b],gz[w][b])
     near=np.where((lo[w]<=0)&(hi[w]>0),0.05,lo[w]); d=np.clip(d,np.where(lo[w]<0,-mh[w],near),np.maximum(hi[w],near))
     Y=np.zeros((nz,nx),'f4'); Y[w]=-d
-    ground=np.maximum(dem(lon,lat,blur)+tidal(lon,lat,2),mh+.1); chm=trees(lon,lat,blur); wc=np.nan_to_num(grid('cover.npz',lon,lat,order=0)).astype(int)
+    m=inlet.inbox(gx,gz); g0=np.zeros(gx.shape)
+    if m.any(): a=gx[m],gz[m]; l,up,deep,on=inlet.look(*a); f=inlet.fade(*a); y=Y[m]; g0[m]=np.where(l,np.minimum(up,mh[m]+1),0); Y[m]=np.where(land[m],y,y*(1-f)+f*np.where(on,np.minimum(up,mh[m]),np.clip(y,np.minimum(deep,up),up)))
+    ground=np.maximum(np.maximum(dem(lon,lat,blur)+tidal(lon,lat,2),mh+.1),g0); chm=trees(lon,lat,blur); wc=np.nan_to_num(grid('cover.npz',lon,lat,order=0)).astype(int)
     wood=land&(chm>=5.5)&(ND.minimum_filter(chm,footprint=ND.generate_binary_structure(2,1))>=3)
     K=np.select([~land,wood,land&(chm>=3),wc==40,wc==50,wc==60,(wc==90)|(wc==95),wc==20,(sd<30)&(ground<mh+1.8)&(wc!=30)&(wc!=10)],[0,1,8,3,4,5,6,7,5],2).astype('u1')   # 1 woods 2 grass 3 crops 4 built up 5 sand 6 marsh 7 scrub 8 scattered trees 9 paved
     return Y,K,ground,land,wood,sd,chm
@@ -132,14 +139,14 @@ print('soundings under 6 m: median error %.2f, 90%% within %.2f m; all: 90%% wit
 r1=lambda v:round(float(v),1); num=lambda v:None if v in(None,'') else float(v)
 B=[];BP=[]
 for f in fc('buoys_and_beacons'):
-    p=f['properties']; x,z=xy(*f['geometry']['coordinates'][:2]); x,z=float(x),float(z)
+    p=f['properties']; x,z=xy(*f['geometry']['coordinates'][:2]); x,z=inlet.light(float(x),float(z))
     if any(abs(x-a)+abs(z-c)<3 for a,c in BP): continue
     BP.append((x,z)); bn=p['kind'].startswith('BCN'); B.append(dict(x=r1(x),z=r1(z),n=p.get('OBJNAM') or '',k=p['kind'][3:],b=int(bn),s=int(float((p.get('BCNSHP') if bn else p.get('BOYSHP')) or 0)),c=[int(q) for q in str(p.get('COLOUR') or '').split(',') if q],p=int(float(p.get('COLPAT') or 0)),l=int(float(p.get('CATLAM') or 0))))
 T=cKDTree(np.array(BP)); LI=[]
 LK=[(p.get('OBJNAM'),*[float(v) for v in xy(*shape(f['geometry']).centroid.coords[0])]) for f in fc('landmarks_and_buildings') for p in [f['properties']] if p.get('OBJNAM')]
 def named(x,z): return next((n for n,a,c in LK if abs(a-x)+abs(c-z)<60),'')
 for f in fc('lights'):
-    p=f['properties']; x,z=xy(*f['geometry']['coordinates'][:2]); q,i=T.query([x,z]); LI.append(dict(x=r1(x),z=r1(z),o=int(i) if q<4 else -1,n=p.get('OBJNAM') or named(float(x),float(z)),c=int(str(p.get('COLOUR') or 1).split(',')[0]),r=int(float(p.get('LITCHR') or 1)),g=p.get('SIGGRP') or '',t=num(p.get('SIGPER')),h=num(p.get('HEIGHT')),v=num(p.get('VALNMR')),a=[num(p.get('SECTR1')),num(p.get('SECTR2'))]))
+    p=f['properties']; x,z=inlet.light(*[float(v) for v in xy(*f['geometry']['coordinates'][:2])]); q,i=T.query([x,z]); LI.append(dict(x=r1(x),z=r1(z),o=int(i) if q<4 else -1,n=p.get('OBJNAM') or named(float(x),float(z)),c=int(str(p.get('COLOUR') or 1).split(',')[0]),r=int(float(p.get('LITCHR') or 1)),g=p.get('SIGGRP') or '',t=num(p.get('SIGPER')),h=num(p.get('HEIGHT')),v=num(p.get('VALNMR')),a=[num(p.get('SECTR1')),num(p.get('SECTR2'))]))
 RK=[]
 for f in fc('wrecks_rocks_obstructions'):
     p=f['properties']

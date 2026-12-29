@@ -132,8 +132,9 @@ HB=harbor(SEG,xy,M,FN,high)
 # ---- Greenport: wharves, floats and boats
 for k,v in zip(('boats','tanks'),greenport(SEG,xy,M,FI[1]['F'],high)): HB[k]+=v
 # ---- Mt. Sinai Harbor and the Great Peconic Bay Marina
-import sinai,jamesport
+import sinai,jamesport,inlet
 for k,p in((2,sinai),(3,jamesport)): HB['boats']+=p.PORT.trace(SEG,xy,M,FI[k]['F'],high)
+inlet.lines(SEG,high)
 if '-v' in sys.argv: import pickle; pickle.dump((SEG,M,HB),open(CA+'/seg.pkl','wb'))
 # ---- pack in squares: sizes in the header, then columns, each split into bytes
 def pack(x,z,cols):

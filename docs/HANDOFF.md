@@ -63,7 +63,7 @@ Three scripts, run in this order (they need numpy, scipy, shapely, pyproj, raste
 
 1. `charts/fetch_land.py` downloads the land data into `charts/.cache`, which is not in the repository.
 2. `charts/build_map.py` makes `site/map.bin` (5.1 MB): a 20 m grid, 4836 by 1721, of heights in tenths of a meter above mean lower low water and of the kind of ground, with buoys, lights, rocks, landmarks and names in the header, then finer grids listed in `fine` (Port Jefferson, Greenport, Mt. Sinai and the Great Peconic Bay Marina at 5 m). In woods the height is the tree tops.
-3. `charts/build_town.py` makes `site/town.bin` (3.6 MB): 61,903 buildings within 700 m of the water (1,500 m in Port Jefferson), 557,491 trees, docks, breakwaters, walls and bridges. It calls `charts/harbor.py` for Port Jefferson and `charts/greenport.py`, `sinai.py` and `jamesport.py` for the three traced harbors. What those have in common is in `charts/traced.py`; another harbor is another small file of tables, a line in `PORTS` in `build_map.py` and a start in `bay.starts`.
+3. `charts/build_town.py` makes `site/town.bin` (3.6 MB): 61,903 buildings within 700 m of the water (1,500 m in Port Jefferson), about 557,600 trees, docks, breakwaters, walls and bridges. It calls `charts/harbor.py` for Port Jefferson and `charts/greenport.py`, `sinai.py` and `jamesport.py` for the three traced harbors. What those have in common is in `charts/traced.py`; another harbor is another small file of tables, a line in `PORTS` in `build_map.py` and a start in `bay.starts`.
 
 `site/bay.js` reads both and has no graphics. `site/shore.js` draws ground, buoys and landmarks, `site/town.js` draws houses, trees, docks and bridges near the boat (distances in `REACH`), `site/harbor.js` draws boats, barges, tanks and stacks, `site/craft.js` has the shapes of the boats. The page still sails, with the painted shore, if `map.bin` is missing, and with bare land if `town.bin` is.
 
@@ -93,6 +93,14 @@ Three scripts, run in this order (they need numpy, scipy, shapely, pyproj, raste
 - **Greenport, what is real** (28 December 2026): shoreline and depths (NOAA), and, traced from a public USGS aerial photograph, the railroad dock, the North Ferry's slips, Mitchell Park marina, the long commercial wharf and the two wharves with restaurants, the shipyard's quays and long pier, the piers to the north, and the boats: 30 in slips, 28 lying alongside, 36 moored. Two boats that were under way are left out (`AWAY`), and so is the one that lay where Seafolk lies now. Buildings and streets are OpenStreetMap's; the yards and parking come from the photograph (`BARE`), and the shipyard's sheds have red roofs because it shows them. The round glass building in the park is the carousel. **Invented:** which boats are sailboats or draggers, how all of them look, dock heights, which docks float, wall heights, everything inside the shipyard. The strip of sand on the west shore is wider than the real one. `charts/greenport.py` holds all the tables in pixels of the photograph, which it downloads to `charts/.cache/greenport.png` (17 MB, not in the repository).
 - **Mt. Sinai Harbor, what is real** (28 December 2026): shoreline, depths, and, traced from a public USGS aerial photograph, the docks of the yacht club, the fishing station and the town marina, the boats in the slips and 217 on moorings. **An estimate:** 3 m along the long float where she lies. The chart has 3 to 5 m a little further out and nothing at the float.
 - **Great Peconic Bay Marina, South Jamesport:** bulkheads, slips and boats traced in the same way. **The depth is invented.** The chart does not show the basin and gives the channel 1.2 to 1.5 m at low water; she draws 2.1 m. `DIG` in `jamesport.py` makes basin and channel 2.8 m deep and carries the channel 1.5 km east to deep water, so that she can come and go. The real one is too shallow for her.
+
+### The inlet of Mt. Sinai Harbor
+
+Justine noticed that the piers were on the wrong side and that the western shore stood too close to the channel (29 December 2026). NOAA's chart and OpenStreetMap still show the inlet from before the jetties were rebuilt and the channel dredged in 2020 and 2021. `charts/inlet.py` replaces their shores, jetties, pier and lights there with what New York State's aerial photograph of 2023 shows, read by eye to about 2 m; `build_map.py` and `build_town.py` both use it.
+
+- **What was wrong.** The west jetty was a pier 26 m wide, too long and at a slant. The western shore stood 40 to 60 m too far into the bend. The fishing pier was too long and lay in the east jetty. A sand spit inside the east jetty is gone by 2023.
+- **The marks.** The two jetty lights are charted some 60 m from where their towers stand in the photographs of 2020 and 2023, so they are moved there. The buoys are where the chart has them: in the photograph of 2023, 3 is 11 m from that, 5 is 1 m, 7 is 5 m, 8 is 9 m and 4 is 25 m, and in 2020 buoy 4 lay right on it. 6 and 9 could not be made out. Buoys are moved from time to time, so none of it is for navigation.
+- **Estimates.** The tide in the photograph (.5 m above the chart's zero), the slope of the banks, the depth close to the shores, 3.3 m up to the toe of the banks inside the inlet, and the heights of jetties and pier. The soundings in the middle of the channel are the chart's.
 
 ## The buoy course
 
@@ -256,6 +264,10 @@ Virtual Justine, Justine's own idea (28 December 2026): a diver in full gear who
 - She walks on a grid that is worked out from the boat's own walls while the page runs, so it follows new boat files. She starts where nobody can see her, opens the doors on her way, and disappears only when out of sight. A click or tap on her last bubble opens an email.
 - `site/diver.bin` is her shape, fetched 30 seconds before she is due (1.8 MB, 194,000 triangles, drawn only while she is there). `.venv/bin/python tools/make_diver.py` makes it. She is a cartoon with a big head: Justine found the literal likeness wanting (28 December 2026) and asked for cute, with the skin tone, eye color and hair from the photographs. Those are in `LOOK` at the top, with her height, 5'7" at Justine's request. The photographs it was judged from are private: keep them out of this repository, which is public.
 - The slap of her fins is `flop` in `sound.js`, made on the spot. Its level was set from the numbers and not by ear.
+
+### The wind vane
+
+On top of the main mast, above its lights (Justine, 29 December 2026): the dark point into the wind, the red tail away from it. It shows the apparent wind (`sim.awa`), as the instruments do, and swings and settles by itself. `vaneUp` and `vaneTurn` in `site/index.html`. Its size, 1.3 m, two or three times the usual so that it can be read from the deck, and its shape are chosen here and are not in the boat design.
 
 ### Where a headset begins at Mt. Sinai
 
