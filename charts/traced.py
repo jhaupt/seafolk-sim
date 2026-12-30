@@ -11,13 +11,15 @@ CA=os.path.join(os.path.dirname(os.path.abspath(__file__)),'.cache'); R=6378137;
 mx=lambda lo:math.radians(lo)*R; my=lambda la:math.log(math.tan(math.pi/4+math.radians(la)/2))*R
 class Port:
     """name of the photograph, its box; FIXED docks, FLOAT and FING floats (from, to, width in meters), ROCK, PILES, SLIPS (a row: from, to, length of the slips in meters, side 1, -1 or 2 for both),
-    LIE boats alongside (from, to, beam, kind: 0 motor yacht, 1 sailboat, 6 dragger, 4 barge), WALL bulkheads, BARE paved ground, AWAY boats under way, BOX what was traced, DIG water the chart does not have (polygon, depth),
+    LIE boats alongside (from, to, beam, kind: 0 motor yacht, 1 sailboat, 6 dragger, 4 barge), WALL bulkheads, BARE paved ground, AWAY boats under way, BOX what was traced (one box or a list), DIG water the chart does not have (polygon, depth),
     MOOR where to look for boats on moorings (everywhere if not given),
+    OVER: how much brighter than the water around it a boat on a mooring is, where the water is bright too (112 out of 255 if not given),
+    NARROW keeps boats in slips clear of narrow fixed docks too,
     BERTH where Seafolk lies: a dock (from, to, width), how far along it, and from which side"""
     def __init__(s,name,box,**t):
         s.name,s.box=name,box; s.W0,s.N0=mx(box[0]),my(box[3]); s.GP=PX*math.cos(math.radians((box[1]+box[3])/2)); s.im=None
         for k in 'FIXED FLOAT FING ROCK PILES SLIPS LIE WALL BARE AWAY DIG'.split(): setattr(s,k,t.pop(k,[]))
-        s.BOX,s.BERTH,s.MOOR=t.pop('BOX'),t.pop('BERTH'),t.pop('MOOR',None); assert not t,t
+        s.BOX,s.BERTH,s.MOOR,s.NARROW=t.pop('BOX'),t.pop('BERTH'),t.pop('MOOR',None),t.pop('NARROW',False); s.OVER=t.pop('OVER',None); s.BOX=[s.BOX] if s.BOX and not isinstance(s.BOX,list) else s.BOX; assert not t,t
     def lonlat(s,u,v): return math.degrees((s.W0+u*PX)/R),math.degrees(2*math.atan(math.exp((s.N0-v*PX)/R))-math.pi/2)      # a pixel of the photograph
     def uv(s,lon,lat): return (mx(lon)-s.W0)/PX,(s.N0-my(lat))/PX
     def ring(s,g): return [s.lonlat(*q) for q in g]
@@ -33,10 +35,10 @@ class Port:
             im.save(p)
         s.im=np.asarray(Image.open(p)).astype('f4'); return s.im
     def trace(T,SEG,xy,M,FN,high):
-        im=T.photo(); br=im.min(2); H=high(*[float(v) for v in xy(*T.lonlat((T.BOX[0]+T.BOX[2])/2,(T.BOX[1]+T.BOX[3])/2))]); r1=lambda v:round(float(v),1); GP,BOX=T.GP,T.BOX
+        im=T.photo(); br=im.min(2); H=high(*[float(v) for v in xy(*T.lonlat((T.BOX[0][0]+T.BOX[0][2])/2,(T.BOX[0][1]+T.BOX[0][3])/2))]); r1=lambda v:round(float(v),1); GP,BOX=T.GP,T.BOX
         w=lambda u,v:tuple(float(q) for q in xy(*T.lonlat(u,v)))
         uv=lambda x,z:T.uv(M['lon0']-x/M['kx'],M['lat0']+z/M['kz'])
-        def inbox(s): u,v=uv((s[1]+s[3])/2,(s[2]+s[4])/2); return BOX[0]<u<BOX[2] and BOX[1]<v<BOX[3]
+        def inbox(s): u,v=uv((s[1]+s[3])/2,(s[2]+s[4])/2); return any(b[0]<u<b[2] and b[1]<v<b[3] for b in BOX)
         n0=len(SEG); SEG[:]=[s for s in SEG if not(s[0] in(0,1,3,4) and inbox(s))]; gone=n0-len(SEG); n0=len(SEG)
         def seg(k,a,b,c,d,wd,top): p,q=w(a,b),w(c,d); SEG.append([k,*map(r1,(*p,*q)),wd,r1(top),r1(top)]+([r1(H+1.7)] if k==4 else []))
         for q in T.FIXED: seg(0,*q,H+1.2)
@@ -49,7 +51,7 @@ class Port:
             p,q=np.array(w(a,b)),np.array(w(c,d)); n=int(np.hypot(*(q-p))/2.4)
             for i in range(n+1): pile(*(p+(q-p)*i/n))
             pile(*q,.8)
-        fl=np.array([[*w(*q[:2]),*w(*q[2:4]),q[4]/2] for q in T.FLOAT+[f+(1.1,) for f in T.FING]]+[[*w(*q[:2]),*w(*q[2:4]),q[4]/2] for q in T.LIE])
+        fl=np.array([[*w(*q[:2]),*w(*q[2:4]),q[4]/2] for q in T.FLOAT+[f+(1.1,) for f in T.FING]+[f for f in T.FIXED if T.NARROW and f[4]<8]]+[[*w(*q[:2]),*w(*q[2:4]),q[4]/2] for q in T.LIE])
         def off_(A,x,z): a,b=A[:,:2],A[:,2:4]; t=np.clip(((np.array([x,z])-a)*(b-a)).sum(1)/np.maximum(1e-6,((b-a)**2).sum(1)),0,1); return np.hypot(*(a+(b-a)*t[:,None]-[x,z]).T)
         clear=lambda x,z:float((off_(fl,x,z)-fl[:,4]).min())
         BO=[]
@@ -69,7 +71,9 @@ class Port:
         # boats on moorings: small bright spots on dark water, away from docks and land. Wakes are longer than boats and drop out
         ny,nx=br.shape; X=np.array([w(i,0)[0] for i in range(nx)]); Z=np.array([w(0,j)[1] for j in range(ny)]); land=ND.binary_dilation(FN['land'],iterations=4)
         fi=((float(FN['x0'])-X)/5).round().astype(int); fj=((float(FN['z0'])-Z)/5).round().astype(int); La=land[np.clip(fj,0,land.shape[0]-1)][:,np.clip(fi,0,land.shape[1]-1)]; La[(fj<0)|(fj>=land.shape[0])]=1; La[:,(fi<0)|(fi>=land.shape[1])]=1
-        lab,_=ND.label(ND.binary_closing((br>112)&~La)); A=np.array([s[1:5] for s in SEG if s[0] in(0,1,3,4)]); nm=0
+        up=br>112
+        if T.OVER: bg=np.kron(ND.median_filter(br[::6,::6],15),np.ones((6,6)))[:ny,:nx]; up=br-np.pad(bg,((0,ny-bg.shape[0]),(0,nx-bg.shape[1])),mode='edge')>T.OVER
+        lab,_=ND.label(ND.binary_closing(up&~La)); A=np.array([s[1:5] for s in SEG if s[0] in(0,1,3,4)]); nm=0
         for k,s in enumerate(ND.find_objects(lab),1):
             q=np.argwhere(lab[s]==k); ar=len(q)*GP**2
             if not 5<=ar<=90: continue

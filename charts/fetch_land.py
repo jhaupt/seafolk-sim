@@ -24,6 +24,9 @@ q('roads',f'[out:json][timeout:180];(way[highway~"^(motorway|trunk|primary|secon
 # Port Jefferson, in more detail
 b='40.935,-73.115,40.985,-73.045'
 q('port',f'[out:json][timeout:180];(nwr[man_made]({b});nwr[amenity~"^(ferry_terminal|parking)$"]({b});nwr[leisure~"^(marina|slipway|park|pitch)$"]({b});nwr[landuse]({b});way[highway]({b});way[building][name]({b}););out tags geom;')
+# Sag Harbor: docks, lanes, parking
+b='40.996,-72.312,41.0065,-72.280'
+q('sag',f'[out:json][timeout:120];(nwr[name](40.9985,-72.3035,41.0065,-72.2885);nwr[leisure]({b});way[highway]({b});nwr[amenity=parking]({b});nwr[man_made](40.996,-72.312,41.012,-72.280););out tags geom;')
 os.environ['GDAL_DISABLE_READDIR_ON_OPEN']='EMPTY_DIR'; os.environ['CPL_VSIL_CURL_ALLOWED_EXTENSIONS']='.tif'
 def grab(url,out,res,rs):
     if os.path.exists(C+out): return

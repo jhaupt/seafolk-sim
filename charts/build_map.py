@@ -22,8 +22,8 @@ KX=111412.88*np.cos(np.radians(41.02))-93.5*np.cos(3*np.radians(41.02))+.12*np.c
 # line NECK, follows NOAA's tide stations at Port Jefferson, Mattituck Inlet and Plum Gut; the Peconics get one value (estimate)
 NECK=[(-73.3,40.905),(-72.67,40.935),(-72.60,40.960),(-72.52,41.000),(-72.45,41.030),(-72.40,41.060),(-72.36,41.113),(-72.30,41.145),(-72.235,41.162),(-72.15,41.180),(-71.9,41.200)]
 TIDE=[(-73.077,2.08,1.13),(-72.562,1.61,.87),(-72.205,.85,.59)]; BAY=(.85,.5)
-WHARVES=[[(-73.0840,40.9535),(-73.0665,40.9455)],[(-72.3690,41.1075),(-72.3440,41.0940)],[(-73.0410,40.9628),(-73.0230,40.9560)]]   # north-west and south-east corners: Port Jefferson, Greenport, Mt. Sinai
-PORTS=[__import__(n).PORT for n in('greenport','sinai','jamesport')]
+WHARVES=[[(-73.0840,40.9535),(-73.0665,40.9455)],[(-72.3690,41.1075),(-72.3440,41.0940)],[(-73.0410,40.9628),(-73.0230,40.9560)],[(-72.2965,41.0050),(-72.2945,41.0030),15.5]]   # north-west and south-east corners: Port Jefferson, Greenport, Mt. Sinai, Sag Harbor's Long Wharf
+PORTS=[__import__(n).PORT for n in('greenport','sinai','jamesport','sagharbor')]
 import inlet      # the inlet of Mt. Sinai Harbor, newer than the chart
 def tidal(lon,lat,k): lon=np.asarray(lon); t=np.array(TIDE).T; return np.where(np.asarray(lat)>np.interp(lon,*zip(*NECK)),np.interp(lon,t[0],t[k]),BAY[k-1]).astype('f4')
 def fc(n): return json.load(open(os.path.join(D,n+'.geojson')))['features']
@@ -59,9 +59,9 @@ def cover(x0,z0,nx,nz,cell,sub):
     # the chart draws wharves as land. Around the harbors where harbor.py builds them, land narrower than 25 m becomes water again
     px_=cell/sub
     for box in WHARVES:
-      c=[px([q])[0] for q in box]; (i0,j0),(i1,j1)=[(int(np.clip(a,0,lab.shape[1])),int(np.clip(b,0,lab.shape[0]))) for a,b in c]
+      c=[px([q])[0] for q in box[:2]]; hw=box[2] if len(box)>2 else 12.5; (i0,j0),(i1,j1)=[(int(np.clip(a,0,lab.shape[1])),int(np.clip(b,0,lab.shape[0]))) for a,b in c]
       if i1-i0>9 and j1-j0>9:
-        q=lab[j0:j1,i0:i1].copy(); l=q==1; core=ND.distance_transform_edt(l)>12.5/px_; thin=l&(ND.distance_transform_edt(~core)>12.5/px_); ix=ND.distance_transform_edt(q<=1,return_distances=False,return_indices=True); q[thin]=q[tuple(ix)][thin]; lab=lab.copy(); lab[j0:j1,i0:i1]=q
+        q=lab[j0:j1,i0:i1].copy(); l=q==1; core=ND.distance_transform_edt(l)>hw/px_; thin=l&(ND.distance_transform_edt(~core)>hw/px_); ix=ND.distance_transform_edt(q<=1,return_distances=False,return_indices=True); q[thin]=q[tuple(ix)][thin]; lab=lab.copy(); lab[j0:j1,i0:i1]=q
     # Mt. Sinai's inlet from the photograph of 2023: a last kind of area, 0 to 6 m deep, where the chart has land and there is water now
     px2,pz2=x0+cell/2-(np.arange(lab.shape[1])+.5)/k,z0+cell/2-(np.arange(lab.shape[0])+.5)/k; i=np.nonzero((px2>inlet.BOX[0])&(px2<inlet.BOX[2]))[0]; j=np.nonzero((pz2>inlet.BOX[1])&(pz2<inlet.BOX[3]))[0]
     if len(i) and len(j): s_=np.s_[j[0]:j[-1]+1,i[0]:i[-1]+1]; l_=inlet.look(*np.meshgrid(px2[i],pz2[j]))[0]; lab=lab.copy(); q=lab[s_]; q[(q==1)&~l_]=len(A)+2+len(DIG); q[l_]=1
@@ -111,12 +111,12 @@ def surface(x0,z0,nx,nz,cell,sub,blur=2):
     return Y,K,ground,land,wood,sd,chm
 Y,KIND,ground,land,wood,sd,chm=surface(X0,Z0,nx,nz,CELL,SUB)
 Y=np.where(land,ground+np.where(wood,chm*.95,0),Y); far=land&(sd>1500); Y=np.where(far,np.round(ND.uniform_filter(Y,3)),Y)   # inland, whole meters are enough
-# ---- finer pieces, whole tiles of 64 cells so that the page can swap them in: Port Jefferson, Greenport, Mt. Sinai, Great Peconic Bay Marina, 5 m
+# ---- finer pieces, whole tiles of 64 cells so that the page can swap them in: Port Jefferson, Greenport, Mt. Sinai, Great Peconic Bay Marina, Sag Harbor, 5 m
 FINE=[]
 def paved(x0,z0,nx,nz,cell):
     im=Image.new('1',(nx,nz)); d=ImageDraw.Draw(im); px=lambda g:[tuple(float(v) for v in((x0-x)/cell,(z0-z)/cell)) for e in g if e for x,z in[xy(e['lon'],e['lat'])]]
     W=dict(motorway=14,trunk=14,primary=12,secondary=11,tertiary=9,residential=7,unclassified=7,service=5)
-    for e in json.load(open(CA+'/osm/port.json'))['elements']+json.load(open(CA+'/osm/roads.json'))['elements']:
+    for e in json.load(open(CA+'/osm/port.json'))['elements']+json.load(open(CA+'/osm/roads.json'))['elements']+json.load(open(CA+'/osm/sag.json'))['elements']:
         t=e['tags']
         if 'geometry' not in e or t.get('parking')=='underground': continue
         q=px(e['geometry'])
@@ -125,7 +125,7 @@ def paved(x0,z0,nx,nz,cell):
     for p in PORTS:
         for g in p.BARE: d.polygon(px([dict(zip(('lon','lat'),v)) for v in p.ring(g)]),fill=1)      # yards and parking around the harbors, traced from the photographs
     return np.asarray(im)
-for w,s_,e,n,cell in[(-73.102,40.945,-73.063,40.975,5),(-72.371,41.094,-72.345,41.107,5),(-73.046,40.9575,-73.0225,40.9668,5),(-72.5875,40.931,-72.580,40.9375,5)]:
+for w,s_,e,n,cell in[(-73.102,40.945,-73.063,40.975,5),(-72.371,41.094,-72.345,41.107,5),(-73.046,40.9575,-73.0225,40.9668,5),(-72.5875,40.931,-72.580,40.9375,5),(-72.3015,40.9995,-72.2880,41.0095,5)]:
     (xa,za),(xb,zb)=xy(w,n),xy(e,s_); f=CELL//cell; i0,j0=[int(max(0,v)//64)*64 for v in((X0-xa)/CELL,(Z0-za)/CELL)]; ni,nj=[int(-(-(v-o)//64))*64 for v,o in(((X0-xb)/CELL,i0),((Z0-zb)/CELL,j0))]
     fx,fz=X0+(CELL-cell)/2-i0*CELL,Z0+(CELL-cell)/2-j0*CELL; a=ni*f,nj*f
     y,k,g_,l_,wd,sd_,c_=surface(fx,fz,*a,cell,2,0); k=np.where((k==5)&(sd_>12)&(len(FINE)==1),2,k)      # Greenport's beaches are narrow
