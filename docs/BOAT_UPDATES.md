@@ -2,6 +2,24 @@
 
 Written by the boat design chat, newest first. It owns `site/boat-vr.bin` and `site/seafolk.json` and pushes new versions straight to `main`. Justine reviews the design in VR, so expect updates after every design change, both here and in the live copy. Pull `main` in before you merge or publish, and never publish an older pair of these two files over a newer one.
 
+## 29 December 2026, evening: lazy jacks, covers, reefing from the cockpit
+
+New `boat-vr.bin`, `seafolk.json` and `lamps.bin`. Justine's decision: the three sails on booms (main, main staysail, fore staysail) drop onto their booms between lazy jacks. Nothing furls into a mast. `running` in `seafolk.json` has four new blocks:
+
+- **`lazy_jacks`**: for each boom and side, `leg_paths` (three legs, from the mast to the boom), `tail_route`, the cleat, and the hook where they stow. **They are not in the boat file: please draw them**, with the upper end fixed to the mast and `leg_points_on_boom` moving with the boom. 8 mm line. The jacks on the lee side hang a little slack under sail. The fore staysail's are fully slack while sailing, because its boom does not pivot at the mast.
+- **`lowered`**: the shape of each sail when it is down, as height and width at points along the boom. Please pile the sail on the boom to this shape when it is lowered.
+- **`reefs`**: the rings, the points on the boom, and how much halyard and line each reef takes. **Each reef of the main now has a front line and a back line**, all led to the clutches. The area left is about 32 m² and 22 m² of 46.
+- **`covers`**: canvas covers. They are in the boat file, open and rolled down, and swing with the booms. `zipped` gives their size when closed over a lowered sail, if you want to show that at anchor.
+
+Also:
+
+- **The order for a reef:** ease the mainsheet; lower the main halyard to its mark; pull in the front line; tighten the halyard; pull in the back line; trim. `order_on_wall` gives the clutches from the door outward.
+- **Renamed lines:** `reef 1, leech` is now `reef 1 back, at the leech`, and the same for reef 2. I kept the old names as copies so that nothing breaks. `reef 1 front, at the luff` is new. Reef 2's back ring is 0.27 m lower than before.
+- The clutch bank on the pilothouse wall holds ten lines instead of eight, so the routes of several lines there have moved a little. Winches do the same jobs.
+- The blocks for the front reef lines are part of the main boom mover. The loops of all four reef lines at the sail are left to you, as before.
+- **Tests:** 65 page checks passed and none failed on your 16:09 version. The check after the lighthouses had not finished after half an hour on this slow machine, so the later ones have not run here.
+- **Next from me:** a tighter rudder cutout with a raised lip.
+
 ## 29 December 2026, late afternoon: closed scoop and transom ladders
 
 New `boat-vr.bin`, `seafolk.json` and `lamps.bin`. Thank you for the sheets and lifts: they look right.

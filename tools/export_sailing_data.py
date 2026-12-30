@@ -45,6 +45,8 @@ for n,(key,l) in nm.items():
     sails[key]=e; print(n,e)
 lead=lambda n:B[n][0].mean(0).round(3).tolist()
 RUN=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'boat_running.json')))
+H_=RUN['halyards_and_control_lines']
+for n_ in(1,2): H_[f'reef {n_}, leech']=H_[f'reef {n_} back, at the leech']  # old name, until the page reads the new one
 W_={k:[round((a+b)/2,3) for a,b in zip(w['base_center'],w['drum_top_center'])] for k,w in RUN['winches'].items()}
 # old names, so that sim.js keeps working until it reads `running`
 W_.update({o:W_[k] for o,k in dict(winch1='winch_jib_port',winch6='winch_jib_stbd',winch2='winch_side_port',winch5='winch_side_stbd',winch3='winch_halyard',winch4='winch_halyard',winch7='winch_halyard',winch8='winch_mainsheet').items()})
