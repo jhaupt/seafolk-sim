@@ -1,7 +1,7 @@
 // What you hear. Gulls, halyards, ropes, thumps and the marina are recordings, short clips named in sounds/sounds.json (see docs/SOUNDS.md); drop in others
 // there to change them. What follows the conditions all the time is made here: wind, a sail that luffs, booms that swing across, the motor, splashes.
-// The motor is electric: a faint whirr. Levels are judged from the sums and not by ear: LOUD is the place to change them.
-export const LOUD={wind:.45,luff:.42,motor:.05,thruster:.55,splash:.10,mast:.11,thump:.9,gull:.13,pole:.10,rope:.32,creak:.16,marina:.09,flop:.8,horn:.30,rain:.20,osprey:.06,dolphin:.11,thunder:.9,jet:.22,boom:.75};
+// The motor is electric: a soft whirring hum. Levels are judged from the sums and not by ear: LOUD is the place to change them.
+export const LOUD={wind:.45,luff:.42,motor:.10,thruster:.55,splash:.10,mast:.11,thump:.9,gull:.13,pole:.10,rope:.32,creak:.16,marina:.09,flop:.8,horn:.30,rain:.20,osprey:.06,dolphin:.11,thunder:.9,jet:.22,boom:.75};
 const cl=(x,a,b)=>x<a?a:x>b?b:x;
 export function makeSound(A,out=A.destination){
  const rate=A.sampleRate,buf=(sec,f)=>{const b=A.createBuffer(1,Math.round(rate*sec),rate),d=b.getChannelData(0);f(d);return b};
@@ -15,9 +15,11 @@ export function makeSound(A,out=A.destination){
  const luff={f:filt('bandpass',190,.8),g:gain(0)};chain(src(),luff.f,luff.g,deck);
  // a boom on its way across: air past the spar and the sheet running through its blocks
  const swing={f:filt('bandpass',300,.7),g:gain(0)};chain(src(),filt('highpass',90),swing.f,swing.g,deck);
- // the electric motor below the cabin sole: a faint whirr that goes up with its speed. A hum, two overtones that beat slowly against each other, a thin whine from the drive, and a breath of bearing noise.
- // The propeller itself is deep under a slow hull and is not heard (Justine, 29 December 2026: the whoosh of its wash did not fit)
- const mot={g:gain(0),f:filt('lowpass',1100,.4),n:filt('bandpass',400,5)};{const o=[[1,.42,'sine'],[2.003,.30,'triangle'],[2.996,.16,'sine'],[6.02,.05,'sine']].map(([r,v,type])=>{const q=A.createOscillator(),g=gain(v);q.type=type;q.frequency.value=70*r;chain(q,g,mot.f);q.start();return[q,r]});mot.o=o;chain(src(),mot.n,gain(.55),mot.f);chain(mot.f,mot.g,master)}
+ // the electric motor below the cabin sole: a soft whirring hum. A motor like hers, three-phase with permanent magnets, is all but silent; this is so that you can tell it is running.
+ // No tone anywhere in it, and nothing that bends with the speed: the first two tries sounded like a synthesizer (Justine, 30 December 2026). It is noise in three soft bands, a hum, a whirr and a little air. The turning is a flutter in
+ // its strength that comes quicker with the speed, and slow unevenness keeps it from standing still. The propeller itself is deep under a slow hull and is not heard
+ const mot={g:gain(0),hum:gain(0),whirr:gain(0),air:gain(0),turn:A.createOscillator(),flut:gain(1),deep:gain(.2)};{for(const[f,q,v]of[[98,3.2,1.5],[147,3,.9],[205,2.6,.55]])chain(src(),filt('bandpass',f,q),gain(v),mot.hum);chain(src(),filt('bandpass',430,1.1),mot.whirr);chain(src(),filt('bandpass',760,1.6),gain(.6),mot.whirr);chain(src(),filt('bandpass',1700,.6),mot.air);
+  for(const n of[mot.hum,mot.whirr,mot.air])n.connect(mot.flut);mot.turn.frequency.value=6;mot.turn.start();chain(mot.turn,mot.deep);mot.deep.connect(mot.flut.gain);const slow=gain(25);chain(src(),filt('lowpass',2.5,.5),slow);slow.connect(mot.flut.gain);mot.low=filt('lowpass',2600,.3);chain(mot.flut,mot.low,mot.g,master)}
  const thr={f:filt('bandpass',310,3),g:gain(0)};chain(src(),thr.f,thr.g,deck);
  const env=(g,t,a,v,d)=>{g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(1e-4,t+a+d)},pan=x=>{const n=A.createStereoPanner?A.createStereoPanner():gain(1);if(n.pan)n.pan.value=x;return n};
  // the clips arrive after the page is up. Without them those sounds are simply missing
@@ -84,8 +86,8 @@ export function makeSound(A,out=A.destination){
   let f=0;for(const k in s.sails){const q=s.sails[k];f+=q.set*(1-q.fill)*q.area0/40*cl(q.vv/9,0,1.4)}if(s.mode==='moored')f=0;
   // cloth does not hum: each flap is its own, quicker in more wind
   if(t>flapT){flapT=t+(.09+Math.random()*.22)/(.6+.5*W);flap=Math.random()<.25?.15:.5+Math.random()*.5}to(luff.g.gain,LOUD.luff*Math.min(1.2,f)*flap,.022);to(luff.f.frequency,150+80*flap+40*W,.05);
-  // from a slow hum up to full speed, a little louder under load: starting off, and going astern. Plainer below than on deck
-  const T=Math.abs(s.thr),F=70+135*T,run=cl(T/.06,0,1),load=1+.35*(1-cl(Math.abs(s.u)/3,0,1))*T;to(mot.g.gain,LOUD.motor*run*(.35+.65*T)*load*(in_?.7:.42),.25);for(const[q,r]of mot.o)to(q.frequency,F*r*(1+.004*Math.sin(t*1.7)),.12);to(mot.n.frequency,F*4.1,.12);to(mot.f.frequency,in_?1500:1100,.2);
+  // slow: mostly the hum. Faster: more whirr and a little air, and a quicker flutter; the bands stay where they are. A little louder under load: starting off, and going astern. Plainer below than on deck
+  const T=Math.abs(s.thr),run=cl(T/.06,0,1),load=1+.3*(1-cl(Math.abs(s.u)/3,0,1))*T;to(mot.g.gain,LOUD.motor*run*(.55+.45*T)*load*(in_?1:.62),.45);to(mot.hum.gain,1.25-.35*T,.5);to(mot.whirr.gain,.10+.55*T,.5);to(mot.air.gain,.02+.10*T*T,.5);to(mot.turn.frequency,4+9*T,.5);to(mot.deep.gain,.26-.12*T,.5);to(mot.low.frequency,in_?1500:2600,.2);
   to(thr.g.gain,LOUD.thruster*Math.abs(s.bt),.08);to(thr.f.frequency,s.bt?340:200,.1);
   const p=r=>Math.random()<r*dt; // r: how often in a second
   if(p(.05*cl(s.aws/5-.6,0,3)+(sailing?.35*Math.min(1,f):0)+.25*Math.abs(s.dphi)*4))api.knock(.35+.65*Math.random());
