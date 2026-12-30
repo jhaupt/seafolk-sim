@@ -50,7 +50,7 @@ def recolor(bodies):
             v,_,f=soup(b); y=v[f][:,:,1]; keep=y.max(1)<4520; up=y.min(1)>4700
             if up.any(): yield dict(b,id='x#rig.main_boom'),up
         for c in sorted(set(cs)):
-            if (keep&(cs==c)).any(): yield dict(b,color=c,**({'material':''} if (b['id'].endswith('rig.deck_gear') and sum(int(c[k:k+2],16) for k in(1,3,5))<300) or ('deck.vents.' in b['id'] and int(c[1:3],16)-int(c[5:7],16)>60) else {})),keep&(cs==c)
+            if (keep&(cs==c)).any(): yield dict(b,color=c,**({'material':''} if (b['id'].endswith('rig.deck_gear') and sum(int(c[k:k+2],16) for k in(1,3,5))<300) or ('deck.vents.' in b['id'] and int(c[1:3],16)-int(c[5:7],16)>8) else {})),keep&(cs==c)
 def mover(n):
     k=n.split('.')[-1]
     if outside(n): return outside(n)[0]
@@ -113,6 +113,24 @@ def kings(P,Q):
                 for k in range(1,len(o)-1): A.append(np.array([o[0],o[k],o[k+1]])); B.append(np.array([oq[0],oq[k],oq[k+1]]))
         P,Q=np.array(A),np.array(B)
     return P,Q
+def light_cowls():
+    # a cowl comes with 18,000 faces. It is thinned as one closed shape, so that its rim stays round, and then gets its colors back from the nearest old face
+    from scipy.spatial import cKDTree
+    done={}
+    for b in d['bodies']:
+        if '.cowl_' not in b['id'] or b['shape'] not in d['shapes']: continue
+        s=d['shapes'][b['shape']]; key=b['shape']
+        if key in done: continue
+        done[key]=1; V=np.frombuffer(base64.b64decode(s['positions']),'<f4').reshape(-1,3).astype(float); F=np.frombuffer(base64.b64decode(s['indices']),'<u4').reshape(-1,3)
+        if len(F)<5000: continue
+        own=np.zeros(len(F),int)
+        for i,f in enumerate(s['faces']): own[f['first']:f['first']+f['count']]=i
+        def feat(v,f): t=v[f]; n=np.cross(t[:,1]-t[:,0],t[:,2]-t[:,0]); return np.hstack([t.mean(1),20*n/np.maximum(np.linalg.norm(n,axis=1),1e-9)[:,None]])
+        v,n,f=simp(V,F,.85); o=own[cKDTree(feat(V,F)).query(feat(v,f))[1]]; k=np.argsort(o,kind='stable'); f,o=f[k],o[k]
+        s['faces']=[dict(q,first=int((o<i).sum()),count=int((o==i).sum())) for i,q in enumerate(s['faces'])]
+        s['positions'],s['normals'],s['indices']=(base64.b64encode(x.tobytes()).decode() for x in(v.astype('<f4'),n.astype('<f4'),f.astype('<u4')))
+        print('cowl',len(F),'->',len(f))
+light_cowls()
 parts=[];col=[];occ=[];doors={};wl=[];MB={};HULL=[]
 for b,pick in recolor(d['bodies']):
     n=b['id'].split('#')[-1]; top=n.split('.')[0]; s=soup(b)
@@ -240,7 +258,11 @@ h=np.where(mat,rng.uniform(250,900,6000),rng.uniform(700,1750,6000)); O=(base+[0
 fre=np.ones(len(eye),bool)
 for d9 in([1,0,0],[-1,0,0],[0,0,1],[0,0,-1]):
     r=sc.run(eye.astype('f4'),np.tile(d9,(len(eye),1)).astype('f4'),output=True); fre&=(r['primID']<0)|(r['tfar']>160)
-eye=eye[fre][:260]; a_=np.arange(28)*2*np.pi/28; off=[np.stack([(11+(i%3)*6)*np.sin(a_)*1000,np.full(28,h_),(17+(i%3)*5)*np.cos(a_)*1000],1) for i,h_ in enumerate((2100,2300,3500))]; eye=np.concatenate([eye]+off); nin=len(eye)-84; print('eyes',len(eye),flush=True)
+eye=eye[fre][:300]; 
+# small rooms that the sample hardly ever hits: the shower, the aft head, the workshop, the forward head
+rooms=[((-2050,-950),(900,2250),(-5380,-4420)),((-2100,-700),(900,2000),(-4150,-2550)),((-1500,-700),(1000,2050),(-7000,-5700)),((-700,700),(1000,2250),(6500,8000))]
+eye=np.concatenate([eye]+[np.stack(np.meshgrid(np.linspace(*x,3),np.linspace(*y,3),np.linspace(*z,3)),-1).reshape(-1,3) for x,y,z in rooms])
+a_=np.arange(28)*2*np.pi/28; off=[np.stack([(11+(i%3)*6)*np.sin(a_)*1000,np.full(28,h_),(17+(i%3)*5)*np.cos(a_)*1000],1) for i,h_ in enumerate((2100,2300,3500))]; eye=np.concatenate([eye]+off); nin=len(eye)-84; print('eyes',len(eye),flush=True)
 vis=np.array([bool(p['door']) or p['kind']==3 or p['n'].startswith(('rig.','hull_shell.plating','hull_shell.scoop')) for p in parts])[pid]; under=(V[P3][:,:,1].max(1)<-1200)
 for a_ in range(0,len(eye),30):
     j=np.where(~vis)[0]
