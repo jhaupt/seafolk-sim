@@ -1,7 +1,7 @@
 // The shapes of the other boats: a sloop, a cabin cruiser and a center console for the ones close by, and simple ones for farther off. All invented.
 // A shape is made in meters for a boat of the given length and beam, then scaled: x across in beams, y up in tenths of the length, z along in lengths, bow at +.5.
 import * as T from 'three';
-const WHITE=[.90,.90,.87],GLASS=[.09,.12,.15],DECK=[.82,.81,.76],NONSKID=[.70,.70,.66],DARK=[.13,.14,.15],HULL=[-1,0,0],SPAR=[.74,.74,.70],TEAK=[.50,.36,.23],BLUE=[.13,.21,.37],BOOT=[.16,.17,.20],PAINT=[.33,.12,.10],STEEL=[.66,.67,.68],RED=[.60,.13,.10];
+const WOODEN=[.42,.28,.17],WHITE=[.90,.90,.87],GLASS=[.09,.12,.15],DECK=[.82,.81,.76],NONSKID=[.70,.70,.66],DARK=[.13,.14,.15],HULL=[-1,0,0],SPAR=[.74,.74,.70],TEAK=[.50,.36,.23],BLUE=[.13,.21,.37],BOOT=[.16,.17,.20],PAINT=[.33,.12,.10],STEEL=[.66,.67,.68],RED=[.60,.13,.10];
 const cl=(x,a,b)=>x<a?a:x>b?b:x,spline=(P,u)=>{let i=0;while(i<P.length-2&&u>P[i+1][0])i++;const a=P[Math.max(0,i-1)],b=P[i],c=P[i+1],d=P[Math.min(P.length-1,i+2)],t=cl((u-b[0])/(c[0]-b[0]),0,1);return b.map((_,k)=>{const m=(c[k]-a[k])/(c[0]-a[0]||1)*(c[0]-b[0]),n=(d[k]-b[k])/(d[0]-b[0]||1)*(c[0]-b[0]);return b[k]*(2*t**3-3*t*t+1)+m*(t**3-2*t*t+t)+c[k]*(3*t*t-2*t**3)+n*(t**3-t*t)})};
 export function craft(len,beam,fat=1){let last=0;const P=[],C=[],M=[],up=len*.1*fat;
  const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],unit=a=>{const l=Math.hypot(...a)||1;return a.map(v=>v/l)};
@@ -102,9 +102,21 @@ const lobster=()=>{const o=craft(10.7,3.75).hull(LOB,{rake:1.3,deep:.5,well:[.03
  o.bar([-.9,.42,-2.3],[-.9,1.15,-2.3],.27,BLUE,9).rail([.66,.78,.90,.97],.55,.018,STEEL);
  for(const g of[-1,1])for(const u of[.18,.45]){const q=o.at(u);o.bar([g*(q.b+.15),q.y-.10,q.z],[g*(q.b+.11),q.y-.72,q.z],.13,ORANGE,6)}
  return o.done()};
+// a big motor yacht, as they lie at Sag Harbor in summer: two decks of cabins with dark windows, a sun deck under an arch, a platform at the stern. Invented
+const YACHT=[[0,2.95,2.05,2.75],[.25,3.22,2.10,3.0],[.5,3.25,2.45,2.8],[.72,2.75,3.10,1.9],[.9,1.35,3.75,.65],[1,.06,4.15,.03]];
+const yacht=()=>{const o=craft(30,6.6).hull(YACHT,{rake:4.2,n:14,deck:TEAK,low:WHITE,band:BOOT,foot:BOOT});
+ o.house(2.15,2.35,[2.55,2.0,-9.2,6.4],[2.5,1.7,-9.0,4.2],WHITE,WHITE,{y:[.36,.78],n:6,f:3,aft:true}); // saloon
+ o.box(0,4.48,-3.4,6.0,.16,16.4,WHITE,TEAK);o.house(4.64,2.15,[2.2,1.7,-5.6,3.9],[2.1,1.35,-5.4,2.0],WHITE,WHITE,{y:[.34,.80],n:4,f:3,aft:true}); // wheelhouse and the cabins behind it
+ o.box(0,6.78,-2.6,5.0,.14,9.4,WHITE,TEAK);o.house(6.92,.75,[1.9,1.5,.4,1.5],[1.8,1.3,.1,.9],GLASS,GLASS);for(const g of[-1,1])o.bar([g*2.1,6.8,-3.6],[g*1.7,8.9,-4.4],.16,WHITE,5);o.box(0,8.85,-3.6,4.4,.16,3.6,WHITE); // sun deck, its screen, the arch with a hard top
+ o.bar([0,8.9,-4.2],[0,11.2,-4.7],.11,WHITE,5,.06).bar([-.9,10.1,-4.5],[.9,10.1,-4.5],.05,WHITE,4).bar([0,9.0,-2.9],[0,9.5,-2.9],.42,WHITE,10,.30);for(const g of[-1,1]){o.bar([g*1.1,8.9,-4.2],[g*1.1,9.7,-4.2],.40,WHITE,9,.26);o.bar([g*1.8,8.9,-3],[g*1.9,13.6,-4],.018,WHITE,3)}
+ o.box(0,.35,-15.5,5.0,.14,1.5,TEAK);for(const g of[-1,1]){for(let i=0;i<5;i++)o.box(g*2.2,.6+i*.32,-15.0+i*.22,.95,.1,.4,TEAK);o.line([[g*2.9,3.0,-14.6],[g*2.95,3.05,-9.4]],.03,STEEL,4);for(const z of[-14.6,-12.8,-11.1])o.bar([g*2.9,2.05,z],[g*2.9,3.0,z],.025,STEEL,3);o.line([[g*2.9,5.45,-11.4],[g*2.9,5.45,-5.6]],.03,STEEL,4);for(const z of[-11.4,-9.5,-7.6,-5.7])o.bar([g*2.9,4.6,z],[g*2.9,5.45,z],.025,STEEL,3)}
+ o.line([[-2.9,5.45,-11.4],[2.9,5.45,-11.4]],.03,STEEL,4);o.box(0,2.1,-11.2,1.9,.72,1.1,WOODEN).box(0,2.1,-13.2,3.4,.5,.8,WHITE,BLUE).box(0,2.75,8.6,2.2,.35,2.4,WHITE,BLUE); // table, seats, the cushions on the bow
+ for(const g of[-1,1])for(let i=0;i<5;i++){const q=o.at(.30+i*.085);o.box(g*(q.b-.03),q.y-1.05,q.z,.10,.34,1.3,GLASS)}
+ o.rail([.55,.66,.77,.87,.95,.99],.95,.025,STEEL,true);for(const g of[-1,1])for(const u of[.14,.32,.5]){const q=o.at(u);o.bar([g*(q.b+.24),q.y-.5,q.z],[g*(q.b+.18),q.y-1.6,q.z],.22,DARK,7)}
+ return o.done()};
 // the ball of an empty mooring, half a meter across when it is drawn
 export const makeBall=()=>{const q=new T.SphereGeometry(.5,14,10).toNonIndexed(),n=q.attributes.position.count,c=new Float32Array(n*3);for(let i=0;i<n;i+=3){const p=q.attributes.position,y=(p.getY(i)+p.getY(i+1)+p.getY(i+2))/3,k=Math.abs(y-.12)<.09?[.10,.22,.50]:WHITE;for(let j=0;j<3;j++)c.set(k,(i+j)*3)}const g=new T.BufferGeometry();g.setAttribute('position',q.attributes.position);g.setAttribute('nm',q.attributes.normal);g.setAttribute('tc',new T.Float32BufferAttribute(c,3));return g};
-export const makeCraft=()=>({near:[cruiser(),sloop(),consol()],far:[farCruiser(),farSloop(),farOpen()],barge:barge(),dragger:dragger(),lobster:lobster()});
+export const makeCraft=()=>({near:[cruiser(),sloop(),consol()],far:[farCruiser(),farSloop(),farOpen()],barge:barge(),dragger:dragger(),lobster:lobster(),yacht:yacht()});
 // ---- boats under way (traffic.js moves them, fleet.js draws them). Some have parts that turn: each part is [shape, what it does, where along the boat it turns, how much]. 1 swings with the boom, 2 is an arm that waves
 export const parts=L=>{const P=[],N=[],C=[],K=[];for(const[g,k=0,z=0,f=1,y=0]of L){P.push(...g.attributes.position.array);N.push(...g.attributes.nm.array);C.push(...g.attributes.tc.array);for(let i=0;i<g.attributes.position.count;i++)K.push(k,z,f,y)}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('nm',new T.Float32BufferAttribute(N,3));g.setAttribute('tc',new T.Float32BufferAttribute(C,3));g.setAttribute('pt',new T.Float32BufferAttribute(K,4));return g};
 // somebody aboard, standing or sitting, in meters

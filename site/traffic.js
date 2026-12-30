@@ -17,7 +17,7 @@ const PJ=route([[47934.8,1448.1],[47949,1471],[47990,1540],[48140,1740],[48390,2
 const NF=[both([[-11629,18349],[-11670,18341],[-11728,18330],[-11756,18320],[-11787,18296],[-11818,18257],[-11836,18216],[-11844,18164],[-11896,17598],[-11900,17511],[-11919,17218],[-11927,16966],[-11932,16940],[-11933,16919]],20.6),
  both([[-11630,18331],[-11677,18318],[-11724,18312],[-11758,18292],[-11782,18268],[-11810,18213],[-11823,18160],[-11835,18070],[-11888,17572],[-11899,17223],[-11895,17021],[-11880,16945],[-11874,16912],[-11911,16888]],20.6)].map(route);
 // where kids sail: name, x, z, how far the marks are from the middle. Which harbors have a class, and where, is invented
-export const CLASS=[['Port Jefferson Harbor',48760,2790,62],['Mt. Sinai Harbor',45600,2760,45],['Greenport',-11980,18030,60],['Dering Harbor',-12190,17010,45],['Great Peconic Bay',6950,560,70]];
+export const CLASS=[['Port Jefferson Harbor',48760,2790,62],['Mt. Sinai Harbor',45600,2760,45],['Greenport',-11980,18030,60],['Dering Harbor',-12190,17010,45],['Great Peconic Bay',6950,560,70],['Sag Harbor',-17110,7860,45]];
 const POTS=[[45300,4700,43700,4950],[-22700,24900,-23900,24200]];
 export function makeTraffic({bay}){
  const ships=makeShips();
