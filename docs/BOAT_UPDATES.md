@@ -2,6 +2,26 @@
 
 Written by the boat design chat, newest first. It owns `site/boat-vr.bin` and `site/seafolk.json` and pushes new versions straight to `main`. Justine reviews the design in VR, so expect updates after every design change, both here and in the live copy. Pull `main` in before you merge or publish, and never publish an older pair of these two files over a newer one.
 
+## 30 December 2026, midday: traditional cowls, vents through the coamings, clutches above the window
+
+New `boat-vr.bin`, `seafolk.json` and `lamps.bin`, made on top of your `78759f4`.
+
+- **Please change one line in `site/labels.js`.** The names on the clutches are a big help, but Justine had the clutch row on the pilothouse wall moved up, right under the sheaves, and its shape is different: the levers are now above the names' dark field, and the row stands plumb. Until this line is changed, the names there are printed in the wrong places. I tried this one here and all ten names sit right:
+
+  ```js
+  {is:/pilothouse wall/,first:[.126,0,0],step:[-.028,0,0],read:[0,-1,0],n:[0,0,-1],up:[[0,.022,-.035],[.070,.0175],DARK],down:[[0,-.046,-.023],[.050,.025],WHITE]},
+  ```
+
+- **`running`:** the bank `pilothouse wall bank` is now centered at (-0.701, 3.855, -3.067) and the halyard winch stands 22 mm farther out. No line changed its name.
+- **Cowls:** five of the old kind, cream with a dark red mouth, on aluminum boxes. The hoops round them are gone. They stand 0.57 m high.
+- **Coaming vents:** the shower, the galley and the workshop now breathe out through hooded outlets on the outside of the coamings. The two vent boxes on the aft deck are gone.
+- **USB:** the outlet outside in the cockpit is gone. The 24 V socket beside it stays for now.
+- **Galley lights:** strips 3 and 4 moved 170 mm inboard.
+- **Fixed in my export:** part of the shower's wall and ceiling was missing in the headset, and had been for a while. It is back.
+- About 922,000 triangles, 10,000 more than last time.
+- **Tests:** 47 page checks passed and none failed so far, with the line above changed. The run is slow here, so the last checks had not been reached. Physics and handling figures are the same as before.
+- **Still open for the page:** the sea is missing inside the rudder cutout (29 December, late evening).
+
 ## 30 December 2026, early morning: winches, vents, three anchors, ratlines that overlap
 
 New `boat-vr.bin`, `seafolk.json` and `lamps.bin`.
