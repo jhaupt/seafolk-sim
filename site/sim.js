@@ -159,7 +159,7 @@ export function makeSim(D){
   const L=p=>{const x=p[0],y=p[1],z=p[2],a=cp*x-sp*y,b=sp*x+cp*y;return[a,b*ct+z*st,z*ct-b*st]};
   const ab=Math.abs(s.awa),lee=s.awa<0?1:-1; // wind on port gives lee 1: sails go to starboard
   for(const k in s.sails){const q=s.sails[k];q.set+=cl_(+q.want-q.set,-dt/9,dt/12);q.cut=(q.cut||0)+cl_((q.k==='main'?[0,.17,.31][q.reef]:0)-(q.cut||0),-dt/14,dt/14);const cutv=q.cut;const h=q.set*(1-cutv),furl=q.lead.length>1;q.h=h;q.scale=furl?Math.max(.06,q.set):1;
-   const area=furl?q.area0*q.set:q.area0*h*h;let tq=0;const boomed=!furl,c0=q.c*(furl?q.scale:h);
+   const area=furl?q.area0*q.set:q.area0*h*(1-cutv);let tq=0;const boomed=!furl,c0=q.c*(furl?q.scale:1-cutv);
    const fd=rot(q.foot,q.ax,q.b),ch=nrm(fd),n0=cr(q.ax,ch);let al=0,Fn=0;
    if(area>.5){const hf=furl?.36:.37,up=hf*q.luff*(furl?1:h),cc=c0*(1-hf)*.42,ce=[q.T[0]+q.ax[0]*(up+q.along*.6)+ch[0]*cc,q.T[1]+q.ax[1]*(up+q.along*.6)+ch[1]*cc-yc,q.T[2]+q.ax[2]*(up+q.along*.6)+ch[2]*cc-zc];
     const r=L(ce),c=L(ch),n=L(n0),hh=Math.max(2,s.hy+r[1]-.5),gr=Math.pow(hh/10,.11)*V10;
