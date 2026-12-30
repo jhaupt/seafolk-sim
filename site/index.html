@@ -276,7 +276,7 @@ const fromOut=()=>{atHelm=land=null;const o=OUTVIEW,c=Math.cos(o.e)*o.d;off=V3(c
 // The console, on a screen and in the headset alike. Justine's division (28 December 2026): World is the hour, the weather and the view;
 // Boat is how she is set: lights, who steers and trims, lines, fenders and anchor; Sails; Map; Controls. Throttle, rudder and thruster are not on it: they have
 // controls of their own. A line [name, , 3] is a heading.
-const TABS=[['World',0],['Boat',1],['Sails',2],['Map',3],['Controls',5]],XR=()=>R.xr.isPresenting,H_=t=>[t,()=>{},3,0,1];
+const TABS=[['World',0],['Map',3],['Boat',1],['Sails',2],['Controls',5]],XR=()=>R.xr.isPresenting,H_=t=>[t,()=>{},3,0,1];
 const fold=f=>XR()?f:()=>{f();if(small())menu(false)};
 // the places, Justine's list (28 December 2026): along the bottom of the screen, and along the bottom of the menu in the headset. Everything else is found by walking
 const near=p=>!ui.orb&&!off&&!land&&!atHelm&&Math.hypot(feet.x-p[1][0],feet.z-p[1][2])<.8&&Math.abs(feet.y-p[1][1])<.8;
@@ -578,9 +578,9 @@ const warp=[];function warps(){cable();const s=sim;while(warp.length<s.lines.len
 const coils={},dockEnd=l=>V3(l.q[0]-sim.x,.5+l.q[2]-(l.q[3]?0:sim.tide)+.15,l.q[1]-sim.z).applyMatrix4(Bi),droop=(r,A,E,sag)=>{for(let i=0;i<r.n;i++){const f=i/(r.n-1);r.pts[i].copy(A).lerp(E,f).addScaledVector(up,-sag*4*f*(1-f))}lay_(r)};
 const cp0=V3(),cp1=V3(),cn=V3(),cq=new T.Quaternion();
 function edge(c,v,b){const h=c.furl?1:1-(c.q.cut||0),w=clamp((1-h)+h*v,0,1)*60,i=Math.min(59,Math.floor(w)),f=w-i;cp0.copy(c.L0[i]).lerp(c.L0[i+1],f);cp1.copy(c.E0[i]).lerp(c.E0[i+1],f);if(!c.furl){const d=c.q.luff*(1-h);cp0.addScaledVector(c.ax,-d);cp1.addScaledVector(c.ax,-d);const k=1-c.q.set;if(k>.001){cp0.addScaledVector(c.ax,-k*r4.copy(cp0).sub(c.T).dot(c.ax));cp1.addScaledVector(c.ax,-k*Math.max(0,r4.copy(cp1).sub(c.T).dot(c.ax)-c.q.along))}}else cp1.lerp(cp0,1-c.q.scale);cq.setFromAxisAngle(c.ax,b);cp1.sub(c.T).applyQuaternion(cq).add(c.T)}
-function sail(c,t){const q=c.q;c.furl=q.lead.length>1;c.o.visible=q.set>.04;if(!c.o.visible)return;const P=c.o.geometry.attributes.position.array,N=c.o.geometry.attributes.normal.array,{nu,nv}=c,fl=1-q.fill,w=clamp(q.vv/11,.25,1.3);
+function sail(c,t){const q=c.q;c.furl=q.lead.length>1;c.o.visible=q.set>.04;if(!c.o.visible)return;const P=c.o.geometry.attributes.position.array,N=c.o.geometry.attributes.normal.array,{nu,nv}=c,fl=1-q.fill,w=clamp((q.vv-.6)/3,.06,1)*(.85+.02*q.vv),ph=q.ph||0;
  for(let j=0;j<=nv;j++){const v=j/nv,b=q.b+q.side*(.05+.15*Math.min(1,Math.abs(q.b)))*Math.pow(v,1.3)*(.3+.7*q.fill);edge(c,v,b);r1.copy(cp1).sub(cp0);const L=r1.length();cn.crossVectors(c.ax,r1).normalize();const dp=(q.k==='main'?.085:.105)*(.4+.6*Math.sin(Math.PI*clamp(.12+v*.8,0,1)));
-  for(let i=0;i<=nu;i++){const u=i/nu,k=(j*(nu+1)+i)*3,z=q.side*q.fill*dp*L*4*u*(1-u)*(1.34-.68*u)+(fl<.002?0:fl*L*.055*w*u*(1.2-.35*u)*(Math.sin(t*13+q.luff-u*8+v*5)+.6*Math.sin(t*21-u*13-v*9)))+(c.furl||q.set>.98?0:(j&1?1:-1)*.13*(1-q.set)*Math.sin(Math.PI*Math.min(1,u*1.6)*.5)*(j<nv?1:0));P[k]=cp0.x+r1.x*u+cn.x*z;P[k+1]=cp0.y+r1.y*u+cn.y*z;P[k+2]=cp0.z+r1.z*u+cn.z*z}}
+  for(let i=0;i<=nu;i++){const u=i/nu,k=(j*(nu+1)+i)*3,z=q.side*q.fill*dp*L*4*u*(1-u)*(1.34-.68*u)+(fl<.002?0:fl*L*.085*w*u*(1.2-.35*u)*(Math.sin(ph+q.luff-u*7+v*4)+.45*Math.sin(ph*2.6-u*13-v*7)))+(c.furl||q.set>.98?0:(j&1?1:-1)*.13*(1-q.set)*Math.sin(Math.PI*Math.min(1,u*1.6)*.5)*(j<nv?1:0));P[k]=cp0.x+r1.x*u+cn.x*z;P[k+1]=cp0.y+r1.y*u+cn.y*z;P[k+2]=cp0.z+r1.z*u+cn.z*z}}
  for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){const a=(j*(nu+1)+Math.max(0,i-1))*3,b=(j*(nu+1)+Math.min(nu,i+1))*3,d=(Math.max(0,j-1)*(nu+1)+i)*3,e=(Math.min(nv,j+1)*(nu+1)+i)*3,x1=P[b]-P[a],y1=P[b+1]-P[a+1],z1=P[b+2]-P[a+2],x2=P[e]-P[d],y2=P[e+1]-P[d+1],z2=P[e+2]-P[d+2],k=(j*(nu+1)+i)*3;let nx=y1*z2-z1*y2,ny=z1*x2-x1*z2,nz=x1*y2-y1*x2,l=Math.hypot(nx,ny,nz)||1;N[k]=nx/l;N[k+1]=ny/l;N[k+2]=nz/l}
  c.o.geometry.attributes.position.needsUpdate=true;c.o.geometry.attributes.normal.needsUpdate=true}
 // how high the deck is under a slack sheet, felt out once in steps of half a meter

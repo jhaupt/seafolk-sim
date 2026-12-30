@@ -33,6 +33,8 @@ export const CRASH={fender:1.3*KN,bare:.4*KN,tied:1*KN}; // fender and bare: Jus
 export const limit=(h,lines)=>h.soft?CRASH.fender:lines>1&&h.q!=='rock'?CRASH.tied:CRASH.bare;
 // degrees by the lee: where a boomed sail goes over by itself, and where the crew starts to haul the booms in when someone else steers. Both are estimates
 const LEE=25,CALL=10;
+// kg per square meter of sail, with its battens and cars. An estimate
+const CLOTH=.35;
 export function makeSim(D){
  const S=D.stations,dz=D.dz,[,yc,zc]=D.cg,m=D.mass;
  const Mx=m*1.06,My=m+HULL.sway*1e3,Mh=m+45e3,Ix=310e3,Iy=1.35e6,Iz=625e3+HULL.yaw*1e3;
@@ -48,14 +50,17 @@ export function makeSim(D){
  const RUN=D.running?.sheets||{},WAY={main:'main',main_staysail:'main_staysail',inner_staysail:'fore_staysail',top_foresail:'main_topmast_staysail',jib:'jib',outer_jib:'flying_jib'};
  const rigged=(k,g)=>{const r=RUN[WAY[k]],near=(R,l)=>{let b=0,d=1e9;R.forEach((p,i)=>{const e=Math.hypot(p[0]-l[0],p[1]-l[1],p[2]-l[2]);if(e<d){d=e;b=i}});return R.slice(b+1)};if(!r)return g;if(r.sides){const L=[r.sides.port,r.sides.starboard];g.path=L.map((q,i)=>near(q.route,g.lead[i]));g.winch=L.map((q,i)=>W[q.winch]||g.winch[i])}
   else{if(k!=='main')g.lead=[r.deck_leads[0]];g.path=[near(r.route,g.lead[0])];g.winch=[W[r.winch]||g.winch[0]];g.parts=r.purchase;g.boom=r.boom_attach;const q=D.sails[k],T=q.tack,C=q.clew;g.at=Math.hypot(g.boom[1]-T[0],g.boom[2]-T[1])/Math.hypot(C[0]-T[0],C[1]-T[1])}return g};
- const RIG={main:{I:2600,wt:95,at:.90,lead:[D.mainsheet?.car||[0,2.62,-6.85]],max:72,roach:1.13,parts:4,winch:[W[D.mainsheet?.winch]||W.winch3]},
-  main_staysail:{I:1100,wt:55,at:.92,lead:[[0,3.72,-1.15]],max:78,roach:1,parts:3,winch:[W.winch7]},
-  inner_staysail:{I:800,wt:50,at:.93,lead:[[0,2.86,4.35]],max:78,roach:1,parts:3,winch:[W.winch8]},
+ // spar: what a boom weighs with its fittings, kg, and its length, m. The lengths and thicknesses (146, 118 and 112 mm) are the design's; the weights are estimates, for a tube of aluminum with a 4 to 5 mm wall, and solid spruce of that size weighs about the same
+ const RIG={main:{spar:[45,5.4],at:.90,lead:[D.mainsheet?.car||[0,2.62,-6.85]],max:72,roach:1.13,parts:4,winch:[W[D.mainsheet?.winch]||W.winch3]},
+  main_staysail:{spar:[28,4.9],at:.92,lead:[[0,3.72,-1.15]],max:78,roach:1,parts:3,winch:[W.winch7]},
+  inner_staysail:{spar:[30,5.8],at:.93,lead:[[0,2.86,4.35]],max:78,roach:1,parts:3,winch:[W.winch8]},
   top_foresail:{I:170,wt:8,at:1,lead:[TL,[-TL[0],TL[1],TL[2]]],max:65,roach:1,parts:1,winch:[W.winch2,W.winch5]},
   jib:{I:240,wt:11,at:1,lead:[JL,[-JL[0],JL[1],JL[2]]],max:75,roach:1,parts:1,winch:[W.winch1,W.winch6]},
   // key kept from the single big jib; this is now the flying jib
   outer_jib:{I:200,wt:9,at:1,lead:[FL,[-FL[0],FL[1],FL[2]]],max:75,roach:1,parts:1,winch:[W.winch2,W.winch5]}};
  for(const k in RIG){const g=rigged(k,RIG[k]),q=D.sails[k],T=[0,...q.tack],H=[0,...q.head],C=[0,...q.clew],ax=nrm(V(T,H)),luff=len(V(T,H)),tc=V(T,C),along=dot(tc,ax),foot=[tc[0]-ax[0]*along,tc[1]-ax[1]*along,tc[2]-ax[2]*along],c=len(foot),area=luff*c/2*g.roach;
+  // what a swinging boom has to set in motion: the spar, the cloth and the air that has to move with the sail (a plate turning about its edge: 9/128 pi rho c^4 for each meter of height, summed over a triangle). For the main the air is more than half of it
+  if(g.spar){const[w,l]=g.spar;g.wt=w*l/c+CLOTH*area*.67;g.I=w*l*l/3;g.sway=CLOTH*c**3*luff/12+.271*c**4*luff/5}
   s.sails[k]={k,name:q.name,T,H,C,ax,luff,along,foot,c,area0:area,AR:luff*luff/area*1.05,...g,set:1,want:1,reef:0,b:.2,db:0,len:g.lead.map(()=>9),ten:g.lead.map(()=>0),ease:.0,al:0,fill:0,side:1,F:0,vv:0,drive:0,h:0,cut:0,slack:g.lead.map(()=>0),auto:true};}
  const attach=(q,b)=>{const p=[q.foot[0]*q.at*q.scale,0,0];const a=rot([q.foot[0]*q.at*q.scale,q.foot[1]*q.at*q.scale,q.foot[2]*q.at*q.scale],q.ax,b),t=q.along*q.at;return[q.T[0]+a[0]+q.ax[0]*t,q.T[1]+a[1]+q.ax[1]*t,q.T[2]+a[2]+q.ax[2]*t]};
  const dist=(q,i,b)=>{const p=attach(q,b),l=q.lead[i];return Math.hypot(p[0]-l[0],p[1]-l[1],p[2]-l[2])};
@@ -149,8 +154,8 @@ export function makeSim(D){
   for(let i=s.lines.length;i--;){const l=s.lines[i],a=l.p[0],b=l.p[2]-zc,dx=l.q[0]-s.x,dz_=l.q[1]-s.z,ea=cs*dx+sn*dz_-a,eb=-sn*dx+cs*dz_-b,ey=.5+l.q[2]-(l.q[3]?0:s.tide)-(s.hy+l.p[1]-yc+b*st-a*sp),d=Math.hypot(ea,eb,ey)||1,na=ea/d,nb=eb/d,o=d-l.L,vn=(vg-s.r*b)*na+(ug+s.r*a)*nb+s.dhy*ey/d;l.d=d;l.T=o>0?Math.max(0,LINE.k1*o/l.L+LINE.k2*(o/l.L)**2-LINE.c*vn):0;
    if(l.T>LINE.parts){s.parted=[l.k,s.t];s.lines.splice(i,1);continue}
    const fa=l.T*na,fb=l.T*nb,fy=l.T*ey/d,h=l.p[1]-yc;P+=fa;X+=fb;Y+=fy;N+=fb*a-fa*b;K+=fy*a-fa*h;M+=fy*b-fb*h}
-  // ---- wind, with gusts and shifts, stronger aloft
-  const g1=Math.sin(s.t*.19)*.5+Math.sin(s.t*.43+2)*.3+Math.sin(s.t*1.07+1)*.2;s.gust=g1;const V10=s.kn*KN*(1+.13*g1*s.gusty);s.twd=(s.from+s.gusty*(4*Math.sin(s.t*.051)+2.5*Math.sin(s.t*.13+1))+360)%360;s.tws=V10;
+  // ---- wind, with gusts and shifts, stronger aloft. The gusts come to 9% of the wind (standard deviation), about what is usual over open water
+  const g1=Math.sin(s.t*.19)*.5+Math.sin(s.t*.43+2)*.3+Math.sin(s.t*1.07+1)*.2;s.gust=g1;const V10=s.kn*KN*(1+.2*g1*s.gusty);s.twd=(s.from+s.gusty*(4*Math.sin(s.t*.051)+2.5*Math.sin(s.t*.13+1))+360)%360;s.tws=V10;
   const wd=(s.twd+180)*D2,wfx=-Math.sin(wd),wfz=Math.cos(wd),wF=wfx*-sn+wfz*cs,wP=wfx*cs+wfz*sn; // air moves this way: forward, to port
   {const a=wF*V10*1.02-ug,b=wP*V10*1.02-vg;s.aws=Math.hypot(a,b);s.awa=Math.atan2(b,-a)/D2;let up=0;for(const k in s.sails)up+=s.sails[k].set/6; // set sails hide about half of the spars
    const part=(A,f,z_,side,gr,c)=>{const q=.5*AIR*c*s.aws*gr*gr,h=(z_[0]-yc)*cp,Z=z_[1]-zc,fx=q*a*f,fp=q*b*A*side;X+=fx;P+=fp;K-=fp*h;N-=fp*Z};
@@ -158,27 +163,38 @@ export function makeSim(D){
   // boat frame -> level frame that turns with the heading: [port, up, forward] from the center of gravity
   const L=p=>{const x=p[0],y=p[1],z=p[2],a=cp*x-sp*y,b=sp*x+cp*y;return[a,b*ct+z*st,z*ct-b*st]};
   const ab=Math.abs(s.awa),lee=s.awa<0?1:-1; // wind on port gives lee 1: sails go to starboard
+  // ---- sails in each other's wind. Behind each sail lies a slower stream: as wide as the sail looks from the wind, softer at its edges the farther down it goes, and as slow as the sail's drag asks for
+  // (momentum: what the sail holds back is missing behind it). A sail feels it at three heights. A lowered sail has no area and holds nothing back. Worked out 20 times a second; the size of it is an estimate
+  if(!(s.tick=(s.tick||0)%6)){const w=nrm([wP*V10*1.05-vg,0,wF*V10*1.05-ug]),a=nrm(cr([0,1,0],w)),b=cr(w,a),Q=Object.values(s.sails),flat=p=>[dot(p,a),dot(p,b),dot(p,w)];
+   for(const q of Q){const f=q.lead.length>1,h=f?1:q.set*(1-(q.cut||0)),c=f?Math.max(.06,q.set):1-(q.cut||0),fd=rot(q.foot,q.ax,q.b),at=(u,v)=>flat(L([0,1,2].map(i=>q.T[i]+q.ax[i]*(q.along*u*c+v*q.luff*h)+fd[i]*u*c*(1-v)-[0,yc,zc][i])));
+    q.tri=[at(0,0),at(1,0),at(0,1)];q.feel=[[.5,.12,.44],[.5,.38,.34],[.5,.68,.22]].map(([u,v,m])=>[at(u,v),m]);q.mid=at(.33,.33)[2];q.shown=q.set*(q.area0||0)>1&&q.vv>.2}
+   for(const q of Q){let air=0;for(const[p,m]of q.feel){let v=1;for(const o of Q){const d=p[2]-o.mid;if(o===q||!o.shown||d<.3)continue;const e=.35+.09*d,[A,B,C]=o.tri;let ar=(B[0]-A[0])*(C[1]-A[1])-(B[1]-A[1])*(C[0]-A[0]),g=Math.sign(ar)||1,per=0,cov=1;
+      for(const[i,j]of[[A,B],[B,C],[C,A]]){const x=j[0]-i[0],y=j[1]-i[1],l=Math.hypot(x,y)||1;per+=l;cov*=cl_(.5+g*(x*(p[1]-i[1])-y*(p[0]-i[0]))/l/(2*e),0,1);if(!cov)break}
+      if(cov){const D_=cl_((o.hold||0)/(Math.abs(ar)/2+e*per*.5),0,.75);v*=1-(1-Math.sqrt(1-D_))*cov*cl_(d/1.5,0,1)}}
+     air+=m*v}q.air=(q.air??1)+(air-(q.air??1))*.12}}s.tick++;
   for(const k in s.sails){const q=s.sails[k];q.set+=cl_(+q.want-q.set,-dt/9,dt/12);q.cut=(q.cut||0)+cl_((q.k==='main'?[0,.17,.31][q.reef]:0)-(q.cut||0),-dt/14,dt/14);const cutv=q.cut;const h=q.set*(1-cutv),furl=q.lead.length>1;q.h=h;q.scale=furl?Math.max(.06,q.set):1;
    const area=furl?q.area0*q.set:q.area0*h*(1-cutv);let tq=0;const boomed=!furl,c0=q.c*(furl?q.scale:1-cutv);
    const fd=rot(q.foot,q.ax,q.b),ch=nrm(fd),n0=cr(q.ax,ch);let al=0,Fn=0;
    if(area>.5){const hf=furl?.36:.37,up=hf*q.luff*(furl?1:h),cc=c0*(1-hf)*.42,ce=[q.T[0]+q.ax[0]*(up+q.along*.6)+ch[0]*cc,q.T[1]+q.ax[1]*(up+q.along*.6)+ch[1]*cc-yc,q.T[2]+q.ax[2]*(up+q.along*.6)+ch[2]*cc-zc];
     const r=L(ce),c=L(ch),n=L(n0),hh=Math.max(2,s.hy+r[1]-.5),gr=Math.pow(hh/10,.11)*V10;
-    const A=[wP*gr-vg+s.dphi*r[1]+s.r*r[2]-s.db0*0,-s.dphi*r[0]-s.dth*r[2]-s.dhy,wF*gr-ug-s.r*r[0]+s.dth*r[1]];
+    const w=q.air??1,A=[w*(wP*gr-vg)+s.dphi*r[1]+s.r*r[2]-s.db0*0,-s.dphi*r[0]-s.dth*r[2]-s.dhy,w*(wF*gr-ug)-s.r*r[0]+s.dth*r[1]];
     let An=dot(A,n)-q.db*cc,Ac=dot(A,c);const v2=An*An+Ac*Ac,vv=Math.sqrt(v2)+1e-6;al=Math.atan2(Math.abs(An),Ac)/D2;const back=al>90,a=back?180-al:al,s0=Math.sign(An)||1;
     // running, the wind comes in over the leech and the sail stays full (Justine, 29 December 2026). lee: how far the wind has come round to the boom's own side. Past LEE its leech folds, the wind gets
     // behind it, and it goes across at once; q.over is the side it is leaving
     const lee=boomed?Math.atan2(-A[0]*Math.sign(ch[0]),A[2])/D2:0;if(q.over&&(q.over!==s0||lee<LEE*.5||!back))q.over=0;else if(!q.over&&back&&lee>LEE&&lee<100&&Math.abs(q.b)/D2>lee*.5)q.over=s0;q.lee=lee;let CL=lerp(a,LA,LC)*(back?-.7:1),CD=lerp(a,LA,LD)+CL*CL/(Math.PI*q.AR);
-    let bl=1;if(k!=='main')bl=1-.55*cl_((ab-125)/40,0,1);if(k==='outer_jib'||k==='jib'||k==='inner_staysail'||k==='main_staysail')bl*=.93;const qd=.5*AIR*v2*area*bl,sg=s0,full=q.over?-1:1;
+    const bl=k==='main'||k==='top_foresail'?1:1-.07*s.sails.main.h,qd=.5*AIR*v2*area*bl,sg=s0,full=q.over?-1:1;q.hold=lerp(a,LA,LD)*area;
     const l=[(n[0]*Ac-c[0]*An)/vv*sg,(n[1]*Ac-c[1]*An)/vv*sg,(n[2]*Ac-c[2]*An)/vv*sg],f=[(c[0]*Ac+n[0]*An)/vv,(c[1]*Ac+n[1]*An)/vv,(c[2]*Ac+n[2]*An)/vv],F=[0,1,2].map(i=>qd*(CL*l[i]+CD*f[i]));
     P+=F[0];Y+=F[1]*.6;X+=F[2];K+=r[0]*F[1]*.6-r[1]*F[0];M+=r[2]*F[1]*.6-r[1]*F[2];N+=-F[0]*r[2]+F[2]*r[0];Fn=dot(F,n)*full;q.F=len(F);q.vv=vv;
     tq+=Fn*c0*(1-hf)*(.36+.14*cl_((a-18)/40,0,1));q.drive=F[2];
-    const fl=back?boomed?1:cl_(bl,.85,1):cl_((a-1.5)/6,0,1);q.fill+=(fl-q.fill)*Math.min(1,dt*7);if(!back||a>3||!q.way)q.way=sg*full;q.side+=(q.way-q.side)*Math.min(1,dt*(6+vv*.5));if(q.fill<.5)tq+=Math.sin(s.t*17+k.length)*.10*.5*AIR*v2*area*(1-q.fill)*c0*.3}
+    const fl=back?boomed?1:cl_(1.4*w-.15,.35,1):cl_((a-1.5)/6,0,1);q.fill+=(fl-q.fill)*Math.min(1,dt*7);if(!back||a>3||!q.way)q.way=sg*full;q.side+=(q.way-q.side)*Math.min(1,dt*(6+vv*.5));
+    // flogging: slow, wide waves that come faster the harder it blows, as in a flag (.6 of the wind's speed over the chord), pulling the boom to and fro. The share of the wind's push (.35) is an estimate
+    q.ph=((q.ph||0)+3.77*vv/(.63*q.c)*dt)%62831.853;if(q.fill<.98)tq+=(Math.sin(q.ph)+.5*Math.sin(q.ph*1.6+1))*.35*.5*AIR*v2*area*(1-q.fill)*c0*.3}
    else{q.F=0;q.fill=0;q.drive=0}q.al=al*Math.sign(q.side||1);
-   const dn=-L(n0)[1];tq+=q.wt*G*dn*q.c*.5-q.db*(boomed?420:60);
+   const dn=-L(n0)[1];tq+=q.wt*G*dn*q.c*.5-q.db*(boomed?120:60);const I=q.I+(boomed?q.sway*q.set:q.area0*4);
    // sheets: they can only pull
-   for(let i=0;i<q.lead.length;i++){const e=1e-3,d=dist(q,i,q.b),dd=(dist(q,i,q.b+e)-dist(q,i,q.b-e))/(2*e),o=d-q.len[i];let T=0;if(o>0)T=Math.max(0,(boomed?90e3:55e3)*o+(boomed?6e3:2.2e3)*dd*q.db);q.ten[i]+=(T/q.parts-q.ten[i])*Math.min(1,dt*20);q.slack=q.slack||[];q.slack[i]=Math.max(0,-o);tq-=T*dd}
+   for(let i=0;i<q.lead.length;i++){const e=1e-3,d=dist(q,i,q.b),dd=(dist(q,i,q.b+e)-dist(q,i,q.b-e))/(2*e),o=d-q.len[i];let T=0;if(o>0)T=Math.max(0,(boomed?90e3:55e3)*o+Math.min(boomed?6e3:2.2e3,.5*I/(dd*dd*dt+1e-9))*dd*q.db);q.ten[i]+=(T/q.parts-q.ten[i])*Math.min(1,dt*20);q.slack=q.slack||[];q.slack[i]=Math.max(0,-o);tq-=T*dd}
    if(!q.set&&boomed)tq-=q.b*4e3;
-   q.db+=tq/(q.I+(boomed?0:q.area0*4))*dt;const b0=q.b;q.b+=q.db*dt;const mx=q.max*D2;if(Math.abs(q.b)>mx){if(Math.abs(q.db)>1.2&&!q.fly)s.slam=Math.abs(q.db);q.b=Math.sign(q.b)*mx;q.db*=-.15}
+   q.db+=tq/I*dt;const b0=q.b;q.b+=q.db*dt;const mx=q.max*D2;if(Math.abs(q.b)>mx){if(Math.abs(q.db)>1.2&&!q.fly)s.slam=Math.abs(q.db);q.b=Math.sign(q.b)*mx;q.db*=-.15}
    // for the sound: a boom that swings across, and the moment its sheet brings it up. v: how fast its end went, in m/s
    if(boomed){const v=Math.abs(q.db)*q.c;q.tip=v;if(b0*q.b<0&&v>.8&&q.set>.3){q.fly=v;s.booms.push({k,v})}else if(q.fly){q.fly=Math.max(q.fly,v);if(v<q.fly*.35){s.booms.push({k,v:q.fly,end:1});q.fly=0}}if(s.booms.length>12)s.booms.shift()}
    // the crew: trims for the wind the sail feels
