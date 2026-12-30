@@ -82,7 +82,9 @@ export function makeSound(A,out=A.destination){
  api.update=(s,dt,in_,ear={shore:0,harbor:0,day:1})=>{const o=api.on?1:0,t=A.currentTime;const near_=in_?.4:1;master.gain.setTargetAtTime(o*.9,t,.05);if(!o)return;const sailing=s.mode==='sail',W=cl(s.aws/12,0,1.8);
   // puffs a second or three long, on top of the gusts in the wind itself
   if(t>next){next=t+.5+Math.random()*2.2;puffTo=Math.pow(Math.random(),1.4)}puff+=(puffTo-puff)*Math.min(1,dt*1.6);
-  to(deck.frequency,in_?520:9000,.2);to(wind.g.gain,LOUD.wind*Math.pow(W,1.5)*(.35+.9*puff+.25*s.gust)*(in_?.35:1),.25);to(wind.lo.frequency,130+150*W+170*puff*W,.3);
+  to(deck.frequency,in_?520:9000,.2);// air past the ears: silent up to 13 knots, just there at 14 and growing from then on; quieter when she runs before it (Justine, 30 December 2026: under sail in less than 14 knots it is peaceful)
+  const howl=1.5*Math.pow(cl((Math.min(s.tws,s.aws)/.5144-13)/17,0,1.5),1.3);
+  to(wind.g.gain,LOUD.wind*howl*(.35+.9*puff+.25*s.gust)*(in_?.35:1),.25);to(wind.lo.frequency,130+150*W+170*puff*W,.3);
   let f=0;for(const k in s.sails){const q=s.sails[k];f+=q.set*(1-q.fill)*q.area0/40*cl(q.vv/9,0,1.4)}if(s.mode==='moored')f=0;
   // cloth does not hum: each flap is its own, quicker in more wind
   if(t>flapT){flapT=t+(.09+Math.random()*.22)/(.6+.5*W);flap=Math.random()<.25?.15:.5+Math.random()*.5}to(luff.g.gain,LOUD.luff*Math.min(1.2,f)*flap,.022);to(luff.f.frequency,150+80*flap+40*W,.05);
@@ -90,12 +92,11 @@ export function makeSound(A,out=A.destination){
   const T=Math.abs(s.thr),run=cl(T/.06,0,1),load=1+.3*(1-cl(Math.abs(s.u)/3,0,1))*T;to(mot.g.gain,LOUD.motor*run*(.55+.45*T)*load*(in_?1:.62),.45);to(mot.hum.gain,1.25-.35*T,.5);to(mot.whirr.gain,.10+.55*T,.5);to(mot.air.gain,.02+.10*T*T,.5);to(mot.turn.frequency,4+9*T,.5);to(mot.deep.gain,.26-.12*T,.5);to(mot.low.frequency,in_?1500:2600,.2);
   to(thr.g.gain,LOUD.thruster*Math.abs(s.bt),.08);to(thr.f.frequency,s.bt?340:200,.1);
   const p=r=>Math.random()<r*dt; // r: how often in a second
-  if(p(.05*cl(s.aws/5-.6,0,3)+(sailing?.35*Math.min(1,f):0)+.25*Math.abs(s.dphi)*4))api.knock(.35+.65*Math.random());
   if(p(sailing||T>.05?.025+.03*Math.max(0,s.u-1)+.25*Math.max(0,Math.abs(s.dhy)-.15):.02))api.splash(.4+.6*Math.random());// water gurgles when the wash turns round or the thruster runs, and otherwise hardly ever
   {const w=Math.abs(s.thr)>.06?Math.sign(s.thr):0;if(w&&w!==wayT){if(wayT)stir=5;wayT=w}if(Math.abs(s.bt)>.2)stir=Math.max(stir,.8);if(Math.sign(s.throttle)*s.thr<-.05)stir=Math.max(stir,1);stir=Math.max(0,stir-dt);if(p(stir>0?1.1:Math.abs(s.u)>.8?.003:0))api.gurgle(stir>0?.6+.4*Math.random():.4)}
-  // the harbor around her: gulls by day near the shore, poles where boats are moored and it blows
+  // the harbor around her, and the only place where lines rattle against masts (Justine, 30 December 2026): other people's boats and the docks. ear.harbor falls off with the distance to them. Gulls by day near the shore, poles where boats are moored and it blows
   {const near=near_,shy=ear.day>.45?ear.shore:0;if(shy>0&&(cry-=dt)<0){cry=(18+Math.random()*60)/shy;api.play('gull',near*(.3+.7*Math.random())*(.45+.55*shy),{rate:.94+Math.random()*.1,dull:2600+4500*Math.random()})}
-   const blow=cl((s.tws-2.2)/7,0,1.4);if(ear.harbor*blow>.02&&(ring-=dt)<0){ring=(6+Math.random()*16)/(.35+blow);api.play('pole',near*ear.harbor*(.3+.7*Math.random())*Math.min(1,.4+blow),{rate:.88+Math.random()*.2,dull:2200+3000*Math.random()})}
+   const blow=cl((s.tws-2.2)/7,0,1.4);if(ear.harbor*blow>.02&&(ring-=dt)<0){ring=(6+Math.random()*16)/(.35+blow)/Math.max(.3,Math.sqrt(ear.harbor));api.play('pole',near*ear.harbor*(.3+.7*Math.random())*Math.min(1,.4+blow),{rate:.88+Math.random()*.2,dull:2200+3000*Math.random()})}
    to(fleet.gain,LOUD.marina*near*ear.harbor*Math.min(1,blow*1.1)*(.6+.5*puff),.8)}
   {let v=0;for(const k in s.sails)if(s.sails[k].set>.3)v=Math.max(v,s.sails[k].tip||0);const w=s.mode==='moored'?0:cl((v-.7)/6,0,1);to(swing.g.gain,LOUD.boom*1.1*Math.pow(w,1.3),.05);to(swing.f.frequency,190+520*w,.05);if(w>.05&&p(4+14*w))api.play('mast',.5+2.2*w,{rate:.95+Math.random()*.5,wide:.5});
    for(const e of s.booms.splice(0)){if(s.mode==='moored')continue;const z=e.k==='main'?1:.7;if(e.end)api.boom(e.v,z);else{api.play('rope',cl(e.v/4,.15,1.2)*z,{rate:1.25+Math.random()*.25,wide:.3});api.count.swing=(api.count.swing||0)+1}}}
