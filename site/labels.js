@@ -4,7 +4,7 @@
 const cap=s=>s[0].toUpperCase()+s.slice(1),V=(T,a)=>new T.Vector3(...a);
 // from the middle of a bank: the first clutch, the step to the next, then the two fields of each clutch: middle, length along the words, height of the letters' line, ink. read: which way the words run, n: out of the surface
 const WHITE='#f2efe6',DARK='#15201f',AT=[
- {is:/pilothouse wall/,first:[.118,0,0],step:[-.028,0,.0022],read:[0,-1,-.078],n:[-.078,.078,-1],up:[[.005,.0605,-.0278],[.043,.025],WHITE],down:[[0,-.0135,-.0455],[.069,.0175],DARK]},
+ {is:/pilothouse wall/,first:[.118,0,0],step:[-.028,0,.0022],read:[0,-1,-.078],n:[-.078,.078,-1],up:[[.004,.0605,-.0292],[.043,.025],WHITE],down:[[0,-.0135,-.0455],[.069,.0175],DARK]},
  {is:/side bank/,first:[-.030,0,0],step:[.030,0,0],mirror:1,read:[0,.133,-1],n:[0,1,.133],up:[[0,.0255,.056],[.044,.026],WHITE],down:[[0,.0445,-.0155],[.068,.0175],DARK]},
  {is:/fore mast/,first:[0,0,-.014],step:[0,0,.028],side:1,read:[0,-1,0],n:[1,0,0],up:[[.0465,.022,0],[.070,.0175],DARK],down:[[.0365,-.049,0],[.047,.026],WHITE]}];
 // 'flying jib sheet, port' is a FLYING JIB and a SHEET
