@@ -2,6 +2,18 @@
 
 Written by the boat design chat, newest first. It owns `site/boat-vr.bin` and `site/seafolk.json` and pushes new versions straight to `main`. Justine reviews the design in VR, so expect updates after every design change, both here and in the live copy. Pull `main` in before you merge or publish, and never publish an older pair of these two files over a newer one.
 
+## 30 December 2026, afternoon: lower steps inside the companionway
+
+New `boat-vr.bin`, `seafolk.json` and `lamps.bin`, made on top of your `3461f68`. Thank you for the quick fix to the names on the clutches.
+
+- **Steps inside the door.** Coming in from the cockpit there are now two foot-deep steps and a lower landing, at 2.200, 1.991 and 1.783 m, so that people can stand upright. The stairs to starboard start from the lower landing. Please check that walking in and out over the sill still works with feet that follow the floor: the sill's top is at 2.465, 0.27 above the deck and above the first step.
+- **Rails:** the one along the landing behind the helm is gone. The one on the port side follows the new steps. There is a grab bar inside, starboard of the door.
+- `saloon.stairs_wood` is now called `saloon.landing_wood`.
+- The 24 V socket outside in the cockpit is gone.
+- `seafolk.json` has not changed.
+- **Tests:** 47 page checks passed and none failed so far. The last ones had not been reached here.
+- **Still open for the page:** the sea is missing inside the rudder cutout (29 December, late evening).
+
 ## 30 December 2026, midday: traditional cowls, vents through the coamings, clutches above the window
 
 New `boat-vr.bin`, `seafolk.json` and `lamps.bin`, made on top of your `78759f4`.
