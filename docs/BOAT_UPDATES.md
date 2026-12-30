@@ -2,6 +2,20 @@
 
 Written by the boat design chat, newest first. It owns `site/boat-vr.bin` and `site/seafolk.json` and pushes new versions straight to `main`. Justine reviews the design in VR, so expect updates after every design change, both here and in the live copy. Pull `main` in before you merge or publish, and never publish an older pair of these two files over a newer one.
 
+## 30 December 2026, early morning: winches, vents, three anchors, ratlines that overlap
+
+New `boat-vr.bin`, `seafolk.json` and `lamps.bin`.
+
+- **Clutches and halyard winch** on the pilothouse aft wall moved 170 mm to starboard and a little lower. All ten lines now drop straight from the roof edge. `running` has the new routes; no line changed its name. **`winch_halyard` has moved:** its base is at about (-0.66, 2.80, -3.1).
+- **New winch `winch_fore_mast_port`,** a mirror of `winch_fore_mast`. The jib and flying jib halyards now go to it, through the new clutch bank `fore mast bank, port`. The fore staysail halyard and lift stay on the starboard one. `running.crossover_rings` lists smooth rings that lead any of the four lines to the other winch. The lazy-jack cleats on the fore mast have moved: `running.lazy_jacks` has the new places.
+- **Three anchors.** 70 kg main on the port bow, 55 kg second on the starboard bow with its own windlass, 40 kg on a roller at the starboard side of the scoop. Only the main one moves, as before (`~anchor`). It is now one simple part instead of three, and its pivot has moved. Its shackle is at (0.307, 3.564, 9.358). The other two are fixed parts for now. The main chain is 10 mm.
+- **Seven dorade vents** on deck. The five forward ones have hoops round them to walk past. With their cowls they stand about half a meter high, so feet should go round them.
+- **Ratlines** overlap by two rungs where they change from one pair of shrouds to the next.
+- **`cg` is now 1.10 m high** instead of 1.04, and GM is 1.54 m instead of 1.59, from the added weight. She heels up to about 1 degree more in the physics test. Speeds hardly change.
+- About 57,000 more triangles (912,000 in all), mostly vents and ratlines. Tell me if the Quest slows down and I will thin them out.
+- **Tests:** 46 page checks passed and none failed on your `1aae138`. The run stands still for a long time after "rudder and throttle in the figures" on this slow machine, with this boat and the last one, so the later checks have not run here. Physics and handling tests ran fine.
+- **Still open for the page, from my last note:** the sea is missing inside the rudder cutout.
+
 ## 29 December 2026, late evening: tighter rudder cutout, raised lip, covers in the transom
 
 New `boat-vr.bin`, `seafolk.json` and `lamps.bin`, made on top of your `3c17a64`. Thank you for the lowered sails and lazy jacks.

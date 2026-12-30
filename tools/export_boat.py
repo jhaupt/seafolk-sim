@@ -38,7 +38,7 @@ def recolor(bodies):
                     only&=~w; print('on',k_,w.sum())
                     if w.any(): yield dict(b,id='x#'+k_),w
             else: only=~((mid&(lo[:,1]>5170)&(hi[:,2]<-6000))|((np.abs(t[:,:,0]).max(1)<110)&(lo[:,1]>5110)&(lo[:,2]>-2400)&(hi[:,2]<-2080))|(np.abs(t[:,:,0]).max(1)<6)&(lo[:,1]>4300)); print('left to the page',(~only).sum())
-        if not s or not b['id'].split('#')[-1].startswith((OUT,'deck.dodger.','deck.fittings_','electrical.','aft_head.dryer_duct','aft_head.shower_liner','saloon.wood_stove','rig.deck_gear','rig.ratlines','winch_','steering.canting_helm.helm_chart','steering.canting_helm.usb_')): yield b,only; continue
+        if not s or not b['id'].split('#')[-1].startswith((OUT,'deck.dodger.','deck.fittings_','electrical.','aft_head.dryer_duct','aft_head.shower_liner','saloon.wood_stove','rig.deck_gear','rig.ratlines','winch_','deck.vents.','windlass_gear.','steering.canting_helm.helm_chart','steering.canting_helm.usb_')): yield b,only; continue
         F=len(base64.b64decode(s['indices']))//12; cs=np.full(F,b['color'],object)
         for f in s['faces']:
             if f.get('color'): cs[f['first']:f['first']+f['count']]=f['color']
@@ -50,7 +50,7 @@ def recolor(bodies):
             v,_,f=soup(b); y=v[f][:,:,1]; keep=y.max(1)<4520; up=y.min(1)>4700
             if up.any(): yield dict(b,id='x#rig.main_boom'),up
         for c in sorted(set(cs)):
-            if (keep&(cs==c)).any(): yield dict(b,color=c,**({'material':''} if b['id'].endswith('rig.deck_gear') and sum(int(c[k:k+2],16) for k in(1,3,5))<300 else {})),keep&(cs==c)
+            if (keep&(cs==c)).any(): yield dict(b,color=c,**({'material':''} if (b['id'].endswith('rig.deck_gear') and sum(int(c[k:k+2],16) for k in(1,3,5))<300) or ('deck.vents.' in b['id'] and int(c[1:3],16)-int(c[5:7],16)>60) else {})),keep&(cs==c)
 def mover(n):
     k=n.split('.')[-1]
     if outside(n): return outside(n)[0]
