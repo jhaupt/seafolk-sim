@@ -1,5 +1,5 @@
 // the sun and moon against the US Naval Observatory's times for 40.95 N 73.07 W, read from aa.usno.navy.mil on 27 December 2026. usage: node tests/almanac.mjs
-import{sunAt,moonAt,crosses,stars,skyTurn}from'../site/almanac.js';
+import{sunAt,moonAt,crosses,stars,skyTurn,planets}from'../site/almanac.js';
 const la=40.95,lo=-73.07,S=t=>sunAt(t,la,lo).el,M=t=>moonAt(t,la,lo).el,at=(d,h)=>Date.parse(`${d}T${h}:00-05:00`);let bad=0;
 for(const[d,what,f,h,up,want,tol]of[['2026-06-21','sunrise',S,-.267,1,'04:20',2],['2026-06-21','sunset',S,-.267,0,'19:28',2],['2026-12-27','sunrise',S,-.267,1,'07:16',2],['2026-12-27','sunset',S,-.267,0,'16:31',2],['2026-12-27','end of civil twilight',S,-6,0,'17:02',2],['2026-06-21','moonrise',M,-.26,1,'11:46',5],['2026-06-21','moonset',M,-.26,0,'23:47',5],['2026-12-27','moonset',M,-.26,0,'10:03',5],['2026-12-27','moonrise',M,-.26,1,'21:08',5]]){const t=crosses(f,at(d,'00:05'),h,!!up),e=(t-at(d,want))/6e4,ok=Math.abs(e)<=tol;if(!ok)bad++;console.log(ok?'ok  ':'FAIL',d,what,want,`off by ${e.toFixed(1)} min`)}
 for(const[d,h,w]of[['2026-12-27','12:00',.82],['2026-06-21','12:00',.48]]){const l=moonAt(at(d,h),la,lo).lit,ok=Math.abs(l-w)<.04;if(!ok)bad++;console.log(ok?'ok  ':'FAIL',d,'moon lit',l.toFixed(2),'given',w)}
@@ -56,4 +56,37 @@ const REF=[["2027-01-09T03:00:00","Sirius",156.64,29.03,-1.45],
  for(const[x,y,z,g]of n){const v=[0,3,6].map(i=>M[i]*x+M[i+1]*y+M[i+2]*z),a=Math.hypot(v[0]-w[0],v[1]-w[1],v[2]-w[2])/D;if(a<best){best=a;m=g}}
  far=Math.max(far,best);dm=Math.max(dm,Math.abs(m-mag));if(best>.1||Math.abs(m-mag)>.25){bad++;console.log('FAIL',t,name,`off by ${best.toFixed(2)} degrees, magnitude ${m.toFixed(2)} for ${mag}`)}}
  console.log(REF.length,'star places against Stellarium: at most',far.toFixed(3),'degrees and',dm.toFixed(2),'magnitudes off')}
+// planets, likewise from Stellarium: within a tenth of a degree and .4 of a magnitude (.7 for Venus as a thin crescent, 25 October 2026)
+const PL=[["2027-01-09T03:00:00","Mercury",289.99,-55.99,-1.1],
+["2027-01-09T03:00:00","Venus",41.77,-60.75,-4.5],
+["2027-01-09T03:00:00","Mars",86.22,12.46,-0.3],
+["2027-01-09T03:00:00","Jupiter",93.65,25.48,-2.5],
+["2027-01-09T03:00:00","Saturn",258.51,14.75,0.8],
+["2027-07-05T04:00:00","Mercury",2.76,-30.08,2.1],
+["2027-07-05T04:00:00","Venus",357.03,-25.56,-3.9],
+["2027-07-05T04:00:00","Mars",275.25,-1.81,1.0],
+["2027-07-05T04:00:00","Jupiter",301.66,-13.09,-1.8],
+["2027-07-05T04:00:00","Saturn",66.39,-13.57,0.6],
+["2026-10-25T02:00:00","Mercury",274.57,-37.93,0.6],
+["2026-10-25T02:00:00","Venus",297.17,-51.68,-4.2],
+["2026-10-25T02:00:00","Mars",34.03,-24.07,0.9],
+["2026-10-25T02:00:00","Jupiter",27.64,-30.26,-2.0],
+["2026-10-25T02:00:00","Saturn",150.76,46.64,0.4],
+["2027-05-09T06:30:00","Mercury",13.88,-26.18,-1.3],
+["2027-05-09T06:30:00","Venus",55.15,-23.82,-3.9],
+["2027-05-09T06:30:00","Mars",287.2,1.46,0.4],
+["2027-05-09T06:30:00","Jupiter",295.73,-3.97,-2.1],
+["2027-05-09T06:30:00","Saturn",57.05,-23.92,0.7],
+["2028-03-01T10:00:00","Mercury",108.92,-4.22,0.1],
+["2028-03-01T10:00:00","Venus",37.65,-29.64,-4.3],
+["2028-03-01T10:00:00","Mars",81.39,-19.68,1.1],
+["2028-03-01T10:00:00","Jupiter",253.37,23.69,-2.5],
+["2028-03-01T10:00:00","Saturn",39.69,-32.98,0.6],
+["2030-08-15T01:00:00","Mercury",279.37,-6.73,1.1],
+["2030-08-15T01:00:00","Venus",318.74,-18.08,-3.9],
+["2030-08-15T01:00:00","Mars",324.2,-19.25,1.6],
+["2030-08-15T01:00:00","Jupiter",220.07,22.23,-2.0],
+["2030-08-15T01:00:00","Saturn",20.22,-26.8,0.1]];
+{let far=0,dm=0;const D=Math.PI/180,K=['Mercury','Venus','Mars','Jupiter','Saturn'];for(const[t,name,az,el,mag]of PL){const v=planets(Date.parse(t+'Z'),la,lo)[K.indexOf(name)],e=Math.hypot(v[0]+Math.sin(az*D)*Math.cos(el*D),v[1]-Math.sin(el*D),v[2]-Math.cos(az*D)*Math.cos(el*D))/D;far=Math.max(far,e);dm=Math.max(dm,Math.abs(v[3]-mag));if(e>.1||Math.abs(v[3]-mag)>(name==='Venus'?.7:.4)){bad++;console.log('FAIL',t,name,`off by ${e.toFixed(2)} degrees, magnitude ${v[3].toFixed(2)} for ${mag}`)}}
+ console.log(PL.length,'planet places against Stellarium: at most',far.toFixed(3),'degrees and',dm.toFixed(2),'magnitudes off')}
 console.log(bad?'problems':'all good');process.exit(bad?1:0)
