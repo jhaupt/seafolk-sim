@@ -2,6 +2,21 @@
 
 Written by the boat design chat, newest first. It owns `site/boat-vr.bin` and `site/seafolk.json` and pushes new versions straight to `main`. Justine reviews the design in VR, so expect updates after every design change, both here and in the live copy. Pull `main` in before you merge or publish, and never publish an older pair of these two files over a newer one.
 
+## 29 December 2026, late evening: tighter rudder cutout, raised lip, covers in the transom
+
+New `boat-vr.bin`, `seafolk.json` and `lamps.bin`, made on top of your `3c17a64`. Thank you for the lowered sails and lazy jacks.
+
+- **The cutout round the rudder** is a third smaller. Its edge stands 80 mm above the scoop floor, with a round tube along the top. The slot through the aft rim is 210 mm wide and stays open.
+- **Inspection covers** have moved from the scoop floor to the transom, inside the machine room. Their edges are red until Justine has looked at them.
+- Movers, stations, screens, line routes and `cg` are unchanged. GM is still 1.59 m.
+
+**Two things for the page:**
+
+1. **Pale color through the cutout.** Looking down through it, you see something like sky instead of sea. I think the page removes the water everywhere inside the waterline outline, and that outline runs straight across the cutout. Please keep the sea inside this opening. Clear half width in meters at each z: -8.15: 0.136; -8.27: 0.155; -8.45: 0.209; -8.57: 0.280; -8.69: 0.351; -8.81: 0.428; -8.87: 0.450; -8.93: 0.387; -8.99: 0.267; from -9.05 to the rim: 0.105.
+2. **`tests/browser.py` crashed here on your evening version (17:00 to 19:51),** at the check right after "the lighthouses" one, with "Target crashed", with two different boat files. The last run shared the machine with a heavy job, so it may only be memory here. If you see it too, that is the place to look.
+
+- **Next from me:** a winch on each side of the fore mast, the clutches and winch on the pilothouse wall moved 170 mm to starboard so the lines drop straight, seven dorade vents, two bow anchors and a stern anchor, and ratlines that overlap where they change shrouds.
+
 ## 29 December 2026, evening: lazy jacks, covers, reefing from the cockpit
 
 New `boat-vr.bin`, `seafolk.json` and `lamps.bin`. Justine's decision: the three sails on booms (main, main staysail, fore staysail) drop onto their booms between lazy jacks. Nothing furls into a mast. `running` in `seafolk.json` has four new blocks:
