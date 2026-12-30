@@ -1,7 +1,7 @@
 // The sky at any hour: sun, moon, stars and the same clouds lit from wherever the light comes. Everything else takes its light from here.
 // The full sky is drawn only where you see it. The water and the haze read a small picture of it, made again when the time has moved on.
 import * as T from 'three';
-import {sunAt,moonAt,sidereal,stars} from './almanac.js';
+import {sunAt,moonAt,skyTurn,stars} from './almanac.js';
 const V3=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),R=Math.PI/180,cl=(x,a,b)=>x<a?a:x>b?b:x,step=(a,b,x)=>{const t=cl((x-a)/(b-a),0,1);return t*t*(3-2*t)};
 // bearing and height to the world's axes: x west, y up, z north
 export const toward=(az,el,v=V3())=>v.set(-Math.sin(az*R)*Math.cos(el*R),Math.sin(el*R),Math.cos(az*R)*Math.cos(el*R));
@@ -72,13 +72,20 @@ c=veil(disp(c),v)*pow(ex/.62,.12);c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898
  // the small picture, without the sun and moon themselves
  const rt=new T.WebGLRenderTarget(1024,256,{type:T.HalfFloatType,depthBuffer:false,generateMipmaps:false});rt.texture.wrapS=T.RepeatWrapping;
  const qs=new T.Scene(),qc=new T.OrthographicCamera(-1,1,1,-1,0,1);qs.add(new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms:S,depthTest:false,depthWrite:false,vertexShader:'varying vec2 q;void main(){q=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:GL+'varying vec2 q;void main(){float a=q.x*6.2831853,e=q.y*1.5707963,t;vec3 d=vec3(-sin(a)*cos(e),sin(e),cos(a)*cos(e));gl_FragColor=vec4(veil(disp(sky(d,t)),d),1.);}'})));
- // ---- stars, in their real places
- const L=stars(),sg=new T.BufferGeometry(),P=[],C=[];for(const[x,y,z,m,c]of L){P.push(x,y,z);const b=Math.pow(10,-.4*(m-1));C.push(cl(.85+.25*c,.7,1),.92,cl(1.12-.35*c,.55,1),b)}sg.setAttribute('position',new T.Float32BufferAttribute(P,3));sg.setAttribute('col',new T.Float32BufferAttribute(C,4));
- const SU={clouds:S.clouds,dark:{value:0},view:{value:new T.Vector2(1,1)},tw:{value:0}},sky=new T.Points(sg,new T.ShaderMaterial({uniforms:SU,transparent:true,depthWrite:false,blending:T.AdditiveBlending,vertexShader:`attribute vec4 col;uniform sampler2D clouds;uniform float dark,tw;uniform vec2 view;uniform mat3 turn;varying vec3 k;void main(){vec3 d=turn*position;float e=asin(clamp(d.y,-1.,1.))/1.5707963,a=texture2D(clouds,vec2(atan(-d.x,d.z)/6.2831853,max(e,.0085))).r;
-float b=1.35*pow(col.a,.55)*dark*(1.-a*a)*smoothstep(.01,.18,d.y);float h=fract(sin(dot(position.xy,vec2(127.1,311.7)))*43758.5)*6.283;k=col.rgb*min(1.,b*3.6+.06*dark)*(1.-mix(.42,.10,smoothstep(.05,.8,d.y))*(.5+.5*sin(tw*(7.+h)+h*9.)*sin(tw*(4.3+h*.6)+h*5.)));gl_Position=projectionMatrix*viewMatrix*vec4(cameraPosition+mat3(modelMatrix)*d*8000.,1.);vec2 g=(floor((gl_Position.xy/gl_Position.w*.5+.5)*view)+.5)/view*2.-1.;gl_Position=vec4(g*gl_Position.w,gl_Position.ww);gl_PointSize=1.;if(b<=.01||gl_Position.w<=0.)gl_Position=vec4(2.,2.,2.,1.);}`,fragmentShader:'varying vec3 k;void main(){gl_FragColor=vec4(k,1.);}'}));
- SU.turn={value:new T.Matrix3()};sky.renderOrder=5.5;
- // One whole pixel each, brighter or fainter and never bigger (Justine). A point that falls between pixels is smeared over four of them by the smoothing of edges, so each star is moved to the middle of its pixel
- sky.onBeforeRender=(R_,s,c)=>{if(c.viewport)SU.view.value.set(Math.max(1,c.viewport.z),Math.max(1,c.viewport.w));else R_.getDrawingBufferSize(SU.view.value);sky.material.uniformsNeedUpdate=true};sky.frustumCulled=false;out.add(sky);
+ // ---- stars, in their real places, drawn the way far lamps ashore are: a soft spot three pixels wide that glides between pixels (Justine, 30 December 2026).
+ // Before, each was one hard pixel that jumped along the grid, on its own in each eye, and all but the faintest were clipped to the same white.
+ // The light goes by the catalog's magnitude, pressed together (PRESS, five magnitudes are 17 to 1 instead of 100 to 1): a screen cannot show the 300 to 1 between Sirius and the faintest here
+ const PRESS=.62,L=stars(),sg=new T.BufferGeometry(),P=[],C=[];for(const[x,y,z,m,c]of L){P.push(x,y,z);C.push(cl(.85+.25*c,.7,1),.92,cl(1.12-.35*c,.55,1),m)}sg.setAttribute('position',new T.Float32BufferAttribute(P,3));sg.setAttribute('col',new T.Float32BufferAttribute(C,4));
+ const SU={clouds:S.clouds,dark:{value:0},tw:{value:0}},sky=new T.Points(sg,new T.ShaderMaterial({uniforms:SU,transparent:true,depthWrite:false,blending:T.AdditiveBlending,vertexShader:`attribute vec4 col;uniform sampler2D clouds;uniform float dark,tw;uniform mat3 turn;varying vec4 k;void main(){vec3 d=turn*position;
+// the air lifts what is low, and dims it by a quarter of a magnitude for each thickness of air more than overhead
+d.y+=.000297*(1.-d.y*d.y)/(max(d.y,0.)+.03);d=normalize(d);float up=max(d.y,0.),air=1./(up+.025*exp(-11.*up)),e=asin(clamp(d.y,-1.,1.))/1.5707963,a=texture2D(clouds,vec2(atan(-d.x,d.z)/6.2831853,max(e,.0085))).r;
+float b=min(3.,1.3*pow(10.,-.4*${PRESS.toFixed(2)}*(col.a+.25*(air-1.))))*(1.-a*a)*smoothstep(0.,.02,d.y);
+// twilight, the moon and mist take the faint ones first
+b-=.1*(1.-dark)/max(dark,.01);float h=fract(sin(dot(position.xy,vec2(127.1,311.7)))*43758.5)*6.283;k=vec4(col.rgb*(1.-mix(.42,.10,smoothstep(.05,.8,d.y))*(.5+.5*sin(tw*(7.+h)+h*9.)*sin(tw*(4.3+h*.6)+h*5.))),b);
+gl_Position=projectionMatrix*viewMatrix*vec4(cameraPosition+mat3(modelMatrix)*d*8000.,1.);gl_Position.z=gl_Position.w;gl_PointSize=3.;if(b<=.002||gl_Position.w<=0.)gl_Position=vec4(2.,2.,2.,1.);}`,
+  // the spot's light adds up to nearly the same wherever it falls between the pixels, so a star keeps its magnitude as the head turns
+  fragmentShader:'varying vec4 k;void main(){vec2 q=(gl_PointCoord-.5)*3.;gl_FragColor=vec4(k.rgb*pow(min(1.,k.a*exp(-dot(q,q)*3.6)),.4545),1.);}'}));
+ SU.turn={value:new T.Matrix3()};sky.renderOrder=5.5;sky.frustumCulled=false;out.add(sky);
  const api={dome,stars:sky,pic:rt.texture,rt,S,sun:null,moon:null,draws:0,get how(){return how},get closed(){return!!on.gray},get loaded(){return on===W_},change(season,sky){how=[season,sky];W_=WEATHER[season][sky];load()}};
  const ways=(az,el,v)=>{const h=step(6,38,el),w=.5-.5*Math.sin(az*R);v.set(h,(1-h)*w,(1-h)*(1-w))};
  // ms: the time, as computers count it
@@ -94,7 +101,7 @@ float b=1.35*pow(col.a,.55)*dark*(1.-a*a)*smoothstep(.01,.18,d.y);float h=fract(
   const a=U.amb.value;U.day.value=cl(a.x*.3+a.y*.6+a.z*.1,0,1);U.dusk.value=step(1.5,-3.5,s.el);
   // sun or moon on the water
   U.glint.value.fromArray(q.G).multiplyScalar(byMoon?0:step(-1,2,s.el)*(1+.0*s.el));if(byMoon)U.glint.value.set(.15,.17,.20).multiplyScalar(mi);
-  const l=sidereal(ms,lon)*R,f=lat*R,cL=Math.cos(l),sL=Math.sin(l),cF=Math.cos(f),sF=Math.sin(f);SU.turn.value.set(sL,-cL,0,cF*cL,cF*sL,sF,-sF*cL,-sF*sL,cF);SU.dark.value=step(-5,-13,s.el)*(1-.45*mi)*Math.exp(-U.mist.value.w*S.lid.value*3);sky.visible=SU.dark.value>.01;SU.tw.value=performance.now()/1e3%6283; // they twinkle, most near the horizon
+  SU.turn.value.set(...skyTurn(ms,lat,lon));SU.dark.value=step(-5,-13,s.el)*(1-.45*mi)*Math.exp(-U.mist.value.w*S.lid.value*3);sky.visible=SU.dark.value>.01;SU.tw.value=performance.now()/1e3%6283; // they twinkle, most near the horizon
 
   const sig=s.el*40+s.az*10+(night>0?m.el*10:0)+Math.round(U.mist.value.w*S.lid.value*12)*2;if(Math.abs(sig-old)>1||old===1e9){old=sig;api.draws++;const was=R_.getRenderTarget(),xr=R_.xr.enabled;R_.xr.enabled=false;R_.setRenderTarget(rt);R_.render(qs,qc);R_.setRenderTarget(was);R_.xr.enabled=xr}};
  return api}
