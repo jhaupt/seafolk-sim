@@ -38,7 +38,7 @@ def recolor(bodies):
                     only&=~w; print('on',k_,w.sum())
                     if w.any(): yield dict(b,id='x#'+k_),w
             else: only=~((mid&(lo[:,1]>5170)&(hi[:,2]<-6000))|((np.abs(t[:,:,0]).max(1)<110)&(lo[:,1]>5110)&(lo[:,2]>-2400)&(hi[:,2]<-2080))|(np.abs(t[:,:,0]).max(1)<6)&(lo[:,1]>4300)); print('left to the page',(~only).sum())
-        if not s or not b['id'].split('#')[-1].startswith((OUT,'deck.dodger.','deck.fittings_','electrical.','aft_head.dryer_duct','aft_head.shower_liner','saloon.wood_stove','rig.deck_gear','rig.ratlines','winch_','galley.galley_','deck.vents.','deck.gangplank_','windlass_gear.','steering.canting_helm.helm_chart','steering.canting_helm.usb_')): yield b,only; continue
+        if not s or not b['id'].split('#')[-1].startswith((OUT,'deck.dodger.','deck.fittings_','electrical.','aft_head.dryer_duct','aft_head.shower_liner','saloon.wood_stove','rig.deck_gear','rig.ratlines','winch_','galley.galley_','deck.vents.','deck.gangplank_','interior.sole_galley_step','windlass_gear.','steering.canting_helm.helm_chart','steering.canting_helm.usb_')): yield b,only; continue
         F=len(base64.b64decode(s['indices']))//12; cs=np.full(F,b['color'],object)
         for f in s['faces']:
             if f.get('color'): cs[f['first']:f['first']+f['count']]=f['color']
