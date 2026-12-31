@@ -170,11 +170,7 @@ Justine suspected that she turned too easily for a heavy boat with a full keel, 
 
 ## What the water mirrors
 
-Justine saw "a low color depth" in the water whenever the sun was up (30 December 2026). It was not color depth: the sky's small picture is half-float. Close to the eye the water had no ripples smaller than some tens of centimeters, so a cloud was mirrored in it as a flat patch with a hard edge, like a print in few colors. Now, in the sea's shader:
-
-- Ripples of a hand's width within 60 m (`r3`, a third look at `ripple.png`).
-- The mirrored sky is mixed with the same sky out of focus by about 7 degrees (`soft` in `site/sky.js`, 256 x 64, made only when the small sky picture is, not in every frame): 38 % of it in a calm and 80 % from about 10 knots on. These shares were chosen by eye from pictures.
-- A grain of half a step of brightness, as the sky has, against real banding in dark water.
+Justine sees a texture in an obviously discrete number of shades of gray on the water whenever the sun is up (30 December 2026). A first try that evening mixed the whole mirrored sky with a blurred one and added fine ripples. It took the clear reflections away and left the gray shades, so it was undone the same night.
 
 ## The fire and the television
 
