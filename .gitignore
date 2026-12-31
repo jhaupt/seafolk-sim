@@ -8,3 +8,4 @@ tests/out/
 .venv/
 charts/.map.npy
 .relay-tools/
+charts/laser/cache/

@@ -59,7 +59,9 @@ export function makeTraffic({bay}){
  // the ends of the North and South Ferry's slips: where, and which way is out. The ferry's end stops 20 m from its middle
  const slips=[...NF,...SF].flatMap(R=>[0,1].map(e=>{const p=R.at(e?R.L:0),d=R.dir(e?R.L:0),g=e?-1:1;return{x:p[0]-g*d[0]*22,z:p[1]-g*d[1]*22,ux:g*d[0],uz:g*d[1],len:1,beam:.84,deck:1.95}}));
  // and Port Jefferson's, where the aerial photograph shows a ramp at the ferry's end, and those of the two island ferries that lie at their docks: at the end that is nearer to the land
- {const p=PJ.at(0),d=PJ.dir(0,30);slips.push({x:p[0]-d[0]*47.4,z:p[1]-d[1]*47.4,ux:d[0],uz:d[1],len:1,beam:1.12,deck:2.1,bare:1})}
+ {const p=PJ.at(0),d=PJ.dir(0,30);slips.push({x:p[0]-d[0]*47.4,z:p[1]-d[1]*47.4,ux:d[0],uz:d[1],len:1,beam:1.12,deck:2.1,bare:1});
+  // the second ramp, on the west side of the same pier, from the aerial photograph
+  slips.push({x:47947.9,z:1401.7,ux:.55,uz:.835,len:1,beam:1.12,deck:2.1,bare:1})}
  let had=-1;const docked=()=>{had=bay.boats.length;for(let i=slips.length-1;i>=0;i--)if(slips[i].lies)slips.splice(i,1);for(const o of bay.boats)if(o.k===9||o.k===12){const h=g=>bay.height(o.x+g*o.ux*(o.l+17),o.z+g*o.uz*(o.l+17)),g=h(1)>h(-1)?-1:1;slips.push({x:o.x-g*o.ux*(o.l+1.6),z:o.z-g*o.uz*(o.l+1.6),ux:g*o.ux,uz:g*o.uz,len:1,beam:o.beam/12+.12,deck:1.9,bare:1,lies:1})}
  for(const g of slips)g.land=Math.min(4.2,Math.max(2.3,bay.height(g.x-g.ux*18.5,g.z-g.uz*18.5)+.12))};docked();
  const extra=[],api={F,S,extra,pots,slips,ships,get classes(){return classes},POTS,
