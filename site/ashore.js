@@ -5,7 +5,7 @@ export function makeAshore({bay,s}){
  const box=(q,x,z,g=0)=>{const dx=x-q.x,dz=z-q.z,l=dx*q.ux+dz*q.uz,n=-dx*q.uz+dz*q.ux;return Math.abs(l)<=q.l+g&&Math.abs(n)<=q.w+g?[l,n]:null};
  // everything near, gathered again after a few steps, since moored boats swing
  const near=(x,z)=>{if(Math.hypot(x-cx,z-cz)<12&&Math.abs(s.t-ct)<1)return;cx=x;cz=z;ct=s.t;L=bay.solids(x,z,60);const h=[];for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const q of H.get(Math.floor(x/Q)+i+','+(Math.floor(z/Q)+j))||[])h.push(q);HN=h;BN=BR.filter(q=>box(q,x,z,60))};
- const api={roofs:false,
+ const api={roofs:false,/* what block met last */met:null,
   // the houses and bridges, once town.bin is there
   town(t){const h=t.houses,S=t.size;for(const[a,c,o,n]of t.houseSquares)for(let i=o;i<o+n;i++){const x=a*S+h.x[i]/50,z=c*S+h.z[i]/50,k=h.a[i]/255*Math.PI,q={x,z,ux:Math.cos(k),uz:Math.sin(k),l:h.w[i]/40,w:h.d[i]/40,y:h.y[i]/20,h:h.h[i]/10},m=Math.floor(x/Q)+','+Math.floor(z/Q);H.has(m)?H.get(m).push(q):H.set(m,[q])}
    for(const[k,x,z,X,Z,w,a,b]of t.lines)if(k===3){const l=Math.hypot(X-x,Z-z)||.01;BR.push({x:(x+X)/2,z:(z+Z)/2,ux:(X-x)/l,uz:(Z-z)/l,l:l/2,w:w/2,top:a,top2:b,k})}cx=1e9},
@@ -19,9 +19,9 @@ export function makeAshore({bay,s}){
    // with the jet pack on, the roofs too, for somebody who comes from above. They are taken as level, at the top of the block that stands for the house
    if(api.roofs)for(const q of HN){const h=.5+q.y+q.h-s.tide;if(h>r.y&&h<y+.6&&box(q,x,z))r={y:h,k:'roof'}}return r},
   // moves [x,z] out of whatever it is in. True if it had to
-  block(p,y,r=.2){near(p[0],p[1]);let hit=false;const out=q=>{const e=box(q,p[0],p[1],r);if(!e)return;hit=true;const a=q.l+r-Math.abs(e[0]),b=q.w+r-Math.abs(e[1]);let[l,n]=e;if(a<b)l=Math.sign(l||1)*(q.l+r);else n=Math.sign(n||1)*(q.w+r);p[0]=q.x+q.ux*l-q.uz*n;p[1]=q.z+q.uz*l+q.ux*n};
+  block(p,y,r=.2){near(p[0],p[1]);let hit=false;const out=q=>{const e=box(q,p[0],p[1],r);if(!e)return;hit=true;api.met=q;const a=q.l+r-Math.abs(e[0]),b=q.w+r-Math.abs(e[1]);let[l,n]=e;if(a<b)l=Math.sign(l||1)*(q.l+r);else n=Math.sign(n||1)*(q.w+r);p[0]=q.x+q.ux*l-q.uz*n;p[1]=q.z+q.uz*l+q.ux*n};
    for(const q of HN)if(y+(api.roofs?.5:0)<.5+q.y+q.h-s.tide&&y>.5+q.y-s.tide-3)out(q);
-   for(const q of L)if(q.r){const dx=p[0]-q.x,dz=p[1]-q.z,d=Math.hypot(dx,dz)||.01,R=q.r+r;if(d<R&&y<.5+q.top-s.tide-.4){p[0]=q.x+dx/d*R;p[1]=q.z+dz/d*R;hit=true}}else if(!q.tie&&y<2.2)out(q);return hit},
+   for(const q of L)if(q.r){const dx=p[0]-q.x,dz=p[1]-q.z,d=Math.hypot(dx,dz)||.01,R=q.r+r;if(d<R&&y<.5+q.top-s.tide-.4){p[0]=q.x+dx/d*R;p[1]=q.z+dz/d*R;hit=true;api.met=q}}else if(!q.tie&&y<2.2)out(q);return hit},
   // where a line of sight first meets something to stand on, no farther than far. Null when a house is in the way or there is no room
   see(o,d,far){let a=.3;for(let t=.4;t<far;t+=Math.max(.12,t*.04)){const x=o[0]+d[0]*t,y=o[1]+d[1]*t,z=o[2]+d[2]*t;if(api.block([x,z],y,0))return null;if(y>api.top(x,z,y).y){a=t;continue}let b=t;for(let i=0;i<7;i++){const m=(a+b)/2;o[1]+d[1]*m>api.top(o[0]+d[0]*m,o[2]+d[2]*m,o[1]+d[1]*m).y?a=m:b=m}const p=[o[0]+d[0]*b,o[2]+d[2]*b],q=[...p];api.block(q,y);if(Math.hypot(q[0]-p[0],q[1]-p[1])>.5)return null;return{x:q[0],z:q[1],y:api.top(q[0],q[1],y).y}}return null},
   // the closest place ashore, on a dock or on land, but not right against her

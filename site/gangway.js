@@ -15,8 +15,9 @@ export function makeGangway({T,MeshBVH,scene,mv,spin,doors,cast,toW,toB,sim,ash,
   q.set=()=>{let t=q.u*SUM;const e=TURNS.map(l=>{const v=ease(t/l);t-=l;return v});spin(L[0],e[3]*(LEVEL-Math.atan(q.k)));spin(L[1],(e[0]+e[2])*90*D);spin(L[2],e[1]*180*D);q.wall.set();q.plank.set()};q.set();return q});
  // the dock under a point of the plank's line, in her axes, or null. What she lies over does not count, and neither does the water
  const dock=(q,t,s=0)=>{const w=toW(V(q.o.x+q.d.x*t+q.d.z*s,q.o.y,q.o.z+q.d.z*t-q.d.x*s)),x=w.x,z=w.z,r=ash()?.top(x,z,w.y+.8);return r&&(r.k==='dock'||r.k==='land'&&r.y>.8)?{y:toB(x,r.y,z).y,x,z,h:r.y,rail:r.rail}:null},
+  // lies: it is out already, and stays with less of it on the dock than it goes out for, or in gusts from the dock it would come and go.
   // how steep it lies on whatever holds it up, and where the dock begins; or in a word why it cannot
-  rest=q=>{let edge=0,k=-9;for(let t=.2;t<LONG-.02;t+=.08){const r=dock(q,t);if(!r)continue;edge||=t;k=Math.max(k,(r.y+UNDER-q.o.y)/t)}if(!edge||edge>(LONG-.02)/Math.hypot(1,k)-.08)return'far';if(k<LOW)return'low';if(k>HIGH)return'high';
+  rest=(q,lies)=>{let edge=0,k=-9;for(let t=.2;t<LONG-.02;t+=.08){const r=dock(q,t);if(!r)continue;edge||=t;k=Math.max(k,(r.y+UNDER-q.o.y)/t)}if(!edge||edge>(LONG-.02)/Math.hypot(1,k)-(lies?0:.08))return'far';if(k<LOW)return'low';if(k>HIGH)return'high';
    for(let t=Math.max(.3,edge+.1);t<LONG/Math.hypot(1,k);t+=.2)for(const s of[-.26,0,.26]){const r=dock(q,t,s);if(r&&ash().block([r.x,r.z],r.h,.03))return'full'}
    q.plank.box.makeEmpty();const n=Math.hypot(1,k),v=V(q.d.x/n,k/n,q.d.z/n);for(const h of[.35,.9,1.5])for(const s of[-.2,0,.2])if(cast(V(q.o.x+q.d.x*.12+q.d.z*s,q.o.y+h,q.o.z+q.d.z*.12-q.d.x*s),v,LONG-.2)<LONG-.21){q.plank.set();return'full'}q.plank.set();return{edge,k}},
   find=()=>{let b=null,why='';for(const q of S){const r=rest(q);if(typeof r==='string'){why+=(why&&', ')+q.n+' '+r}else if(!b||r.edge+Math.abs(r.k)<b.r.edge+Math.abs(b.r.k))b={q,r}}return b||why},
@@ -29,7 +30,7 @@ export function makeGangway({T,MeshBVH,scene,mv,spin,doors,cast,toW,toB,sim,ash,
   // once a frame. The dock end follows the dock as she rises and falls
   step(dt,tick){const tied=sim.lines.length>0&&Math.abs(sim.throttle)<.01,v=Math.hypot(sim.ug,sim.vg);let q=S.find(q=>q.want);
    if(!tied){if(q)fold(q);wait=.6}else if(!q){if((wait-=dt)<0&&v<.3&&S.every(q=>!q.u)){wait=2;const b=find();if(b.q){q=b.q;q.want=1;q.k=b.r.k;q.edge=b.r.edge;const w=dock(q,q.edge+.3);/* the timber along a wharf's edge has an opening there */if(w?.rail)open?.(w.x,w.z)}}}
-   else if(tick%4===0){const r=rest(q);if(typeof r==='string'&&r!=='full'||v>.7){q.off=(q.off||0)+4;if(q.off>40||v>.7){fold(q);wait=3}}else{q.off=0;if(r.edge){q.to=r.k;q.edge=r.edge}}}
+   else if(tick%4===0){const r=rest(q,true);if(typeof r==='string'&&r!=='full'||v>.7){q.off=(q.off||0)+4;if(q.off>40||v>.7){fold(q);wait=3}}else{q.off=0;if(r.edge){q.to=r.k;q.edge=r.edge}}}
    for(const q of S){let c=0;if(q.want&&q.to!==undefined&&Math.abs(q.to-q.k)>1e-4){q.k+=(q.to-q.k)*Math.min(1,dt*8);c=1}if(q.u!==q.want){q.u=Math.max(0,Math.min(1,q.u+Math.sign(q.want-q.u)*dt/SUM));if(Math.abs(q.u-q.want)<1e-6)q.u=q.want;c=1}if(c)q.set()}},
   // she has been put somewhere else
   home(){for(const q of S){q.want=q.u=0;q.to=undefined;q.set()}wait=.3}}}
