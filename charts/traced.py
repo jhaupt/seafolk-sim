@@ -89,3 +89,13 @@ class Port:
         a,b,c,d,wd,f,side,turn=T.BERTH; p,q=np.array(w(a,b)),np.array(w(c,d)); u=(q-p)/np.hypot(*(q-p)); n=np.array([-u[1],u[0]])*side; c=p+(q-p)*f+n*(wd/2+3.05); u=u*turn
         print(T.name+': lines taken away',gone,'put in',len(SEG)-n0,'in slips',ns,'alongside',len(T.LIE),'moored',nm,'| berth',[r1(v) for v in c],'heading along the dock',r1(math.degrees(math.atan2(-u[0],u[1]))%360))
         return [[r1(b[0]),r1(b[1]),r1(b[2]),r1(b[3]),round(b[4],2),b[5]] for b in BO]
+def piers(L,w=1.5,f=2.2,t=14):
+    """private docks: a narrow pier from the shore (first point) to its end, and across the end a float t pixels long: (FIXED, FLOAT)"""
+    A,B=[],[]
+    for a,b,c,d in L: n=math.hypot(c-a,d-b); u,v=(c-a)/n,(d-b)/n; A.append((a,b,c,d,w)); B.append((c+u*3-v*t/2,d+v*3+u*t/2,c+u*3+v*t/2,d+v*3-u*t/2,f))
+    return A,B
+def wide(P,w):
+    """a dredged channel: the strip w pixels wide along the line P"""
+    from shapely.geometry import LineString
+    return [tuple(q) for q in LineString(P).buffer(w/2,join_style=1).simplify(1.5).exterior.coords][:-1]
+near=lambda a,b,L=6.5:(a-L/.9,b-4,a+L/.9,b+4)      # a boat on a mooring that was found by eye, L meters long

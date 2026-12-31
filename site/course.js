@@ -37,7 +37,13 @@ export const PORTS=[
  // north to Gardiners Bay, past the shoals west of Cartwright; found by the tool
  {name:'Acabonack Harbor',on:['Gardiners Island',0,1],from:[-72.1225,41.0220],gates:[[-72.1258,41.0259],[-72.1284,41.0336],[-72.1274,41.0410],[-72.1272,41.0514],[-72.1285,41.0660],[-72.1325,41.0785]]},
  // around Goff Point and north to Montauk's way; found by the tool
- {name:'Napeague Harbor',on:['Montauk',10,11],from:[-72.0680,41.0195],gates:[[-72.0613,41.0248,115],[-72.0602,41.0275],[-72.0585,41.0336],[-72.0585,41.0458],[-72.0585,41.0590],[-72.0585,41.0730]]}];
+ {name:'Napeague Harbor',on:['Montauk',10,11],from:[-72.0680,41.0195],gates:[[-72.0613,41.0248,115],[-72.0602,41.0275],[-72.0585,41.0336],[-72.0585,41.0458],[-72.0585,41.0590],[-72.0585,41.0730]]},
+ // north through the harbor and the dredged channel, between the jetties and the two buoys, and up to Montauk's way. The part outside: found by the tool
+ {name:'Three Mile Harbor',on:['Montauk',18,19],from:[-72.18161,41.02008],gates:[[-72.18231,41.02374,30],[-72.18182,41.02760,24],[-72.18242,41.02906,24],[-72.18322,41.03008,28],[-72.18689,41.03301,28],[-72.18802,41.03476,24],[-72.18883,41.03593,28],[-72.1896,41.0377,50],[-72.1893,41.0410],[-72.1890,41.0467],[-72.18427,41.06799],[-72.18166,41.0842],[-72.1822,41.1080],[-72.1835,41.1360]]},
+ // south around Little Ram Island, out between the spits along the charted buoys, and north through Gardiners Bay
+ {name:'Coecles Harbor',from:[-72.3188,41.0783],gates:[[-72.3143,41.0767,60],[-72.3130,41.0731,40],[-72.3044,41.0720,60],[-72.2960,41.0718],[-72.2875,41.0712,60],[-72.2822,41.0696,24],[-72.2775,41.0691,24],[-72.2715,41.0679,40],[-72.2600,41.0657],[-72.2523,41.0687],[-72.2518,41.0892],[-72.2540,41.1030],[-72.2592,41.1155]]},
+ // down the creek along the channel, around the bend and out between the jetties to the way along the Sound
+ {name:'Mattituck Inlet',from:[-72.54808,41.00878],gates:[[-72.54981,41.01327,24],[-72.55158,41.01380,24],[-72.55320,41.01429,24],[-72.55460,41.01408,24],[-72.55627,41.01309,24],[-72.55770,41.01278,24],[-72.55824,41.01362,24],[-72.55999,41.01545,28],[-72.5625,41.0200,90],[-72.5655,41.0270]]}];
 const W=120,RAD=180/Math.PI;
 export function makeCourse(bay,way=WAY,ports=PORTS){
  const N=[],put=q=>{const[x,z]=bay.xz(q[0],q[1]);N.push({i:N.length,x,z,w:q[2]||W,adj:[],port:null});return N.length-1},link=(a,b)=>{N[a].adj.push(b);N[b].adj.push(a)};
