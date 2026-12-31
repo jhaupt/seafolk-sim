@@ -1,7 +1,7 @@
 // What you hear. Gulls, halyards, ropes, thumps and the marina are recordings, short clips named in sounds/sounds.json (see docs/SOUNDS.md); drop in others
 // there to change them. What follows the conditions all the time is made here: wind, a sail that luffs, booms that swing across, the motor, splashes.
 // The motor is electric: a soft whirring hum. Levels are judged from the sums and not by ear: LOUD is the place to change them.
-export const LOUD={wind:.45,luff:.42,motor:.10,thruster:.55,splash:.10,mast:.11,thump:.9,gull:.13,pole:.10,rope:.32,creak:.16,marina:.09,flop:.8,horn:.30,rain:.20,osprey:.06,dolphin:.11,thunder:.9,jet:.22,boom:.75,air:.30,lap:.15,wash:.13,gurgle:.15};
+export const LOUD={wind:.45,luff:.42,motor:.10,thruster:.55,splash:.10,mast:.11,thump:.9,gull:.13,pole:.10,rope:.32,creak:.16,marina:.09,flop:.8,horn:.30,rain:.20,osprey:.06,dolphin:.11,thunder:.9,jet:.22,boom:.75,air:.095,lap:.15,wash:.13,gurgle:.15};
 const cl=(x,a,b)=>x<a?a:x>b?b:x;
 const ease=(a,b,x)=>{const t=cl((x-a)/(b-a),0,1);return t*t*(3-2*t)};
 export function makeSound(A,out=A.destination){
@@ -16,7 +16,7 @@ export function makeSound(A,out=A.destination){
  // light air: what one hears of it is not the boat but the wind over one's own ears, like a microphone in a breeze (Justine, 30 December 2026). A soft low flutter, its own for each ear, the ear turned to the wind louder. No tone, no whistle
  const air=[-.75,.75].map(x=>{const f=filt('lowpass',240,.3),g=gain(0),p=pan(x);chain(src(),filt('highpass',70,.5),f,filt('lowpass',650,.3),g,p,master);return{f,g,x,k:.5,to:.5,t:0}});
  // water on her own hull, two recordings that go round and round: lapping while she lies still, and the run of water along her when she moves. Below it comes through the planking, duller
- const hull=filt('lowpass',5000,.4),lap=gain(0),wash=gain(0),washF=filt('lowpass',900,.4);hull.connect(master);lap.connect(hull);chain(washF,wash,hull);let washN=null;
+ const hull=filt('lowpass',5000,.4),lap=gain(0),wash=gain(0),washF=filt('lowpass',900,.4);hull.connect(master);const lapF=filt('lowpass',1100,.3);chain(lap,lapF,hull);chain(washF,wash,hull);let washN=null;
  // cloth: a soft flutter
  const luff={f:filt('bandpass',190,.8),g:gain(0)};chain(src(),luff.f,luff.g,deck);
  // a boom on its way across: air past the spar and the sheet running through its blocks
@@ -95,7 +95,7 @@ export function makeSound(A,out=A.destination){
   // over the ears: a hint at 4 knots of wind felt, faint at 8, and it stops growing where the howl begins. A canopy takes some of it, the cabin all but a trace
   {const kn=s.aws/.5144,a=Math.pow(cl((kn-1.5)/6.5,0,1.8),1.25)*(ear.below?.03:in_?.6:1);for(const e of air){if(t>e.t){e.t=t+.07+Math.random()*.33;e.to=.25+1.05*Math.pow(Math.random(),1.5)}e.k+=(e.to-e.k)*Math.min(1,dt*7);const w=1+.45*(ear.wind||0)*Math.sign(e.x);to(e.g.gain,LOUD.air*a*w*e.k*(.55+.6*puff),.06);to(e.f.frequency,170+9*Math.min(kn,20)+110*e.k,.08)}}
   // her own hull in the water. At rest it laps, more in more of a sea; from half a knot now and then a gurgle at the transom; from two knots on that runs together into a steady soft rush. ear.aboard: 0 for who is ashore or looks from outside
-  {const kn=Math.hypot(s.u,s.v)/.5144,ab=ear.aboard??1,sea=.30+.70*cl(s.Hs/.30,0,1),b=ear.below;to(hull.frequency,b?850:5000,.2);to(lap.gain,LOUD.lap*ab*sea*(1-ease(.4,2.4,kn))*(b?.95:1),.8);
+  {const kn=Math.hypot(s.u,s.v)/.5144,ab=ear.aboard??1,sea=.30+.70*cl(s.Hs/.30,0,1),b=ear.below;to(hull.frequency,b?850:5000,.2);to(lap.gain,LOUD.lap*(ear.lap??.3)*sea*(1-ease(.4,2.4,kn)),.8);to(lapF.frequency,ear.lapF||1100,.3);
    to(wash.gain,LOUD.wash*ab*ease(1.4,5.5,kn)*(.55+.45*cl(kn/8,0,1.3))*(.88+.24*puff),.9);to(washF.frequency,650+230*Math.min(kn,9),.6);if(washN)to(washN.playbackRate,.72+.045*Math.min(kn,8),1);
    const g=ease(.25,1.1,kn)*(1-.8*ease(3,5.5,kn));if(ab&&g>.05&&(glug-=dt*g)<0){glug=1.6+Math.random()*6;const st=ear.stern??.7;api.play('gurgle',st*(.45+.55*Math.random())*(.6+.4*g)*(b?.8:1),{rate:.72+Math.random()*.22,wide:.12,x:ear.sternX||0,dull:b?700:1500+2200*st,dry:1})}}
   let f=0;for(const k in s.sails){const q=s.sails[k];f+=q.set*(1-q.fill)*q.area0/40*cl(q.vv/9,0,1.4)}if(s.mode==='moored')f=0;
