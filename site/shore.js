@@ -75,9 +75,9 @@ if(snow>0.){float s=snow*smoothstep(1.35,2.3,w.y+n*.7)*smoothstep(1.-lies-.18,1.
   get year(){return year},season(i,s){if(i===year)return;year=i;SU.leaf.value=i;SU.snow.value=sea.uniforms.snow.value=i===3?1:0;for(const t of tiles.values())if(t.mesh){land.remove(t.mesh);t.mesh.geometry.dispose()}tiles.clear();shown=[];choose(s.x,s.z,true);lx=s.x;lz=s.z},haze,eye,LP,LC,lampsOn,get near(){return near},get tris(){return shown.reduce((a,t)=>a+(t.mesh?t.mesh.geometry.index.count/3:0),0)},tiles:()=>shown.filter(t=>t.mesh).length};
  let gx=1e9,gz=0;
  // cam: the camera in the level frame around the boat
- api.update=(s,cam,dusk)=>{const u=sea.uniforms;SU.pic.value=u.pic.value;eye.copy(cam);SU.tide.value=u.tide.value=s.tide;u.ice0.value.set(((s.x%2048)+2048)%2048,((s.z%2048)+2048)%2048);
+ api.update=(s,cam,dusk,at=s)=>{const u=sea.uniforms;SU.pic.value=u.pic.value;eye.copy(cam);SU.tide.value=u.tide.value=s.tide;u.ice0.value.set(((s.x%2048)+2048)%2048,((s.z%2048)+2048)%2048);
   u.at.value.set((bay.x0-s.x)*kx,-kx,(bay.z0-s.z)*kz,-kz);
-  const jump=Math.hypot(s.x-gx,s.z-gz);if(jump>60){gather(s.x,s.z);gx=s.x;gz=s.z}if(jump>1500||Math.hypot(s.x-lx,s.z-lz)>60)if(choose(s.x,s.z,jump>1500)){lx=s.x;lz=s.z}
+  const jump=Math.hypot(at.x-gx,at.z-gz);if(jump>60){gather(at.x,at.z);gx=at.x;gz=at.z}if(jump>1500||Math.hypot(at.x-lx,at.z-lz)>60)if(choose(at.x,at.z,jump>1500)){lx=at.x;lz=at.z}
   for(const t of shown)if(t.mesh)t.mesh.position.set(t.x-s.x,-s.tide,t.z-s.z);
   const wd=(s.twd+180)*Math.PI/180,lean=Math.min(.22,s.tws*.012);
   for(const k in sets){const t=sets[k];if(!t.L.length)continue;t.L.forEach((q,i)=>{const x=q.x-s.x,z=q.z-s.z;pv.set(x,.5+(q.y||0)-(q.fl?0:s.tide),z);Q.identity();if(q.fl){let a=0,b=0;if(x*x+z*z<1e6){const h=s.height(x,z);pv.y+=(h-.5)*.8;a=(s.height(x+1,z)-h)*.9;b=(s.height(x,z+1)-h)*.9}Q.setFromEuler(E.set(b+Math.cos(wd)*lean,(q.x*7)%6,-a+Math.sin(wd)*lean,'XZY'))}else if(k==='rock')Q.setFromEuler(E.set(0,(q.x*7)%6,0));q.py=pv.y;t.o.setMatrixAt(i,M.compose(pv,Q,sv.setScalar(q.sc)))});t.o.instanceMatrix.needsUpdate=true}

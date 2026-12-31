@@ -1,7 +1,7 @@
 // What you hear. Gulls, halyards, ropes, thumps and the marina are recordings, short clips named in sounds/sounds.json (see docs/SOUNDS.md); drop in others
 // there to change them. What follows the conditions all the time is made here: wind, a sail that luffs, booms that swing across, the motor, splashes.
 // The motor is electric: a soft whirring hum. Levels are judged from the sums and not by ear: LOUD is the place to change them.
-export const LOUD={wind:.45,luff:.42,motor:.10,thruster:.55,splash:.10,mast:.11,thump:.9,gull:.13,pole:.75,rope:.32,creak:.16,marina:.09,flop:.8,horn:.30,rain:.20,osprey:.06,dolphin:.11,thunder:.9,jet:.22,boom:.75,air:.048,lap:.15,wash:.13,gurgle:.15,pump:.22};
+export const LOUD={wind:.45,luff:.42,motor:.10,thruster:.55,splash:.10,mast:.11,thump:.9,gull:.13,pole:.75,rope:.32,creak:.16,marina:.09,flop:.8,horn:.30,rain:.20,osprey:.06,dolphin:.11,thunder:.9,jet:.22,boom:.75,air:.048,lap:.15,wash:.13,gurgle:.15,pump:.22,pack:.34};
 const cl=(x,a,b)=>x<a?a:x>b?b:x;
 const ease=(a,b,x)=>{const t=cl((x-a)/(b-a),0,1);return t*t*(3-2*t)};
 export function makeSound(A,out=A.destination){
@@ -54,6 +54,8 @@ export function makeSound(A,out=A.destination){
    api.count.dolphin=(api.count.dolphin||0)+1},
   // its breath as it comes up: a short puff
   // jet skis: a whining two-stroke, one voice for the nearest. level 0 stops it
+  // the jet pack: the roar of two small turbines on one's back, made here from noise in broad bands, and the air past the ears. push 0 to 1, v meters a second. Made when it is first put on
+  pack(push,v){if(!api.pk){if(push<.01)return;const lo=filt('lowpass',220,.5),mid=filt('bandpass',620,.5),hi=filt('bandpass',2600,.8),g=gain(0),a=filt('lowpass',500,.3),ag=gain(0),b=gain(.9),c=gain(.5),d=gain(.05);chain(src(),lo,b,g);chain(src(),mid,c,g);chain(src(),hi,d,g);chain(src(),filt('highpass',90),a,ag,master);g.connect(master);api.pk={g,mid,hi,d,a,ag}}const k=api.pk;to(k.g.gain,push>.01?LOUD.pack*(.10+.9*push*push):0,.08);to(k.mid.frequency,420+420*push,.1);to(k.hi.frequency,1700+1500*push,.1);to(k.d.gain,.03+.05*push,.1);to(k.ag.gain,Math.min(.5,v*v*.0009),.15);to(k.a.frequency,300+v*28,.15)},
   buzz(v,rate=1,x=0){if(!api.jet){if(v<.004)return;const o=[1,1.51,.5].map((r,i)=>{const q=A.createOscillator(),g=gain([.5,.22,.4][i]);q.type='sawtooth';chain(q,g);q.start();return[q,g,r]}),f=filt('lowpass',900,.8),g=gain(0),p=pan(0);o.forEach(q=>q[1].connect(f));chain(f,g,p,deck);api.jet={o,f,g,p}}const j=api.jet;for(const[q,,r]of j.o)to(q.frequency,118*r*rate,.09);to(j.f.frequency,500+900*rate*Math.min(1,v*2),.1);to(j.g.gain,LOUD.jet*v,.12);j.p.pan.value=cl(x,-1,1)},
   blow(v,x=0){const t=A.currentTime+.01,n=src(white,false),g=gain(0),p=pan(cl(x,-1,1));env(g,t,.02,LOUD.dolphin*1.5*v,.26);chain(n,filt('bandpass',1500,.5),filt('lowpass',3800),g,p,deck);n.start(t,Math.random()*3,.5);api.count.blow=(api.count.blow||0)+1},
   // d in meters. It comes after the flash by the time sound takes, and from far off only the low part is left
