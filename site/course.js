@@ -43,7 +43,13 @@ export const PORTS=[
  // south around Little Ram Island, out between the spits along the charted buoys, and north through Gardiners Bay
  {name:'Coecles Harbor',from:[-72.3188,41.0783],gates:[[-72.3143,41.0767,60],[-72.3130,41.0731,40],[-72.3044,41.0720,60],[-72.2960,41.0718],[-72.2875,41.0712,60],[-72.2822,41.0696,24],[-72.2775,41.0691,24],[-72.2715,41.0679,40],[-72.2600,41.0657],[-72.2523,41.0687],[-72.2518,41.0892],[-72.2540,41.1030],[-72.2592,41.1155]]},
  // down the creek along the channel, around the bend and out between the jetties to the way along the Sound
- {name:'Mattituck Inlet',from:[-72.54808,41.00878],gates:[[-72.54981,41.01327,24],[-72.55158,41.01380,24],[-72.55320,41.01429,24],[-72.55460,41.01408,24],[-72.55627,41.01309,24],[-72.55770,41.01278,24],[-72.55824,41.01362,24],[-72.55999,41.01545,28],[-72.5625,41.0200,90],[-72.5655,41.0270]]}];
+ {name:'Mattituck Inlet',from:[-72.54808,41.00878],gates:[[-72.54981,41.01327,24],[-72.55158,41.01380,24],[-72.55320,41.01429,24],[-72.55460,41.01408,24],[-72.55627,41.01309,24],[-72.55770,41.01278,24],[-72.55824,41.01362,24],[-72.55999,41.01545,28],[-72.5625,41.0200,90],[-72.5655,41.0270]]},
+ // out of Wickham Creek along the dredged channel, and across Cutchogue Harbor to New Suffolk's way
+ {name:'Cutchogue',on:['New Suffolk',1],from:[-72.4699,41.0035],gates:[[-72.4653,41.00187,24],[-72.4622,41.0010,28],[-72.4604,40.9975,60],[-72.4588,40.9934,90]]},
+ {name:'Southold',from:[-72.4050,41.0590],gates:[[-72.3976,41.0640]]},
+ {name:'West Neck Harbor',on:['Sag Harbor',8,9],from:[-72.3372,41.0442],gates:[[-72.3350,41.0398]]},
+ {name:'James Creek',from:[-72.5245,40.9695],gates:[[-72.5220,40.9650],[-72.5143,40.9592],[-72.5117,40.9430],[-72.5100,40.9345]]},
+ {name:'Sebonac Creek',from:[-72.4589,40.92157],gates:[[-72.4640,40.9258],[-72.4690,40.9320]]}];
 const W=120,RAD=180/Math.PI;
 export function makeCourse(bay,way=WAY,ports=PORTS){
  const N=[],put=q=>{const[x,z]=bay.xz(q[0],q[1]);N.push({i:N.length,x,z,w:q[2]||W,adj:[],port:null});return N.length-1},link=(a,b)=>{N[a].adj.push(b);N[b].adj.push(a)};
@@ -51,13 +57,13 @@ export function makeCourse(bay,way=WAY,ports=PORTS){
  // how far a place is from the leg between two gates, and how far along
  const off=(x,z,a,b)=>{const X=b.x-a.x,Z=b.z-a.z,t=Math.max(0,Math.min(1,((x-a.x)*X+(z-a.z)*Z)/(X*X+Z*Z)));return Math.hypot(x-a.x-X*t,z-a.z-Z*t)};
  const leg=(x,z)=>{let b=null,d=1e9;for(let i=1;i<L.length;i++){const e=off(x,z,N[L[i-1]],N[L[i]]);if(e<d){d=e;b=[L[i-1],L[i]]}}return b};
- for(const p of ports){const k=p.gates.map(put);for(let i=1;i<k.length;i++)link(k[i-1],k[i]);N[k[0]].port=p.name;N[k[0]].from=bay.xz(...p.from);p.first=k[0];const o=k[k.length-1];N[o].turn=p.at===undefined;p.k=k;if(p.on)for(const i of p.on.slice(1))link(o,ports.find(q=>q.name===p.on[0]).k[i]);else if(p.at===undefined)for(const j of leg(N[o].x,N[o].z))link(o,j);else link(o,L[p.at<0?L.length-1:p.at])}
+ for(const p of ports){const k=p.gates.map(put);for(let i=1;i<k.length;i++)link(k[i-1],k[i]);N[k[0]].port=p.name;N[k[0]].from=bay.xz(...p.from);p.first=k[0];const o=k[k.length-1];N[o].turn=p.at===undefined&&p.on?.length!==2;p.k=k;if(p.on)for(const i of p.on.slice(1))link(o,ports.find(q=>q.name===p.on[0]).k[i]);else if(p.at===undefined)for(const j of leg(N[o].x,N[o].z))link(o,j);else link(o,L[p.at<0?L.length-1:p.at])}
  // a gate stands square to the middle of the turn between the first two gates it is joined to, whichever way she sails. Where she can turn off, it stands between the two ways out
  for(const g of N){const u=j=>{const x=N[j].x-g.x,z=N[j].z-g.z,l=Math.hypot(x,z);return[x/l,z/l]},T_=g.turn?g.adj.slice(-2).map(u):null,a=T_?[-T_[0][0]-T_[1][0],-T_[0][1]-T_[1][1]]:u(g.adj[0]),b=T_?[0,0]:g.from?((x,z,l=Math.hypot(x,z))=>[x/l,z/l])(g.from[0]-g.x,g.from[1]-g.z):u(g.adj[1]);let x=b[0]-a[0],z=b[1]-a[1];const l=Math.hypot(x,z);g.n=[x/l,z/l];const h=g.w/2;g.buoys=[[g.x-g.n[1]*h,g.z+g.n[0]*h],[g.x+g.n[1]*h,g.z-g.n[0]*h]]}
  let px=null,pz=0;
  const o={nodes:N,best:{},on:true,from:'',
   // number the gates from a port, by its name, or from any other place: then both ends of the nearest leg are gate 1
-  start(x,z,name=''){const p=ports.find(p=>name.startsWith(p.name)&&/dock|bulkhead/.test(name)||['Shelter Island','Orient','New Suffolk','Smith Cove','Northwest Harbor','Gardiners Island','Plum Island','Fishers Island','Robins Island','Great Gull Island','North Sea Harbor','Acabonack Harbor','Napeague Harbor'].includes(p.name)&&name.startsWith(p.name)),k=p?[p.first]:leg(x,z);o.from=p?p.name:name;o.root=p?N[p.first].from:[x,z];for(const g of N){g.num=0;g.prev=-1}
+  start(x,z,name=''){const p=ports.find(p=>name.startsWith(p.name)&&/dock|bulkhead/.test(name)||['Shelter Island','Orient','New Suffolk','Smith Cove','Northwest Harbor','Gardiners Island','Plum Island','Fishers Island','Robins Island','Great Gull Island','North Sea Harbor','Acabonack Harbor','Napeague Harbor','Southold','West Neck Harbor','James Creek','Sebonac Creek'].includes(p.name)&&name.startsWith(p.name)),k=p?[p.first]:leg(x,z);o.from=p?p.name:name;o.root=p?N[p.first].from:[x,z];for(const g of N){g.num=0;g.prev=-1}
    let Q=k;Q.forEach(i=>N[i].num=1);while(Q.length){const R=[];for(const i of Q)for(const j of N[i].adj)if(!N[j].num){N[j].num=N[i].num+1;N[j].prev=i;R.push(j)}Q=R}
    o.first=k;o.reset()},
   reset(){o.at=-1;o.passed=[];o.t0=o.done=null;o.time=0;o.clean=true;o.next=o.first.slice();o.sig=(o.sig||0)+1},
