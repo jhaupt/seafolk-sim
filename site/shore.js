@@ -18,7 +18,7 @@ export const bluff=(bay,x,z)=>{const h=bay.height(x,z);if(h<1.5||h>70)return 0;c
 const OWN=[[-23248,25377],[-16317,19400],[50575,13860],[52026,4664],[-4580,16660],[-54093,15061],[-20022.7,11697.8],[-32762,17372],[-38091,34257],[-33067,30136],[-40436,39187],[-35540,41186],[244.6,-4175.8]];
 export function makeShore({PIC,bay,U,sea,sun,out}){
  const SU={...U,pic:{value:null},sun:{value:sun},eye:{value:V3()},tide:{value:0},snow:{value:0},leaf:{value:1},cut:{value:new T.Vector4()}};let year=1,hole=null;const soil=k=>year!==1&&SEASONAL[k]?SEASONAL[k][year]:GROUND[k];
- const haze=`vec3 hazy(vec3 c,vec3 v){vec3 h=photo(vec3(v.x,0.,v.z),.0086);c=mix(c,h*.93,1.-exp(-far/11000.));return show(mist.w>0.?mix(c,mist.rgb,1.-exp(-far*mist.w)):c);}`;
+ const haze=`vec3 hazy(vec3 c,vec3 v){vec3 h=photo(vec3(v.x,0.,v.z),.0086);c=mix(c,h*.93,1.-exp(-far/20000.));return show(mist.w>0.?mix(c,mist.rgb,1.-exp(-far*mist.w)):c);}`;
  // ---- land
  const LM=new T.ShaderMaterial({uniforms:SU,side:T.DoubleSide,vertexShader:`attribute vec4 col,nrm;attribute float bl;varying float bf;uniform vec3 eye,sun,amb,key;uniform float tide;varying vec3 w,v,li;varying vec4 k;varying float lies;varying float far;${PLACE}
 // what is under water is drawn deeper than it is, or the pull toward the eye would show it through shallows from high up
