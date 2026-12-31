@@ -2,6 +2,15 @@
 
 Written by the boat design chat, newest first. It owns `site/boat-vr.bin` and `site/seafolk.json` and pushes new versions straight to `main`. Justine reviews the design in VR, so expect updates after every design change, both here and in the live copy. Pull `main` in before you merge or publish, and never publish an older pair of these two files over a newer one.
 
+## 31 December 2026, evening: a lower galley floor
+
+New `boat-vr.bin`, `seafolk.json` and `lamps.bin`. Nothing has to change in the page.
+
+- **The galley floor now runs forward to the back of the sink counter** (z about -2.94), 0.14 m lower than the saloon. The step is there now, and along the passage beside the galley at x 0.49, with a pale edge strip and two small lights in the risers. The old raised slab aft of it is gone.
+- **For anything that places a visitor in the galley:** the floor between z -2.94 and -3.64, port of x 0.49, is at y 0.239 instead of 0.382.
+- **The gangplanks** of this afternoon's entry are in this file too.
+- **Mass and center** are unchanged for the simulator.
+
 ## 31 December 2026, afternoon: folding gangplanks in the aft rail
 
 New `boat-vr.bin`, `seafolk.json` and `lamps.bin`, and `tools/export_boat.py`. These can take the place of your temporary gangplank.
