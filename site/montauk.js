@@ -2,11 +2,13 @@
 // Places: OpenStreetMap. Heights and roof lines of the Coast Guard station and the yacht club: measured in the USGS laser survey of 2024. Look: public photographs of the lighthouse, the radar and the station. No picture of the yacht club was at hand: its walls, windows and balconies and the paint of its lighthouse are guesses.
 // Drawn by lighthouse.js like Greenport's. Local meters: z the way the front looks, x to the right as seen from the front, y above the foot. With the front to the north x is world x and z world z.
 import {craft} from './craft.js';
+import {car} from './cars.js';
+import {hash} from './shelter.js';
 import {turn,disc,rail,win,lamp,W,BLACK,TRIM,IRON,SLATE} from './lighthouse.js';
 import {pole} from './greenport.js';
 import {roof,fence} from './portjeff.js';
 const BAND=[.27,.095,.075],DARK=[.17,.15,.135],TOPS=[.20,.19,.18],BRICK=[.44,.22,.17],REDROOF=[.40,.155,.115],CLUBROOF=[.42,.23,.185],SHINGLE=[.56,.53,.48],SHUT=[.06,.07,.08],CONC=[.47,.47,.45],RUST=[.27,.19,.15],SAIL=[.24,.42,.52],DECK=[.46,.42,.36];
-export const TOWN=[['MontaukPoint',-54074.6,15100.9,20.9,[0,1]],['Radar',-52647.5,14124.6,32.3,[-.63,.777]],['Coastguard',-47556,15278.8,2.9,[.35,.937]],['Barracks',-47505.4,15244.4,2.9,[.37,.929]],['Boathouse',-47543,15254.9,2.9,[0,1]],['Yachtclub',-47756.4,14906.3,2.4,[0,1]]];
+export const TOWN=[['MontaukPoint',-54074.6,15100.9,20.9,[0,1]],['Radar',-52647.5,14124.6,32.3,[-.63,.777]],['Coastguard',-47556,15278.8,2.9,[.35,.937]],['Barracks',-47505.4,15244.4,2.9,[.37,.929]],['Boathouse',-47543,15254.9,2.9,[0,1]],['Yachtclub',-47756.4,14906.3,2.4,[0,1]],['Parking',-47900,15000,0,[0,1]]];
 // these two show from as far as the other lighthouses do
 export const FAR=['MontaukPoint','Radar'];
 const shut=(o,x,y,z,nx,nz,w,h)=>{win(o,x,y,z,nx,nz,w,h);for(const g of[-1,1]){const a=g*(w/2+.33);o.box(x-nz*a+nx*.05,y-h/2-.05,z+nx*a+nz*.05,nx?.08:.38,h+.1,nz?.08:.38,SHUT)}return o};
@@ -16,7 +18,10 @@ const wing=(s,o,[ax,az,bx,bz],r,p,m,wall,top)=>{const l=Math.hypot(bx-ax,bz-az),
  for(const[d,e]of[[P,p[1]],[M,m[1]]]){const g=Math.sign(d),k=(r-e)/Math.abs(d)*.35;for(const[y,c]of[[.12,top],[0,TRIM]])o.quad(at(-.3,d+g*.35,e-k+y),at(l+.3,d+g*.35,e-k+y),at(l+.3,0,r+y),at(-.3,0,r+y),c);
   const b=(g>0?p:m)[2],n=Math.max(1,Math.round(l/3.6));for(let i=0;i<n;i++){const t=(i+.5)*l/n,nx=-uz*g,nz=ux*g;for(const y of[1.35,4.35]){if(y+.9>e)continue;const q=at(t,d,y);win(o,q[0],b?y-.1:y,q[2],nx,nz,b?2.2:1.2,b?2.0:1.3)}}
   if(b){const D=d+g*1.9;o.quad(at(0,d,3.0),at(l,d,3.0),at(l,D,3.0),at(0,D,3.0),DECK).quad(at(0,D,2.8),at(l,D,2.8),at(l,D,3.02),at(0,D,3.02),TRIM);const f=at(0,D,0),h=at(l,D,0);fence(o,[f[0],f[2]],[h[0],h[2]],3.02,TRIM,.95);for(let i=0;i<=n;i++){const q=at(i*l/n,D,0);o.box(q[0],-1,q[2],.16,4,.16,TRIM)}}}};
+// rows of cars where the aerial photograph shows them: x, z of the first, the step to the next, how many places, which way they head
+const ROWS=[[-47713.3,15022.7,0.00,-3.05,9,4.71],[-47718.3,15022.7,0.00,-3.05,9,1.57],[-47736.0,15030.8,0.00,-3.07,11,4.71],[-47696.5,15042.5,-2.69,0.87,14,5.99],[-47706.5,15057.9,-2.83,0.90,9,2.84],[-47673.9,14950.5,-0.17,-2.82,17,4.54],[-47678.4,14876.0,0.45,-2.86,16,5.06],[-47648.5,15018.2,-0.80,-2.78,14,1.31],[-47104.5,15373.8,-2.03,2.02,22,3.93],[-47124.0,15385.9,-2.27,1.73,7,0.79],[-47151.2,15413.0,-2.27,-1.69,5,5.50],[-47249.6,15450.5,-1.94,2.39,8,4.01],[-47210.1,15409.9,-2.57,1.80,4,2.53]];
 export const DRAW={
+ Parking(L,H,bay,X,Z){let n=900;for(const[x0,z0,dx,dz,m,t]of ROWS)for(let i=0;i<m;i++){const x=x0+dx*i,z=z0+dz*i,h=bay.height(x,z);if(hash(i*2.3+x0)<.68&&h>.8)car(null,x-X,h+.08,z-Z,t+(hash(i+z0)-.5)*.08,++n)}L.push([craft(1,1,10).done()])},
  // eight sides, white with the brown band, two galleries under a black lantern: 33.7 m. The keepers' house of dark shingles is joined to its foot
  MontaukPoint(L){const w=craft(1,1,10),o=craft(1,1,10),s=craft(1,1,10),n=8,a=.3927;turn(w,[[-1.5,4.5],[0,4.42],[10.4,3.86]],W,n,0,0,a);turn(w,[[10.4,3.86],[17.9,3.43]],BAND,n,0,0,a);turn(w,[[17.9,3.43],[26.2,2.95]],W,n,0,0,a);L.push([w.done()]);
   turn(o,[[25.6,2.98],[26.4,3.75],[26.65,3.8]],BLACK,n,0,0,a);disc(o,26.65,3.8,BLACK,n,0,0,a);rail(o,26.65,3.65,16);turn(o,[[26.65,2.0],[28.8,1.95],[28.85,2.55],[29.0,2.55]],W,12);disc(o,29.0,2.55,BLACK,12);rail(o,29.0,2.45,12,0,0,.9);for(let i=0;i<8;i++){const b=i*.7854;o.bar([2.95*Math.cos(b),25.0,2.95*Math.sin(b)],[3.6*Math.cos(b),26.4,3.6*Math.sin(b)],.09,BLACK,4)}

@@ -1,16 +1,22 @@
 // What you hear. Gulls, halyards, ropes, thumps and the marina are recordings, short clips named in sounds/sounds.json (see docs/SOUNDS.md); drop in others
 // there to change them. What follows the conditions all the time is made here: wind, a sail that luffs, booms that swing across, the motor, splashes.
 // The motor is electric: a soft whirring hum. Levels are judged from the sums and not by ear: LOUD is the place to change them.
-export const LOUD={wind:.45,luff:.42,motor:.10,thruster:.55,splash:.10,mast:.11,thump:.9,gull:.13,pole:.10,rope:.32,creak:.16,marina:.09,flop:.8,horn:.30,rain:.20,osprey:.06,dolphin:.11,thunder:.9,jet:.22,boom:.75};
+export const LOUD={wind:.45,luff:.42,motor:.10,thruster:.55,splash:.10,mast:.11,thump:.9,gull:.13,pole:.10,rope:.32,creak:.16,marina:.09,flop:.8,horn:.30,rain:.20,osprey:.06,dolphin:.11,thunder:.9,jet:.22,boom:.75,air:.095,lap:.15,wash:.13,gurgle:.15};
 const cl=(x,a,b)=>x<a?a:x>b?b:x;
+const ease=(a,b,x)=>{const t=cl((x-a)/(b-a),0,1);return t*t*(3-2*t)};
 export function makeSound(A,out=A.destination){
  const rate=A.sampleRate,buf=(sec,f)=>{const b=A.createBuffer(1,Math.round(rate*sec),rate),d=b.getChannelData(0);f(d);return b};
  // a loop of noise with no click where it joins
  const white=buf(5,d=>{for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const n=4000,e=d.length-n;for(let i=0;i<n;i++){const k=i/n;d[e+i]=d[e+i]*Math.sqrt(1-k)+d[i]*Math.sqrt(k)}});
  const master=A.createGain(),deck=A.createBiquadFilter();master.gain.value=.9;deck.type='lowpass';deck.frequency.value=9000;deck.connect(master).connect(out);
  const src=(b=white,loop=true,at=0)=>{const n=A.createBufferSource();n.buffer=b;n.loop=loop;if(loop){n.loopStart=4000/rate;n.start(at,1+Math.random()*3)}return n},filt=(t,f,Q=.7)=>{const n=A.createBiquadFilter();n.type=t;n.frequency.value=f;n.Q.value=Q;return n},gain=v=>{const n=A.createGain();n.gain.value=v;return n},chain=(...n)=>{for(let i=0;i<n.length-1;i++)n[i].connect(n[i+1]);return n[n.length-1]},to=(p,v,k)=>p.setTargetAtTime(v,A.currentTime,k);
+ const env=(g,t,a,v,d)=>{g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(1e-4,t+a+d)},pan=x=>{const n=A.createStereoPanner?A.createStereoPanner():gain(1);if(n.pan)n.pan.value=x;return n};
  // wind: a low rumble of air past the ears, no hiss
  const wind={lo:filt('lowpass',200,.3),g:gain(0)};chain(src(),filt('highpass',45),wind.lo,filt('lowpass',900,.3),wind.g,deck);
+ // light air: what one hears of it is not the boat but the wind over one's own ears, like a microphone in a breeze (Justine, 30 December 2026). A soft low flutter, its own for each ear, the ear turned to the wind louder. No tone, no whistle
+ const air=[-.75,.75].map(x=>{const f=filt('lowpass',240,.3),g=gain(0),p=pan(x);chain(src(),filt('highpass',70,.5),f,filt('lowpass',650,.3),g,p,master);return{f,g,x,k:.5,to:.5,t:0}});
+ // water on her own hull, two recordings that go round and round: lapping while she lies still, and the run of water along her when she moves. Below it comes through the planking, duller
+ const hull=filt('lowpass',5000,.4),lap=gain(0),wash=gain(0),washF=filt('lowpass',900,.4);hull.connect(master);const lapF=filt('lowpass',1100,.3);chain(lap,lapF,hull);chain(washF,wash,hull);let washN=null;
  // cloth: a soft flutter
  const luff={f:filt('bandpass',190,.8),g:gain(0)};chain(src(),luff.f,luff.g,deck);
  // a boom on its way across: air past the spar and the sheet running through its blocks
@@ -21,11 +27,12 @@ export function makeSound(A,out=A.destination){
  const mot={g:gain(0),hum:gain(0),whirr:gain(0),air:gain(0),turn:A.createOscillator(),flut:gain(1),deep:gain(.2)};{for(const[f,q,v]of[[98,3.2,1.5],[147,3,.9],[205,2.6,.55]])chain(src(),filt('bandpass',f,q),gain(v),mot.hum);chain(src(),filt('bandpass',430,1.1),mot.whirr);chain(src(),filt('bandpass',760,1.6),gain(.6),mot.whirr);chain(src(),filt('bandpass',1700,.6),mot.air);
   for(const n of[mot.hum,mot.whirr,mot.air])n.connect(mot.flut);mot.turn.frequency.value=6;mot.turn.start();chain(mot.turn,mot.deep);mot.deep.connect(mot.flut.gain);const slow=gain(25);chain(src(),filt('lowpass',2.5,.5),slow);slow.connect(mot.flut.gain);mot.low=filt('lowpass',2600,.3);chain(mot.flut,mot.low,mot.g,master)}
  const thr={f:filt('bandpass',310,3),g:gain(0)};chain(src(),thr.f,thr.g,deck);
- const env=(g,t,a,v,d)=>{g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(1e-4,t+a+d)},pan=x=>{const n=A.createStereoPanner?A.createStereoPanner():gain(1);if(n.pan)n.pan.value=x;return n};
  // the clips arrive after the page is up. Without them those sounds are simply missing
  const clips={},fleet=gain(0);fleet.connect(deck);fetch('sounds/sounds.json').then(r=>r.json()).then(async J=>{for(const k in J){clips[k]=[];for(const f of J[k])try{clips[k].push(await A.decodeAudioData(await(await fetch('sounds/'+f)).arrayBuffer()))}catch(e){console.warn('no sound',f)}}
-  // the marina goes round and round, its end faded into its beginning
-  const m=clips.marina?.[0];if(m&&m.duration>6){const n=m.length,e=rate*2|0,b=A.createBuffer(1,n-e,rate),x=m.getChannelData(0),y=b.getChannelData(0);for(let i=0;i<n-e;i++)y[i]=x[i]*(i<e?i/e:1)+(i<e?x[n-e+i]*(1-i/e):0);const q=A.createBufferSource();q.buffer=b;q.loop=true;chain(q,filt('lowpass',3800),fleet);q.start()}api.ready=true}).catch(e=>console.warn('no recordings',e));
+  // a clip that goes round and round, its end faded into its beginning
+  const round=(m,...way)=>{if(!m||m.duration<6)return;const n=m.length,e=rate*2|0,b=A.createBuffer(1,n-e,rate),x=m.getChannelData(0),y=b.getChannelData(0);for(let i=0;i<n-e;i++)y[i]=x[i]*(i<e?i/e:1)+(i<e?x[n-e+i]*(1-i/e):0);const q=A.createBufferSource();q.buffer=b;q.loop=true;chain(q,...way);q.start(0,Math.random()*4);return q};round(clips.marina?.[0],filt('lowpass',3800),fleet);
+  // two stretches of lapping side by side, one a little slower: they meet differently every time
+  (clips.lap||[]).forEach((c,i)=>{const q=round(c,pan(i?.45:-.45),lap);if(q)q.playbackRate.value=i?.74:.83});washN=round(clips.wash?.[0],washF);api.ready=true}).catch(e=>console.warn('no recordings',e));
  // rain: a hiss of many drops in the open, a dull drumming on the deck from below
  const wetS={f:filt('lowpass',5200,.3),h:filt('highpass',700,.4),g:gain(0)};chain(src(),wetS.h,wetS.f,wetS.g,master);
  const api={on:true,master,
@@ -51,8 +58,8 @@ export function makeSound(A,out=A.destination){
   // a few notes, for the gates
   notes(L){L.forEach((f,i)=>{const t=A.currentTime+i*.11,o=A.createOscillator(),g=gain(0);o.type='triangle';o.frequency.value=f;env(g,t,.015,.16,.7);chain(o,g,master);o.start(t);o.stop(t+.8)})},
   // one clip of a kind, any but the last one. v how loud, rate how fast and so how low, dull in Hz: what distance takes off the top. Gives its length in seconds, 0 without a clip
-  play(k,v=1,{rate=1,wide=.8,dull=0,at=0,dry=0}={}){const L=clips[k];if(!L?.length)return 0;let i=Math.random()*L.length|0;if(L.length>1&&i===L.last)i=(i+1)%L.length;L.last=i;api.count[k]=(api.count[k]||0)+1;const n=A.createBufferSource(),p=pan((Math.random()*2-1)*wide);n.buffer=L[i];n.playbackRate.value=rate;const c=[n,...(dull?[filt('lowpass',dull)]:[]),gain(LOUD[k]*v),p];chain(...c,dry?master:deck);n.start(A.currentTime+at);return L[i].duration/rate},
-  count:{},clips,
+  play(k,v=1,{rate=1,wide=.8,dull=0,at=0,dry=0,x=0}={}){const L=clips[k];if(!L?.length)return 0;let i=Math.random()*L.length|0;if(L.length>1&&i===L.last)i=(i+1)%L.length;L.last=i;api.count[k]=(api.count[k]||0)+1;const n=A.createBufferSource(),p=pan(cl(x+(Math.random()*2-1)*wide,-1,1));n.buffer=L[i];n.playbackRate.value=rate;const c=[n,...(dull?[filt('lowpass',dull)]:[]),gain(LOUD[k]*v),p];chain(...c,dry?master:deck);n.start(A.currentTime+at);return L[i].duration/rate},
+  count:{},clips,get water(){return[lap.gain.value,wash.gain.value,(air[0].g.gain.value+air[1].g.gain.value)/2]},
   // a line or a block against a spar
   knock(v=1){api.play('mast',v,{rate:.8+Math.random()*.3,wide:.6})},
   splash(v=1){const t=A.currentTime,n=src(white,false),f=filt('bandpass',900,.6),g=gain(0),p=pan(Math.random()*1.4-.7),d=.25+Math.random()*.35;f.frequency.setValueAtTime(700+Math.random()*500,t);f.frequency.exponentialRampToValueAtTime(380,t+d);env(g,t,.05,LOUD.splash*v,d);chain(n,f,g,p,deck);n.start(t,Math.random()*3,d+.3)},
@@ -78,13 +85,19 @@ export function makeSound(A,out=A.destination){
    api.thump(t+.03,k*.75,58/Math.sqrt(size),.22,0);api.play('thump',k*1.1,{rate:.62+Math.random()*.1,at:.03,wide:.3});for(const[a,w]of[[.05,1],[.15,.6],[.27,.35]])api.play('mast',k*4*w,{rate:.7+Math.random()*.25,at:a+Math.random()*.03,wide:.4});if(v>2.5)api.play('creak',k*2.2,{rate:.75,at:.12,wide:.3});api.count.boom=(api.count.boom||0)+1},
   crash(){const t=A.currentTime+.005;api.thump(t,.62,62,.4,0);api.scrape(t+.08,.16,1.5);for(const[v,q,a]of[[1.1,.55,0],[.9,.8,.05],[.7,.6,.2],[.5,.72,.47]])api.play('thump',v,{rate:q,at:a,wide:.5,dry:1});api.play('creak',2.2,{rate:.55,at:.15,dry:1});api.play('creak',1.4,{rate:.7,at:.7,dry:1})}};
  // ---- once a frame. in_: below decks
- let wayT=0,stir=0,cry=5,ring=3,puff=0,puffTo=.5,next=0,busy=0,was=0,flap=0,flapT=0;
+ let wayT=0,stir=0,glug=2,cry=5,ring=3,puff=0,puffTo=.5,next=0,busy=0,was=0,flap=0,flapT=0;
  api.update=(s,dt,in_,ear={shore:0,harbor:0,day:1})=>{const o=api.on?1:0,t=A.currentTime;const near_=in_?.4:1;master.gain.setTargetAtTime(o*.9,t,.05);if(!o)return;const sailing=s.mode==='sail',W=cl(s.aws/12,0,1.8);
   // puffs a second or three long, on top of the gusts in the wind itself
   if(t>next){next=t+.5+Math.random()*2.2;puffTo=Math.pow(Math.random(),1.4)}puff+=(puffTo-puff)*Math.min(1,dt*1.6);
   to(deck.frequency,in_?520:9000,.2);// air past the ears: silent up to 13 knots, just there at 14 and growing from then on; quieter when she runs before it (Justine, 30 December 2026: under sail in less than 14 knots it is peaceful)
   const howl=1.5*Math.pow(cl((Math.min(s.tws,s.aws)/.5144-13)/17,0,1.5),1.3);
   to(wind.g.gain,LOUD.wind*howl*(.35+.9*puff+.25*s.gust)*(in_?.35:1),.25);to(wind.lo.frequency,130+150*W+170*puff*W,.3);
+  // over the ears: a hint at 4 knots of wind felt, faint at 8, and it stops growing where the howl begins. A canopy takes some of it, the cabin all but a trace
+  {const kn=s.aws/.5144,a=Math.pow(cl((kn-1.5)/6.5,0,1.8),1.25)*(ear.below?.03:in_?.6:1);for(const e of air){if(t>e.t){e.t=t+.07+Math.random()*.33;e.to=.25+1.05*Math.pow(Math.random(),1.5)}e.k+=(e.to-e.k)*Math.min(1,dt*7);const w=1+.45*(ear.wind||0)*Math.sign(e.x);to(e.g.gain,LOUD.air*a*w*e.k*(.55+.6*puff),.06);to(e.f.frequency,170+9*Math.min(kn,20)+110*e.k,.08)}}
+  // her own hull in the water. At rest it laps, more in more of a sea; from half a knot now and then a gurgle at the transom; from two knots on that runs together into a steady soft rush. ear.aboard: 0 for who is ashore or looks from outside
+  {const kn=Math.hypot(s.u,s.v)/.5144,ab=ear.aboard??1,sea=.30+.70*cl(s.Hs/.30,0,1),b=ear.below;to(hull.frequency,b?850:5000,.2);to(lap.gain,LOUD.lap*(ear.lap??.3)*sea*(1-ease(.4,2.4,kn)),.8);to(lapF.frequency,ear.lapF||1100,.3);
+   to(wash.gain,LOUD.wash*ab*ease(1.4,5.5,kn)*(.55+.45*cl(kn/8,0,1.3))*(.88+.24*puff),.9);to(washF.frequency,650+230*Math.min(kn,9),.6);if(washN)to(washN.playbackRate,.72+.045*Math.min(kn,8),1);
+   const g=ease(.25,1.1,kn)*(1-.8*ease(3,5.5,kn));if(ab&&g>.05&&(glug-=dt*g)<0){glug=1.6+Math.random()*6;const st=ear.stern??.7;api.play('gurgle',st*(.45+.55*Math.random())*(.6+.4*g)*(b?.8:1),{rate:.72+Math.random()*.22,wide:.12,x:ear.sternX||0,dull:b?700:1500+2200*st,dry:1})}}
   let f=0;for(const k in s.sails){const q=s.sails[k];f+=q.set*(1-q.fill)*q.area0/40*cl(q.vv/9,0,1.4)}if(s.mode==='moored')f=0;
   // cloth does not hum: each flap is its own, quicker in more wind
   if(t>flapT){flapT=t+(.09+Math.random()*.22)/(.6+.5*W);flap=Math.random()<.25?.15:.5+Math.random()*.5}to(luff.g.gain,LOUD.luff*Math.min(1.2,f)*flap,.022);to(luff.f.frequency,150+80*flap+40*W,.05);

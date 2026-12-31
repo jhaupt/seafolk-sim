@@ -38,7 +38,7 @@ export function makeBay(buf){
  const WORK=[[-11727,18359],[-11730,18393],[-11808,18424],[-11844,18355],[45462,3120],[45520,3060],[46630,970]];
  // how full the harbors are (Justine, 28 December 2026): full in summer, half in spring and fall, and in winter nothing on a mooring or in a slip but the work boats. n is the season, spring 0 to winter 3.
  // No boat turns up where she lies or right beside her: it stays away until the season changes again
- b.crowd=(n,x=1e9,z=0)=>{b.time=n;for(const o of b.boats)o.gone=o.k<4&&(n===3||n===0&&o.rank>.5||n===2&&o.rank<.5||Math.hypot(o.x-x,o.z-z)<o.l+13)};
+ b.crowd=(n,x=1e9,z=0)=>{b.time=n;for(const o of b.boats)o.gone=o.k<4&&(n===3||o.rank>.82||n===0&&o.rank>.41||n===2&&o.rank<.41||Math.hypot(o.x-x,o.z-z)<o.l+13)};
  // is there stone here: a breakwater, or a charted rock or wreck
  b.stone=(x,z)=>{const k=key(Math.floor(x/Q),Math.floor(z/Q));for(const r of R.get(k)||[])if(Math.hypot(x-r[0],z-r[1])<6)return true;for(const s of W.get(k)||[]){const dx=s[3]-s[1],dz=s[4]-s[2],t=cl(((x-s[1])*dx+(z-s[2])*dz)/(dx*dx+dz*dz||1),0,1);if(Math.hypot(x-s[1]-dx*t,z-s[2]-dz*t)<s[5]/2+3)return true}return false};
  // how far the wind has blown over open water before it gets here
@@ -46,7 +46,7 @@ export function makeBay(buf){
  b.walls=[];b.fetch=(x,z,from)=>{const a=from*Math.PI/180,ux=-Math.sin(a),uz=Math.cos(a);let d=60,m=4e4;for(const w of b.walls){const X=w[3]-w[1],Z=w[4]-w[2],p=w[1]-x,q=w[2]-z,c=ux*Z-uz*X;if(!c)continue;const t=(p*Z-q*X)/c,s=(p*uz-q*ux)/c;if(t>0&&t<m&&s>=0&&s<=1)m=t}while(d<m){const X=x+ux*d,Z=z+uz*d;if(!b.inside(X,Z)||b.height(X,Z)>.6)break;d+=d<2000?60:200}return Math.max(400,Math.min(m,d))};
  // ocean swell where she is, crest to trough in meters: how much of the horizon from east to southeast is open, and how far she lies inside Block Island Sound, whose edge is taken as 72.02 W. Land close by takes the swell away; land far off across the sound, like Montauk seen from Gardiners Island, only a part, as it bends around the Point. An estimate, by judgment: Block Island Sound gets it, Gardiners Bay a little, the rest none
  const SX=-(-72.02+72.5)*b.kx;
- b.swell=(x,z,tide=0)=>{let k=0;for(const from of[80,95,110,125,140]){const a=from*Math.PI/180,ux=-Math.sin(a),uz=Math.cos(a);let d=60;while(d<4e4&&b.inside(x+ux*d,z+uz*d)&&b.height(x+ux*d,z+uz*d)<=.6)d+=d<9000?50:150;if(d>=4e4)continue;const w=Math.max(0,Math.min(d,(x-SX)/-ux)),out=b.inside(x+ux*d,z+uz*d)?Math.min(1,(d-w)/8000):1;k+=out*Math.exp(-w/12000)/5}
+ b.swell=(x,z,tide=0)=>{let k=0;for(const from of[80,95,110,125,140]){const a=from*Math.PI/180,ux=-Math.sin(a),uz=Math.cos(a);let d=60;while(d<4e4&&b.inside(x+ux*d,z+uz*d)&&b.height(x+ux*d,z+uz*d)<=.6)d+=d<9000?50:150;if(d>=4e4)continue;const w=Math.max(0,Math.min(d,(x-SX)/-ux)),out=b.inside(x+ux*d,z+uz*d)?Math.min(1,(d-w)/8000)*Math.max(0,Math.min(1,(d-w-2800)/1700)):1;k+=out*Math.exp(-w/12000)/5}
   return .6*Math.min(1,k*1.6)*Math.max(0,Math.min(1,(tide-b.floor(x,z)-1)/5))};
  b.solids=(x,z,r)=>{const o=new Set(),a=Math.floor((x-r)/Q),A=Math.floor((x+r)/Q),c=Math.floor((z-r)/Q),C=Math.floor((z+r)/Q);for(let i=a;i<=A;i++)for(let j=c;j<=C;j++)for(const q of U.get(key(i,j))||[])if(!q.gone)o.add(q);return[...o]};
  b.lonlat=(x,z)=>[b.lon0-x/b.kx,b.lat0+z/b.kz];b.xz=(lon,lat)=>[-(lon-b.lon0)*b.kx,(lat-b.lat0)*b.kz];

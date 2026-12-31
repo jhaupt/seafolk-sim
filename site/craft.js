@@ -1,4 +1,4 @@
-// The shapes of the other boats: a sloop, a cabin cruiser and a center console for the ones close by, and simple ones for farther off. All invented.
+// Shapes put together in the page: barges, draggers, ferries, dinghies, sails and people, and the tools that lighthouses and houses are built with too. The yachts and motor boats are ready made, in boats.bin (tools/models). All invented.
 // A shape is made in meters for a boat of the given length and beam, then scaled: x across in beams, y up in tenths of the length, z along in lengths, bow at +.5.
 import * as T from 'three';
 const WOODEN=[.42,.28,.17],WHITE=[.90,.90,.87],GLASS=[.09,.12,.15],DECK=[.82,.81,.76],NONSKID=[.70,.70,.66],DARK=[.13,.14,.15],HULL=[-1,0,0],SPAR=[.74,.74,.70],TEAK=[.50,.36,.23],BLUE=[.13,.21,.37],BOOT=[.16,.17,.20],PAINT=[.33,.12,.10],STEEL=[.66,.67,.68],RED=[.60,.13,.10];
@@ -33,47 +33,6 @@ export function craft(len,beam,fat=1){let last=0;const P=[],C=[],M=[],up=len*.1*
   paint(n,U){U.forEach(([a,b],i)=>{C.splice(C.length-(n-i)*3,3,-3,a,b)});return o},
   done(){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('nm',new T.Float32BufferAttribute(M,3));g.setAttribute('tc',new T.Float32BufferAttribute(C,3));return g}};
  return o}
-const SLOOP=[[0,.95,.98,.62],[.2,1.38,.94,1.12],[.45,1.58,.95,1.36],[.7,1.22,1.05,.86],[.88,.62,1.18,.32],[1,.03,1.30,.01]];
-// the wires of a sloop: they start at the deck and meet at the masthead
-const wires=(o,r,n,top,mz)=>{const s=o.at(0),b=o.at(1),m=o.at(.55),h=[0,top,mz],sp=[.98,top*.56,mz-.12];o.bar([0,s.y,s.z+.08],h,r,DARK,n);o.bar([0,b.y+.05,b.z-.10],[0,top*.97,mz+.07],r*2.6,WHITE,n+1,r*1.2);for(const g of[-1,1]){const c=[g*(m.b-.06),m.y,mz-.18],p=[g*sp[0],sp[1],sp[2]];o.bar(c,p,r,DARK,n);o.bar(p,h,r,DARK,n);o.bar([0,sp[1],mz],p,.022,SPAR,n)}return o};
-const sloop=()=>{const o=craft(9.4,3.2).hull(SLOOP,{rake:1.0,well:[.10,.36,.62,.5],n:16}),mz=.75;
- o.house(.86,.50,[.95,.55,-1.25,2.35],[.84,.42,-1.18,1.95],WHITE,DECK,{y:[.42,.78],n:3,f:1}); // cabin
- o.box(0,1.36,-.62,.62,.06,.9,GLASS).box(0,1.28,1.15,.5,.09,.5,GLASS); // hatches
- o.house(1.30,.62,[.88,.80,-1.55,-.75],[.76,.62,-1.60,-1.05],BLUE,BLUE,{y:[.25,.8],n:1,f:1}); // spray hood
- for(const g of[-1,1]){o.box(g*.72,.96,-2.5,.16,.17,2.2,DECK);o.bar([g*.80,1.10,-2.1],[g*.80,1.26,-2.1],.085,STEEL,8);o.bar([g*.62,1.42,-.9],[g*.55,1.42,1.5],.02,TEAK,3)}
- o.bar([0,.5,-3.0],[0,1.25,-2.95],.06,WHITE);{const L=[...Array(11)].map((_,i)=>[.36*Math.cos(i*.6283),1.28+.36*Math.sin(i*.6283),-3.02]);o.line(L,.016,STEEL,3)} // wheel
- o.bar([0,.9,mz],[0,12.4,mz],.075,SPAR,8,.05).bar([0,2.02,mz-.1],[0,2.05,-3.0],.055,SPAR,6); // mast and boom
- {const K=[[.06,2.12],[.17,2.18],[.20,2.36],[.12,2.62],[0,2.70],[-.12,2.62],[-.20,2.36],[-.17,2.18],[-.06,2.12]];o.sheet([0,1,2,3,4].map(i=>K.map(([x,y])=>{const t=i/4;return[x*(1.15-.65*t),2.08+(y-2.08)*(1.25-.75*t),mz-.12-3.3*t]})),BLUE)} // the mainsail under its cover
- o.bar([0,2.05,-2.75],[0,1.0,-3.3],.014,WHITE,3);wires(o,.011,3,12.35,mz);o.bar([0,12.4,mz],[0,13.1,mz],.008,DARK,3).box(0,12.42,mz-.12,.05,.10,.3,DARK);
- o.rail([.02,.16,.30,.44,.58,.72,.85,.95],.62,.012,STEEL,true);{const b=o.at(.95),t=o.at(1);for(const g of[-1,1])o.bar([g*(b.b-.05),b.y+.62,b.z],[0,t.y+.66,t.z+.05],.014,STEEL,3)}
- o.bar([0,1.33,4.45],[0,1.22,4.95],.05,DARK,4);for(const g of[-1,1])for(const u of[.32,.52,.70]){const q=o.at(u);o.bar([g*(q.b+.12),q.y-.12,q.z],[g*(q.b+.09),q.y-.66,q.z],.10,WHITE,6)} // anchor, fenders
- return o.done()};
-const CRUISER=[[0,1.50,1.10,1.36],[.25,1.66,1.14,1.48],[.5,1.68,1.28,1.38],[.72,1.42,1.50,.92],[.9,.72,1.72,.36],[1,.04,1.86,.02]];
-const cruiser=()=>{const o=craft(9.8,3.45).hull(CRUISER,{rake:1.5,well:[.04,.30,1.25,.55],n:15});
- o.house(1.12,1.18,[1.36,1.18,-1.95,2.1],[1.24,1.0,-1.95,.85],WHITE,DECK,{y:[.36,.86],n:4,f:3,aft:true}); // cabin
- o.house(1.38,.34,[1.05,.42,1.6,3.5],[.92,.30,1.5,3.1],WHITE,DECK,{y:[.3,.75],n:2,f:1}); // trunk forward
- o.box(0,2.30,-.55,2.72,.09,3.4,WHITE);o.house(2.39,.62,[1.12,.96,-1.6,.75],[1.16,1.02,-1.6,.60],WHITE,NONSKID);o.house(2.98,.34,[1.0,.8,.45,.62],[.94,.72,.18,.32],GLASS,GLASS); // flying bridge and its screen
- o.box(0,3.02,-.15,.8,.32,.35,WHITE).box(0,2.75,-1.1,1.7,.55,.45,BLUE);
- for(const g of[-1,1]){o.line([[g*1.12,2.4,-1.95],[g*1.05,4.25,-1.65],[g*1.05,4.32,.35],[g*1.0,3.0,.55]],.028,STEEL,4)}o.box(0,4.28,-.65,2.3,.06,2.15,BLUE); // bimini
- o.bar([0,4.34,-1.1],[0,4.62,-1.1],.05,WHITE,5).bar([0,4.62,-1.1],[0,4.80,-1.1],.30,WHITE,10,.24).bar([.7,4.3,-1.5],[.75,6.6,-1.9],.012,WHITE,3).bar([-.7,4.3,-1.5],[-.75,6.6,-1.9],.012,WHITE,3); // radar, whips
- o.box(0,.18,-5.15,2.5,.07,.6,TEAK);for(const g of[-1,1])o.bar([g*.95,.60,-4.7],[g*.95,1.7,-4.75],.02,STEEL,3);
- o.rail([.44,.56,.68,.80,.90,.97],.62,.016,STEEL);{const t=o.at(.97);o.bar([-(t.b-.05),t.y+.62,t.z],[t.b-.05,t.y+.62,t.z],.014,STEEL,3)}
- o.bar([0,1.88,4.3],[0,1.76,5.05],.06,STEEL,4);for(const g of[-1,1])for(const u of[.18,.42,.62]){const q=o.at(u);o.bar([g*(q.b+.15),q.y-.10,q.z],[g*(q.b+.11),q.y-.72,q.z],.11,u===.42?BLUE:WHITE,6)}
- return o.done()};
-const OPEN=[[0,1.02,.74,.95],[.3,1.14,.78,1.02],[.6,1.12,.90,.90],[.82,.76,1.08,.48],[.94,.36,1.19,.16],[1,.05,1.25,.02]];
-const consol=()=>{const o=craft(6.6,2.4,1.15).hull(OPEN,{rake:.9,well:[.10,.86,.92,.48],n:14,deep:.3});
- o.house(.34,1.02,[.40,.36,-.75,.25],[.36,.32,-.72,.05],WHITE,DARK);o.house(1.34,.42,[.36,.33,-.10,.06],[.32,.28,-.30,-.16],GLASS,GLASS); // console and screen
- o.box(0,.34,-1.45,.95,.62,.45,WHITE).box(0,.96,-1.45,1.0,.12,.5,BLUE).bar([-.45,1.05,-1.68],[-.45,1.45,-1.72],.018,STEEL,3).bar([.45,1.05,-1.68],[.45,1.45,-1.72],.018,STEEL,3).bar([-.45,1.45,-1.72],[.45,1.45,-1.72],.05,BLUE,5);
- for(const g of[-1,1]){o.line([[g*.55,.34,.15],[g*.62,2.25,-.05]],.024,STEEL,4);o.line([[g*.55,.34,-1.0],[g*.62,2.25,-1.15]],.024,STEEL,4);o.line([[g*.62,2.2,-.05],[g*.62,2.2,-1.15]],.02,STEEL,3);o.bar([g*.7,2.3,-1.4],[g*1.1,4.5,-1.9],.014,WHITE,3,.006)}
- o.box(0,2.25,-.65,1.75,.07,1.95,[.86,.86,.84]);o.box(0,.34,1.35,.9,.36,.8,WHITE,BLUE);
- o.house(.55,.62,[.20,.24,-3.95,-3.40],[.16,.22,-3.85,-3.42],DARK,DARK).bar([0,.6,-3.6],[0,-.3,-3.65],.10,DARK,5); // outboard
- o.rail([.64,.74,.84,.93],.36,.014,STEEL);{const t=o.at(.93);o.bar([-(t.b-.05),t.y+.36,t.z],[t.b-.05,t.y+.36,t.z],.013,STEEL,3)}
- for(const g of[-1,1])for(const u of[.25,.55]){const q=o.at(u);o.bar([g*(q.b+.10),q.y-.05,q.z],[g*(q.b+.08),q.y-.42,q.z],.08,WHITE,6)}
- return o.done()};
-// farther off: the same outline, the stays included, with a tenth of the triangles
-const farSloop=()=>{const o=craft(9.4,3.2).hull(SLOOP,{rake:1.0,n:5});o.house(.86,.50,[.95,.55,-1.25,2.35],[.84,.42,-1.18,1.95],WHITE,DECK,{y:[.42,.78],n:1,f:1}).house(1.30,.62,[.88,.80,-1.55,-.75],[.76,.62,-1.60,-1.05],BLUE,BLUE);o.bar([0,.9,.75],[0,12.4,.75],.08,SPAR,4,.06).box(0,2.05,-1.1,.32,.5,3.4,BLUE);return wires(o,.018,3,12.35,.75).done()};
-const farCruiser=()=>craft(9.8,3.45).hull(CRUISER,{rake:1.5,n:5}).house(1.12,1.18,[1.36,1.18,-1.95,2.1],[1.24,1.0,-1.95,.85],WHITE,DECK,{y:[.36,.86],n:1,f:1}).house(2.30,.70,[1.16,.96,-1.9,.75],[1.16,1.02,-1.9,.60],WHITE,NONSKID).box(0,4.28,-.65,2.3,.06,2.15,BLUE).bar([1.05,2.4,-1.6],[1.05,4.3,-1.6],.03,STEEL,3).bar([-1.05,2.4,-1.6],[-1.05,4.3,-1.6],.03,STEEL,3).done();
-const farOpen=()=>craft(6.6,2.4,1.15).hull(OPEN,{rake:.9,n:5,deck:NONSKID}).house(.7,.72,[.40,.36,-.75,.25],[.36,.32,-.72,.05],WHITE,DARK).box(0,2.25,-.65,1.75,.07,1.95,WHITE).bar([.62,.7,-.6],[.62,2.25,-.6],.04,STEEL,3).bar([-.62,.7,-.6],[-.62,2.25,-.6],.04,STEEL,3).box(0,.55,-3.6,.42,.62,.5,DARK).done();
 // a flat deck barge: rake at both ends, coamings, a winch, a deck house, tires along the side
 const barge=()=>{const L=47,W=11,o=craft(L,W);const S=[[-.5,1.0],[-.44,0],[.44,0],[.5,1.0]].map(([z,u])=>[z*L,u*1.6-.7]);for(const g of[-1,1])for(let i=0;i<3;i++)o.quad([g*W/2,1.75,S[i][0]],[g*W/2,1.75,S[i+1][0]],[g*W/2,S[i+1][1],S[i+1][0]],[g*W/2,S[i][1],S[i][0]],HULL);for(let i=0;i<3;i+=2)o.quad([-W/2,S[i][1],S[i][0]],[W/2,S[i][1],S[i][0]],[W/2,S[i+1][1],S[i+1][0]],[-W/2,S[i+1][1],S[i+1][0]],HULL);for(const[e,z]of[[-1,S[0]],[1,S[3]]])o.quad([-W/2,1.75,z[0]],[W/2,1.75,z[0]],[W/2,z[1],z[0]],[-W/2,z[1],z[0]],HULL);o.quad([-W/2,1.75,-L/2],[W/2,1.75,-L/2],[W/2,1.75,L/2],[-W/2,1.75,L/2],[.34,.29,.25]);
  o.box(0,1.75,3,W*.72,.55,L*.55,HULL,[.25,.22,.20]).box(0,1.75,-L*.40,5,2.5,4,WHITE,DECK).box(1.2,2.8,-L*.40+2.03,.9,.8,.05,GLASS).box(-1.2,2.8,-L*.40+2.03,.9,.8,.05,GLASS).box(0,1.75,L*.42,1.8,1.0,1.2,DARK);
@@ -89,31 +48,6 @@ const dragger=()=>{const o=craft(21,6).hull(TRAWL,{rake:2.2,n:12,deck:[.42,.42,.
  o.box(0,1.5,-1.0,1.9,.9,1.1,RUST).box(0,1.5,-3.6,1.5,.45,1.5,STEEL).box(1.4,1.5,-4.6,.8,.6,1.2,BLUE);o.rail([.62,.74,.86,.96],.75,.025,STEEL);
  for(const g of[-1,1])for(const u of[.2,.4,.6]){const q=o.at(u);o.bar([g*(q.b+.22),q.y-.35,q.z],[g*(q.b+.12),q.y-1.15,q.z],.22,DARK,6)}
  return o.done()};
-// a lobster boat, as they work out of the harbors on the Sound: high bow, low sides aft, the house forward with an open back, pots on the stern. Invented
-const LOB=[[0,1.62,.92,1.42],[.25,1.80,.90,1.62],[.5,1.84,1.10,1.58],[.72,1.55,1.50,1.05],[.9,.80,1.92,.40],[1,.04,2.15,.02]],POT=[.72,.66,.28],ORANGE=[.86,.36,.10];
-const lobster=()=>{const o=craft(10.7,3.75).hull(LOB,{rake:1.3,deep:.5,well:[.03,.52,1.5,.5],n:14,deck:[.72,.73,.70]});
- o.house(1.05,1.75,[1.25,1.12,.25,2.55],[1.2,1.0,.1,1.95],WHITE,WHITE,{y:[.50,.84],n:3,f:3}).box(0,2.78,.35,2.75,.09,3.6,WHITE); // the house, and its roof reaching aft
- o.house(1.45,.42,[1.0,.45,2.4,4.0],[.85,.34,2.3,3.6],WHITE,DECK,{y:[.3,.72],n:2,f:1}); // the trunk forward
- for(const g of[-1,1])o.bar([g*1.28,.95,-1.35],[g*1.28,2.8,-1.3],.035,STEEL,4);
- o.bar([-1.2,2.85,-.2],[-1.2,3.75,-.3],.05,STEEL,4).bar([1.2,2.85,-.2],[1.2,3.75,-.3],.05,STEEL,4).bar([-1.2,3.75,-.3],[1.2,3.75,-.3],.05,STEEL,4).bar([0,3.75,-.3],[0,3.95,-.3],.26,WHITE,8,.2).bar([.8,2.85,1.2],[.85,6.2,.9],.014,WHITE,3).bar([-.8,2.85,1.2],[-.86,5.4,.9],.014,WHITE,3); // radar arch, whips
- o.bar([-1.55,1.0,.0],[-1.55,2.1,-.05],.05,STEEL,5).bar([-1.55,2.1,-.05],[-2.05,2.0,-.05],.04,STEEL,4).bar([-1.45,1.25,-.25],[-1.62,1.25,-.25],.19,STEEL,10); // davit and hauler
- for(let i=0;i<3;i++)for(let j=0;j<3;j++)for(let k=0;k<(i?2:3);k++)o.box((j-1)*.98,.44+k*.38,-4.7+i*.62,.92,.35,.54,(i+j+k)%3?POT:[.20,.42,.36]); // wire pots, stacked
- for(let i=0;i<4;i++)o.bar([1.1,.5+i*.17,-2.4],[1.45,.5+i*.17,-2.4],.075,i%2?WHITE:ORANGE,6); // buoys
- o.bar([-.9,.42,-2.3],[-.9,1.15,-2.3],.27,BLUE,9).rail([.66,.78,.90,.97],.55,.018,STEEL);
- for(const g of[-1,1])for(const u of[.18,.45]){const q=o.at(u);o.bar([g*(q.b+.15),q.y-.10,q.z],[g*(q.b+.11),q.y-.72,q.z],.13,ORANGE,6)}
- return o.done()};
-// a big motor yacht, as they lie at Sag Harbor in summer: two decks of cabins with dark windows, a sun deck under an arch, a platform at the stern. Invented
-const YACHT=[[0,2.95,2.05,2.75],[.25,3.22,2.10,3.0],[.5,3.25,2.45,2.8],[.72,2.75,3.10,1.9],[.9,1.35,3.75,.65],[1,.06,4.15,.03]];
-const yacht=()=>{const o=craft(30,6.6).hull(YACHT,{rake:4.2,n:14,deck:TEAK,low:WHITE,band:BOOT,foot:BOOT});
- o.house(2.15,2.35,[2.55,2.0,-9.2,6.4],[2.5,1.7,-9.0,4.2],WHITE,WHITE,{y:[.36,.78],n:6,f:3,aft:true}); // saloon
- o.box(0,4.48,-3.4,6.0,.16,16.4,WHITE,TEAK);o.house(4.64,2.15,[2.2,1.7,-5.6,3.9],[2.1,1.35,-5.4,2.0],WHITE,WHITE,{y:[.34,.80],n:4,f:3,aft:true}); // wheelhouse and the cabins behind it
- o.box(0,6.78,-2.6,5.0,.14,9.4,WHITE,TEAK);o.house(6.92,.75,[1.9,1.5,.4,1.5],[1.8,1.3,.1,.9],GLASS,GLASS);for(const g of[-1,1])o.bar([g*2.1,6.8,-3.6],[g*1.7,8.9,-4.4],.16,WHITE,5);o.box(0,8.85,-3.6,4.4,.16,3.6,WHITE); // sun deck, its screen, the arch with a hard top
- o.bar([0,8.9,-4.2],[0,11.2,-4.7],.11,WHITE,5,.06).bar([-.9,10.1,-4.5],[.9,10.1,-4.5],.05,WHITE,4).bar([0,9.0,-2.9],[0,9.5,-2.9],.42,WHITE,10,.30);for(const g of[-1,1]){o.bar([g*1.1,8.9,-4.2],[g*1.1,9.7,-4.2],.40,WHITE,9,.26);o.bar([g*1.8,8.9,-3],[g*1.9,13.6,-4],.018,WHITE,3)}
- o.box(0,.35,-15.5,5.0,.14,1.5,TEAK);for(const g of[-1,1]){for(let i=0;i<5;i++)o.box(g*2.2,.6+i*.32,-15.0+i*.22,.95,.1,.4,TEAK);o.line([[g*2.9,3.0,-14.6],[g*2.95,3.05,-9.4]],.03,STEEL,4);for(const z of[-14.6,-12.8,-11.1])o.bar([g*2.9,2.05,z],[g*2.9,3.0,z],.025,STEEL,3);o.line([[g*2.9,5.45,-11.4],[g*2.9,5.45,-5.6]],.03,STEEL,4);for(const z of[-11.4,-9.5,-7.6,-5.7])o.bar([g*2.9,4.6,z],[g*2.9,5.45,z],.025,STEEL,3)}
- o.line([[-2.9,5.45,-11.4],[2.9,5.45,-11.4]],.03,STEEL,4);o.box(0,2.1,-11.2,1.9,.72,1.1,WOODEN).box(0,2.1,-13.2,3.4,.5,.8,WHITE,BLUE).box(0,2.75,8.6,2.2,.35,2.4,WHITE,BLUE); // table, seats, the cushions on the bow
- for(const g of[-1,1])for(let i=0;i<5;i++){const q=o.at(.30+i*.085);o.box(g*(q.b-.03),q.y-1.05,q.z,.10,.34,1.3,GLASS)}
- o.rail([.55,.66,.77,.87,.95,.99],.95,.025,STEEL,true);for(const g of[-1,1])for(const u of[.14,.32,.5]){const q=o.at(u);o.bar([g*(q.b+.24),q.y-.5,q.z],[g*(q.b+.18),q.y-1.6,q.z],.22,DARK,7)}
- return o.done()};
 // the Coast Guard's 87 foot patrol boat at Montauk: white, the slanted red and blue stripe near the bow, a stern ramp. After photographs of the class, simplified
 const WPB=[[0,2.6,1.75,2.4],[.3,2.95,1.8,2.6],[.55,2.9,2.05,2.3],[.78,2.25,2.7,1.3],[.93,.98,3.15,.4],[1,.06,3.35,.03]];
 const cutter=()=>{const o=craft(26.5,5.9).hull(WPB,{rake:3.0,n:14,deck:[.50,.51,.52],low:WHITE,band:BOOT,foot:BOOT});
@@ -125,9 +59,9 @@ const cutter=()=>{const o=craft(26.5,5.9).hull(WPB,{rake:3.0,n:14,deck:[.50,.51,
  o.rail([.04,.14,.24,.36,.48,.60,.72,.84,.93,.99],1.0,.022,STEEL,true);return o.done()};
 // the ball of an empty mooring, half a meter across when it is drawn
 export const makeBall=()=>{const q=new T.SphereGeometry(.5,14,10).toNonIndexed(),n=q.attributes.position.count,c=new Float32Array(n*3);for(let i=0;i<n;i+=3){const p=q.attributes.position,y=(p.getY(i)+p.getY(i+1)+p.getY(i+2))/3,k=Math.abs(y-.12)<.09?[.10,.22,.50]:WHITE;for(let j=0;j<3;j++)c.set(k,(i+j)*3)}const g=new T.BufferGeometry();g.setAttribute('position',q.attributes.position);g.setAttribute('nm',q.attributes.normal);g.setAttribute('tc',new T.Float32BufferAttribute(c,3));return g};
-export const makeCraft=()=>({near:[cruiser(),sloop(),consol()],far:[farCruiser(),farSloop(),farOpen()],barge:barge(),dragger:dragger(),lobster:lobster(),yacht:yacht(),cutter:cutter()});
+export const makeCraft=()=>({barge:barge(),dragger:dragger(),cutter:cutter()});
 // ---- boats under way (traffic.js moves them, fleet.js draws them). Some have parts that turn: each part is [shape, what it does, where along the boat it turns, how much]. 1 swings with the boom, 2 is an arm that waves
-export const parts=L=>{const P=[],N=[],C=[],K=[];for(const[g,k=0,z=0,f=1,y=0]of L){P.push(...g.attributes.position.array);N.push(...g.attributes.nm.array);C.push(...g.attributes.tc.array);for(let i=0;i<g.attributes.position.count;i++)K.push(k,z,f,y)}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('nm',new T.Float32BufferAttribute(N,3));g.setAttribute('tc',new T.Float32BufferAttribute(C,3));g.setAttribute('pt',new T.Float32BufferAttribute(K,4));return g};
+export const parts=L=>{const P=[],N=[],C=[],K=[],E=[],I=[],has=L.some(([g])=>g.index);for(const[g,k=0,z=0,f=1,y=0]of L){const at=P.length/3,n=g.attributes.position.count,add=(A,B)=>{for(const v of B)A.push(v)};add(P,g.attributes.position.array);add(N,g.attributes.nm.array);add(C,g.attributes.tc.array);if(has){if(g.attributes.ex)add(E,g.attributes.ex.array);else for(let i=0;i<n;i++)E.push(0,0);if(g.index)for(const v of g.index.array)I.push(at+v);else for(let i=0;i<n;i++)I.push(at+i)}for(let i=0;i<n;i++)K.push(k,z,f,y)}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('nm',new T.Float32BufferAttribute(N,3));g.setAttribute('tc',new T.Float32BufferAttribute(C,3));g.setAttribute('pt',new T.Float32BufferAttribute(K,4));if(has){g.setAttribute('ex',new T.Float32BufferAttribute(E,2));g.setIndex(I)}return g};
 // somebody aboard, standing or sitting, in meters
 const FACE=[.76,.56,.44],LEGS=[.13,.15,.20],soul=(L,B,x,y,z,k,sit=false)=>{const o=craft(L,B),h=sit?.45:.86;if(sit){for(const g of[-.09,.09]){o.bar([x+g,y+.45,z],[x+g,y+.45,z+.42],.07,LEGS,5);o.bar([x+g,y+.45,z+.42],[x+g,y,z+.45],.06,LEGS,5)}}else for(const g of[-.10,.10])o.bar([x+g,y,z],[x+g*.8,y+h,z],.075,LEGS,5,.09);o.bar([x,y+h-.02,z],[x,y+h+.52,z],.16,k,7,.19).bar([x,y+h+.52,z],[x,y+h+.60,z],.06,FACE,5).bar([x,y+h+.60,z],[x,y+h+.80,z],.10,FACE,7,.10).bar([x,y+h+.74,z],[x,y+h+.85,z],.115,k,7,.09);for(const g of[-1,1])o.line([[x+g*.22,y+h+.47,z],[x+g*.27,y+h+.18,z+.10],[x+g*.14,y+h+.16,z+.36]],.045,k,4);return[o.done()]};
 const LET=(o,n,U)=>o.paint(n,U),CLOTH=[.93,.92,.88],JACKET=[-2,0,0],SKIN=[.78,.58,.45],INK=[.10,.11,.13],SAFE=[.88,.36,.08];
@@ -141,15 +75,14 @@ const opti=()=>{const h=craft(2.36,1.13,1.7),q=(z,w,y)=>[[w,y],[w*.80,.06],[w*.6
  const s=craft(2.36,1.13,1.7),m=.60;cloth(s,[0,.72,m],[0,.70,m-1.98],[0,2.62,m-1.28],[0,2.12,m],CLOTH,.07);s.bar([0,.66,m],[0,.64,m-2.02],.016,SPAR,4);s.bar([.02,.98,m],[.02,2.62,m-1.26],.010,SPAR,3);
  for(const x of[-.03,.17]){s.quad([x,1.72,m-.62],[x,1.72,m-.86],[x,1.98,m-.86],[x,1.98,m-.62],[.12,.22,.50]);for(let i=0;i<4;i++)s.quad([x,1.40,m-.38-i*.2],[x,1.40,m-.50-i*.2],[x,1.60,m-.50-i*.2],[x,1.60,m-.38-i*.2],[.65,.12,.12])}
  const a=craft(2.36,1.13,1.7);a.bar([.45,.69,-.33],[.52,.96,-.24],.033,SKIN,4);a.bar([.52,.96,-.24],[.50,1.20,-.22],.028,SKIN,4);a.bar([.50,1.20,-.22],[.50,1.28,-.22],.04,SKIN,4);return parts([[h.done()],[y.done(),3],[s.done(),1,m/2.36,1],[a.done(),2,-.33/2.36,1,.69/(2.36*.17)]])};
-// a sloop with her sails up
-const underSail=()=>{const L=9.4,B=3.2,mz=.75,o=craft(L,B).hull(SLOOP,{rake:1.0,well:[.10,.36,.62,.5],n:12});o.house(.86,.50,[.95,.55,-1.25,2.35],[.84,.42,-1.18,1.95],WHITE,DECK,{y:[.42,.78],n:3,f:1}).house(1.30,.62,[.88,.80,-1.55,-.75],[.76,.62,-1.60,-1.05],BLUE,BLUE);o.bar([0,.9,mz],[0,12.4,mz],.075,SPAR,6,.05);wires(o,.012,3,12.35,mz);o.rail([.02,.30,.58,.85],.62,.012);
- for(const[x,z,k]of[[.55,-2.6,[.16,.24,.42]],[-.6,-1.9,[.62,.20,.16]]]){o.bar([x,.85,z],[x*1.05,1.45,z],.16,k,6,.19);o.bar([x*1.05,1.48,z],[x*1.05,1.74,z],.10,SKIN,6)}
- const s=craft(L,B);cloth(s,[0,2.15,mz-.1],[0,2.05,-3.05],[0,12.1,mz-.35],[0,12.2,mz-.1],CLOTH,.08,6);s.bar([0,2.02,mz-.1],[0,1.98,-3.1],.055,SPAR,5);const j=craft(L,B);cloth(j,[0,1.55,4.35],[0,1.75,.35],[0,11.7,mz+.12],[0,11.8,mz+.18],CLOTH,.09,6);return parts([[o.done()],[s.done(),1,mz/L,1],[j.done(),1,4.35/L,.55]])};
-// the same sloop running before the wind under a spinnaker, and a catboat: one big gaff sail, the mast right forward
-const running=()=>{const L=9.4,B=3.2,mz=.75,o=craft(L,B).hull(SLOOP,{rake:1.0,well:[.10,.36,.62,.5],n:12});o.house(.86,.50,[.95,.55,-1.25,2.35],[.84,.42,-1.18,1.95],WHITE,DECK,{y:[.42,.78],n:3,f:1});o.bar([0,.9,mz],[0,12.4,mz],.075,SPAR,6,.05);wires(o,.012,3,12.35,mz);
- for(const[x,z,k]of[[.55,-2.6,[.16,.24,.42]],[-.6,-1.9,[.62,.20,.16]],[.5,-1.0,[.82,.80,.74]],[-.4,2.9,[.86,.60,.12]]]){o.bar([x,.85,z],[x*1.05,1.45,z],.16,k,6,.19);o.bar([x*1.05,1.48,z],[x*1.05,1.74,z],.10,SKIN,6)}
- cloth(o,[.1,2.15,mz-.1],[3.6,2.05,mz-.9],[.9,12.1,mz-.35],[.1,12.2,mz-.1],CLOTH,.08,6);o.bar([.1,2.02,mz-.1],[3.7,1.98,mz-.95],.055,SPAR,5);o.bar([0,2.3,mz+.1],[-3.0,2.5,mz+1.4],.05,SPAR,4);
- const n=10,m=8;o.sheet([...Array(m+1)].map((_,i)=>{const w=i/m,h=Math.pow(Math.sin(Math.PI*(.20+.66*(1-w))),.8)*(w>.97?.03:1);return[...Array(n+1)].map((_,j)=>{const u=j/n*2-1;return[-.35+u*3.1*h,2.3+9.6*w-.5*u*u*(1-w),mz+1.5+2.5*Math.sin(Math.PI*(.12+.80*w))*(1-.62*u*u)]})}),(j,i)=>i>5?HULL:(i+(j>4?1:0))%3===1?WHITE:HULL);return parts([[o.done()]])};
+// a sloop with her sails up, one running before the wind under a spinnaker. The hulls and rigs are ready made (boats.js), d is how much detail
+const crew=(L,B,Q)=>Q.map(([x,y,z,k,s])=>[soul(L,B,x,y,z,k,s)[0]]);
+const underSail=(M,d,old)=>{const L=old?10.6:11.5,B=old?3.06:3.76,mz=old?1.0:.88,top=old?13.9:16.9,by=old?2.1:2.75,e=old?4.6:4.5,fy=old?1.6:1.8,fz=old?5.0:5.5,n=[8,6,3][d],s=craft(L,B);cloth(s,[0,by+.12,mz-.1],[0,by+.02,mz-e],[0,top,mz-.55],[0,top+.1,mz-.1],CLOTH,.08,n);s.bar([0,by,mz-.1],[0,by-.05,mz-e-.1],.06,old?TEAK:SPAR,6);if(d<1)for(let i=1;i<5;i++){const t=i/5,y=by+(top-by)*t,l=e*(1-t)*.62;s.bar([.10,y,mz-e*(1-t)],[.24,y+.12,mz-e*(1-t)+l],.012,[.80,.80,.77],3)}
+ const j=craft(L,B);cloth(j,[0,fy,fz],[0,fy+.2,mz-.5],[0,(old?.9:.97)*top,mz+.18],[0,(old?.9:.97)*top+.1,mz+.22],CLOTH,.09,n);
+ return parts([[M[old?'classicSailing':'sailing'][d]],...(d<2?crew(L,B,old?[[.46,.80,-2.4,[.16,.24,.42],true],[-.46,.80,-2.0,[.62,.20,.16],true]]:[[.62,.46,-4.55,[.16,.24,.42]],[-.80,.96,-2.6,[.62,.20,.16],true],[.80,.96,-2.4,[.80,.78,.72],true]]):[]),[s.done(),1,mz/L,1],[j.done(),1,fz/L,.55]])};
+const running=(M,d)=>{const L=11.5,B=3.76,mz=.88,o=craft(L,B);cloth(o,[.1,2.85,mz-.1],[4.3,2.75,mz-1.0],[.9,16.8,mz-.45],[.1,16.9,mz-.1],CLOTH,.08,[8,6,3][d]);o.bar([.1,2.72,mz-.1],[4.4,2.68,mz-1.05],.06,SPAR,6);o.bar([0,2.9,mz+.1],[-3.7,3.1,mz+1.7],.055,SPAR,5);
+ const n=[14,10,6][d],m=[12,8,5][d];o.sheet([...Array(m+1)].map((_,i)=>{const w=i/m,h=Math.pow(Math.sin(Math.PI*(.20+.66*(1-w))),.8)*(w>.97?.03:1);return[...Array(n+1)].map((_,j)=>{const u=j/n*2-1;return[-.4+u*3.8*h,2.9+13.4*w-.6*u*u*(1-w),mz+1.8+3.1*Math.sin(Math.PI*(.12+.80*w))*(1-.62*u*u)]})}),(j,i)=>i/m>.6?HULL:((i*8/m|0)+(j>n*.4?1:0))%3===1?WHITE:HULL);
+ return parts([[M.sailing[d]],...(d<2?crew(L,B,[[.62,.46,-4.55,[.16,.24,.42]],[-.80,.96,-2.6,[.62,.20,.16],true],[.80,.96,-2.4,[.80,.78,.72],true],[-.5,1.15,3.3,[.86,.60,.12]]]):[]),[o.done()]])};
 const catboat=()=>{const L=6.7,B=3.0,o=craft(L,B,1.3).hull([[0,1.12,.72,.95],[.3,1.42,.66,1.25],[.6,1.48,.74,1.2],[.85,.98,.96,.55],[1,.06,1.12,.03]],{rake:.3,well:[.08,.52,.98,.45],n:12,deck:TEAK,deep:.3});o.house(.66,.44,[.98,.5,.35,2.0],[.9,.42,.4,1.8],WHITE,DECK,{y:[.35,.75],n:2,f:1});o.bar([0,.7,2.6],[0,7.0,2.6],.085,TEAK,6,.06);
  o.bar([.5,.6,-1.5],[.52,1.25,-1.5],.16,[.18,.30,.44],6,.19);o.bar([.52,1.28,-1.5],[.52,1.54,-1.5],.10,SKIN,6);const s=craft(L,B,1.3);cloth(s,[0,1.35,2.5],[0,1.2,-3.5],[0,7.9,-.9],[0,5.6,2.5],[.93,.90,.80],.09,6);s.bar([0,1.25,2.5],[0,1.1,-3.7],.06,TEAK,5).bar([0,5.6,2.5],[0,8.0,-1.0],.055,TEAK,5);return parts([[o.done()],[s.done(),1,2.55/L,1]])};
 // The Port Jefferson ferry, after public pictures of the Grand Republic: 91 by 16 m, black below, white above, open car deck aft, long row of windows, bridge forward, two slanted stacks and a mast
@@ -173,15 +106,17 @@ const bigFerry=()=>{const L=91.4,B=15.9,o=craft(L,B),W=[.93,.93,.92],K=[.07,.075
  for(const g of[-1,1]){o.house(17.2,1.25,[.85,.4,-6.5,-.4],[1.0,.5,-6.9,0],SAFE,SAFE).shift(g*6.3);o.line([[g*6.2,16.1,1],[g*6.2,18.6,1],[g*6.2,20.6,-3.4]],.10,W,4);for(const h of[.55,1.05])o.line([[g*7.4,16.1+h,8],[g*7.4,16.1+h,-31.5]],.03,W,3);for(let i=0;i<10;i++)o.bar([g*7.4,16.1,8-i*4.3],[g*7.4,17.15,8-i*4.3],.03,W,3);for(const h of[.55,1.05])o.line([[g*7.6,11.2+h,-31.5],[0,11.2+h,-31.5]],.03,W,3)}
  return parts([[o.done()]])};
 // The North Ferry, after a public picture of the Menhaden: 40 by 12 m, both ends alike, cars in the open, cabin and pilothouse on one side. Which side, and the cars, are guesses
-const smallFerry=()=>{const L=39.6,B=12.2,o=craft(L,B),W=[.92,.92,.91],K=[.07,.075,.09],U=[0,.05,.12,.3,.5,.7,.88,.95,1],b=u=>{const e=Math.min(u,1-u);return e<.12?3.7+e/.12*2.3:6},z=u=>(u-.5)*L,t=u=>{const e=Math.min(u,1-u);return e<.10?2.25:3.7};
+// a car from boats.bin, set down on a deck: real meters into the ferry's measures
+const aboard=(g,L,B,x,y,z,k,turn)=>{const{len:l,beam:b}=g.userData,G=g.clone(),p=G.attributes.position.array,m=G.attributes.nm.array,t=G.attributes.tc.array,e=turn?-1:1;for(let i=0;i<p.length;i+=3){p[i]=(p[i]*b*e+x)/B;p[i+1]=(p[i+1]*l*.1+y)/(L*.1);p[i+2]=(p[i+2]*l*e+z)/L;m[i]*=e*B/b;m[i+1]*=L/l;m[i+2]*=e*L/l;if(t[i]<0)[t[i],t[i+1],t[i+2]]=k}return[G]};
+const smallFerry=M=>{const L=39.6,B=12.2,o=craft(L,B),W=[.92,.92,.91],K=[.07,.075,.09],U=[0,.05,.12,.3,.5,.7,.88,.95,1],b=u=>{const e=Math.min(u,1-u);return e<.12?3.7+e/.12*2.3:6},z=u=>(u-.5)*L,t=u=>{const e=Math.min(u,1-u);return e<.10?2.25:3.7};
  for(const g of[-1,1]){o.sheet(U.map(u=>[[-.8,.8],[1.55,1],[1.551,1.01],[2.25,1.01],[t(u),1]].map(([y,f])=>[g*b(u)*f,y,z(u)*(y<0?.86:1)])),j=>j<3?K:W);o.sheet(U.slice(2,7).map(u=>[[2.1,.965],[3.7,.965]].map(([y,f])=>[g*b(u)*f,y,z(u)])),W);for(const e of[-1,1]){for(const h of[2.7,3.2,3.6])o.bar([g*5.9,h,e*15.6],[g*3.8,h,e*19.3],.04,W,3);o.bar([g*3.8,2.2,e*19.3],[g*3.8,3.7,e*19.3],.09,[.75,.12,.10],4)}}
  for(let i=0;i<U.length-1;i++)o.quad([-b(U[i]),2.1,z(U[i])],[b(U[i]),2.1,z(U[i])],[b(U[i+1]),2.1,z(U[i+1])],[-b(U[i+1]),2.1,z(U[i+1])],[.25,.26,.27]);for(const e of[-1,1]){o.quad([-3.7,-.4,e*17.2],[3.7,-.4,e*17.2],[3.7,2.2,e*19.8],[-3.7,2.2,e*19.8],K);for(const h of[2.7,3.3])o.bar([-3.7,h,e*18.4],[3.7,h,e*18.4],.05,[.75,.12,.10],3)}
  o.house(2.1,4.4,[1.45,1.45,-4.6,4.6],[1.45,1.45,-4.6,4.6],W,DECK,{y:[.42,.68],n:6,f:1}).shift(4.35);o.box(3.9,6.5,0,4.4,.16,10,W);o.house(6.66,2.9,[1.75,1.75,-2.6,2.6],[1.95,1.95,-3.0,3.0],W,W,{y:[.40,.86],n:5,f:4,aft:true}).shift(3.9);o.box(3.9,9.55,0,5,.18,7.4,W);
  for(const e of[-1,1]){for(const h of[7.1,7.6])o.line([[1.75,h,e*4.9],[6.0,h,e*4.9],[6.0,h,e*2.7]],.03,W,3);o.bar([2.6,2.2,e*8.4],[2.6,6.5,e*4.9],.10,W,4);o.bar([3.5,2.2,e*8.4],[3.5,6.5,e*4.9],.10,W,4);o.bar([3.9,9.7,e*2],[3.9,12.6,e*2],.07,W,4);o.bar([3.1,11.4,e*2],[4.7,11.4,e*2],.04,W,3);o.bar([5.86,4.4,e*3.4],[5.95,4.4,e*3.4],.36,SAFE,8)}
  for(const g of[-1,1]){const x=3.9+g*1.98;for(let i=0;i<6;i++){const c=t=>g>0?t:1-t,p=i/6,q=(i+1)/6,Z=t=>-1.5+3*t;o.tri([x,6.95,Z(p)],[x,6.95,Z(q)],[x,7.45,Z(q)],[-3,0,0]);LET(o,3,[[c(p),0],[c(q),0],[c(q),1]]);o.tri([x,6.95,Z(p)],[x,7.45,Z(q)],[x,7.45,Z(p)],[-3,0,0]);LET(o,3,[[c(p),0],[c(q),1],[c(p),1]])}}
  for(let i=0;i<7;i++)o.quad([3.9,11.3+i*.11,-3.2],[3.9,11.3+i*.11,-2.1],[3.9,11.41+i*.11,-2.1],[3.9,11.41+i*.11,-3.2],i%2?WHITE:[.66,.12,.14]);o.quad([3.88,11.68,-2.5],[3.88,11.68,-2.1],[3.88,12.07,-2.1],[3.88,12.07,-2.5],[.12,.16,.36]);
- const cars=[[.80,.80,.80],[.14,.15,.17],[.50,.10,.09],[.16,.25,.40],[.58,.60,.62],[.88,.88,.86],[.25,.30,.28]];let n=0;for(const x of[-4.3,-1.6,1.1])for(let i=0;i<6;i++){const Z=-14.2+i*5.6;if(x>0&&Math.abs(Z)<7||(n*7+i*3)%5===0){n++;continue}const k=cars[n++%7];o.house(2.45,.62,[.90,.90,Z-2.2,Z+2.2],[.88,.86,Z-2.2,Z+2.15],k).shift(x);o.house(3.07,.58,[.80,.80,Z-1.8,Z+.9],[.68,.66,Z-1.3,Z+.25],[.12,.14,.17],k).shift(x)}
- return parts([[o.done()]])};
+ const cars=[[.80,.80,.80],[.024,.026,.03],[.30,.022,.022],[.035,.075,.18],[.48,.49,.50],[.88,.88,.86],[.10,.14,.12]];const on=[];let n=0;for(const x of[-4.3,-1.6,1.1])for(let i=0;i<6;i++){const Z=-14.2+i*5.6;if(x>0&&Math.abs(Z)<7||(n*7+i*3)%5===0){n++;continue}const q=n++,k=cars[q%7];on.push(aboard(M[['suv','sedan','pickup','wagon','suv'][q*3%5]][1],L,B,x,2.1,Z,k))}
+ return parts([[o.done()],...on])};
 // what holds the end of a ferry slip, after a public picture of the Greenport one: two timber towers with a beam across and wheels on top, that carry the ramp, the ramp itself and clusters of piles. z: out from the land
 const gantry=()=>{const o=craft(1,1,10),P=[.30,.25,.20],G=[.38,.40,.34],I=[.12,.11,.11],A=[.62,.64,.65];for(const g of[-1,1]){for(const[x,z]of[[4.9,-.6],[5.3,.7],[7.6,-.5],[7.9,.6]])o.bar([g*x,-2,z],[g*x,8.6,z],.26,P,6);o.box(g*6.3,8.3,0,5.2,1.0,.7,G).box(g*6.3,5.6,.1,4.4,.18,2,P);for(const x of[4.5,8.1]){o.bar([g*x,9.6,-.22],[g*x,9.6,.22],.42,I,10);}o.bar([g*4.5,9.9,0],[g*8.1,9.9,0],.03,I,3).bar([g*4.3,8.4,.1],[g*4.3,3.1,.3],.05,I,3).bar([g*8.5,9.6,0],[g*8.5,1.8,0],.03,I,3);o.bar([g*4.3,6.6,.1],[g*4.3,5.9,.1],.42,I,8);
   for(const z of[4,9,15,22])for(const[a,b]of[[0,0],[.5,.2],[.1,.55],[.55,.6]])o.bar([g*(7.6+a+z*.02),-3,z+b],[g*(7.5+a+z*.02),4.6-(z>14?.6:0),z+b],.2,P,6);o.line([[g*7.35,2.6,1],[g*7.35,2.6,23]],.24,P,4);
@@ -189,4 +124,7 @@ const gantry=()=>{const o=craft(1,1,10),P=[.30,.25,.20],G=[.38,.40,.34],I=[.12,.
  o.quad([-3.9,2.0,1.4],[3.9,2.0,1.4],[3.9,2.62,-16],[-3.9,2.62,-16],[.17,.17,.18]).quad([-3.9,1.5,1.4],[3.9,1.5,1.4],[3.9,2.0,1.4],[-3.9,2.0,1.4],[.30,.17,.12]);o.bar([-6.3,9.0,0],[6.3,9.0,0],.16,P,5);return parts([[o.done()]])};
 // a lobster buoy: a float with a stick through it
 const potBuoy=()=>{const o=craft(1,1,10);o.bar([0,-.12,0],[0,.16,0],.09,HULL,8,.09).bar([0,.16,0],[0,.24,0],.09,WHITE,8,.03).bar([0,.2,0],[0,.62,0],.014,WHITE,4);return parts([[o.done()]])};
-export const makeFleet=()=>({running:running(),catboat:catboat(),opti:opti(),sail:underSail(),power:parts([[cruiser()],soul(9.8,3.45,.55,.95,-2.2,[.62,.20,.16],true)]),open:parts([[consol()],soul(6.6,2.4,0,.72,-1.15,[.86,.84,.78],true)]),lobster:parts([[lobster()],soul(10.7,3.75,-.95,.62,-1.6,ORANGE),soul(10.7,3.75,.5,.62,.2,[.20,.28,.40])]),PJ:bigFerry(),NF:smallFerry(),pot:potBuoy(),gantry:gantry()});
+const ORANGE=[.86,.36,.10];
+// shape names with a 0, 1 or 2 behind them come in three levels of detail
+export const makeFleet=M=>{const o={catboat:catboat(),opti:opti(),PJ:bigFerry(),NF:smallFerry(M),pot:potBuoy(),gantry:gantry()};for(const d of[0,1,2]){const w=(n,Q)=>{const{len:L,beam:B}=M[n][0].userData;return parts([[M[n][d].userData.under||M[n][d]],...(d<2?crew(L,B,Q):[])])};o['sail'+d]=underSail(M,d,false);o['classic'+d]=underSail(M,d,true);o['running'+d]=running(M,d);
+ o['power'+d]=w('downeast',[[.62,.42,-.35,[.62,.20,.16]],[-.62,.50,-4.0,[.80,.78,.72],true]]);o['express'+d]=w('express',[[.62,.64,-1.7,[.20,.28,.40]],[-.4,.64,-4.0,[.86,.60,.12],true]]);o['open'+d]=w('console',[[-.1,.36,-1.05,[.86,.84,.78]],[.35,.36,-1.0,[.20,.40,.52]]]);o['runabout'+d]=w('runabout',[[-.52,.26,-.55,[.62,.20,.16],true]]);o['lobster'+d]=w('lobster',[[-.95,.44,-1.2,ORANGE],[.5,.44,.6,[.20,.28,.40]]])}return o};

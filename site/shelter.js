@@ -1,17 +1,14 @@
 // Dering Harbor and the North Ferry on Shelter Island: the yacht club with its blue awnings, the club's shingled house beside it, the paved landing with cars waiting. Also the cars on the lots of Great Peconic Bay Marina.
 // Footprints: OpenStreetMap and the building data. The club's look: public photographs from across the harbor. The shingled house stands where those photographs put it, to within some meters. Paving: the aerial photograph. Heights by eye, the cars are invented.
-// Drawn by lighthouse.js like Greenport's. Local meters: z the way the front looks, x to the right as seen from the front, y above the foot.
+// Drawn by lighthouse.js like Greenport's, the cars by cars.js. Local meters: z the way the front looks, x to the right as seen from the front, y above the foot.
 import {craft} from './craft.js';
+import {car} from './cars.js';
 import {win,W,TRIM,PANE,IRON} from './lighthouse.js';
 import {pole} from './greenport.js';
 import {roof,fence} from './portjeff.js';
 const BLUE=[.10,.10,.36],MOSS=[.33,.35,.29],SHING=[.29,.24,.20],BROWN=[.30,.25,.21],DECK=[.45,.41,.35],BLOCK=[.62,.58,.54],TAR=[.37,.37,.37],TAR2=[.31,.30,.31],LINE=[.78,.77,.72],DARK=[.05,.06,.07];
 const inside=(P,x,z)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++)if((P[i][1]>z)!==(P[j][1]>z)&&x<(P[j][0]-P[i][0])*(z-P[i][1])/(P[j][1]-P[i][1])+P[i][0])c=!c;return c};
-const PAINT=[[.80,.80,.78],[.16,.17,.19],[.50,.52,.54],[.42,.08,.08],[.13,.20,.36],[.28,.33,.30],[.66,.62,.52]],hash=n=>{const s=Math.sin(n*127.1)*43758.5453;return s-Math.floor(s)};export {hash};
-// a plain car or, with tall, a van or a small truck: t is the way it heads
-export const car=(o,x,y,z,t,n)=>{const k=PAINT[hash(n)*7|0],tall=hash(n+.5)<.35,c=Math.cos(t),s=Math.sin(t),p=(a,h,b)=>[x+a*s+b*c,y+h,z+a*c-b*s],tub=(L,k)=>{for(let i=0;i<L.length-1;i++){const[a,h,w]=L[i],[d,g,v]=L[i+1];o.quad(p(a,h,-w),p(d,g,-v),p(d,g,v),p(a,h,w),Array.isArray(k)?k:k(i));for(const e of[-1,1])o.quad(p(a,.32,e*w),p(d,.32,e*v),p(d,g,e*v),p(a,h,e*w),k)}};
- tub([[-2.25,.35,.84],[-2.25,.85,.86],[2.1,.80,.86],[2.28,.62,.80],[2.28,.35,.80]],k);const T=tall?[[-2.2,.85],[-2.1,1.75],[.55,1.75],[1.15,.85]]:[[-1.6,.85],[-1.0,1.42],[.35,1.42],[1.15,.85]];for(const e of[-1,1])o.quad(p(T[0][0],T[0][1],e*.80),p(T[3][0],T[3][1],e*.80),p(T[2][0],T[2][1],e*.68),p(T[1][0],T[1][1],e*.68),DARK);
- o.quad(p(T[0][0],T[0][1],-.8),p(T[0][0],T[0][1],.8),p(T[1][0],T[1][1],.68),p(T[1][0],T[1][1],-.68),DARK).quad(p(T[2][0],T[2][1],-.68),p(T[2][0],T[2][1],.68),p(T[3][0],T[3][1],.8),p(T[3][0],T[3][1],-.8),DARK).quad(p(T[1][0],T[1][1],-.68),p(T[1][0],T[1][1],.68),p(T[2][0],T[2][1],.68),p(T[2][0],T[2][1],-.68),k);for(const a of[-1.4,1.4])for(const e of[-1,1]){o.bar(p(a,.33,e*.62),p(a,.33,e*.90),.33,DARK,8);for(let i=0;i<8;i++){const u=i*.7854,v=u+.7854;for(const[r,b,q]of[[.33,.90,DARK],[.19,.91,[.55,.56,.57]]])o.tri(p(a,.33,e*b),p(a+r*Math.cos(u),.33+r*Math.sin(u),e*b),p(a+r*Math.cos(v),.33+r*Math.sin(v),e*b),q)}}};
+const hash=n=>{const s=Math.sin(n*127.1)*43758.5453;return s-Math.floor(s)};export {hash};
 // paving that follows the ground, and no lower than low, in small squares
 const pave=(o,P,Y,k,d=3)=>{const xs=P.map(p=>p[0]),zs=P.map(p=>p[1]),clip=(Q,f)=>{const R=[];for(let i=0;i<Q.length;i++){const a=Q[i],b=Q[(i+1)%Q.length],u=f(a),v=f(b);if(u>=0)R.push(a);if(u*v<0){const t=u/(u-v);R.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t])}}return R};
  for(let x=Math.min(...xs);x<Math.max(...xs);x+=d)for(let z=Math.min(...zs);z<Math.max(...zs);z+=d){let Q=P;for(const f of[p=>p[0]-x,p=>x+d-p[0],p=>p[1]-z,p=>z+d-p[1]]){Q=clip(Q,f);if(!Q.length)break}for(let i=1;i<Q.length-1;i++)o.tri([Q[0][0],Y(...Q[0]),Q[0][1]],[Q[i][0],Y(...Q[i]),Q[i][1]],[Q[i+1][0],Y(...Q[i+1]),Q[i+1][1]],k)}};
