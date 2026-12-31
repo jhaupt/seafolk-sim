@@ -20,7 +20,9 @@ export const PORTS=[
  // across Cutchogue Harbor and out between Nassau Point and Robins Island
  {name:'New Suffolk',from:[-72.46585,40.9927],gates:[[-72.4605,40.9923,100],[-72.4555,40.9908],[-72.4495,40.9878],[-72.4460,40.9815],[-72.4405,40.9720]]},
  // out of Smith Cove, onto the way from Sag Harbor west, beside the South Ferry: `on` names the port and the two of its gates that the last one joins
- {name:'Smith Cove',on:['Sag Harbor',6,7],from:[-72.3103,41.0505],gates:[[-72.3118,41.0468]]}];
+ {name:'Smith Cove',on:['Sag Harbor',6,7],from:[-72.3103,41.0505],gates:[[-72.3118,41.0468]]},
+ // from below Cedar Point, south of the shoals, to Sag Harbor's way
+ {name:'Northwest Harbor',on:['Sag Harbor',4,5],from:[-72.2592,41.0332],gates:[[-72.2655,41.0310],[-72.2715,41.0235],[-72.2820,41.0236],[-72.2900,41.0232]]}];
 const W=120,RAD=180/Math.PI;
 export function makeCourse(bay,way=WAY,ports=PORTS){
  const N=[],put=q=>{const[x,z]=bay.xz(q[0],q[1]);N.push({i:N.length,x,z,w:q[2]||W,adj:[],port:null});return N.length-1},link=(a,b)=>{N[a].adj.push(b);N[b].adj.push(a)};
@@ -34,7 +36,7 @@ export function makeCourse(bay,way=WAY,ports=PORTS){
  let px=null,pz=0;
  const o={nodes:N,best:{},on:true,from:'',
   // number the gates from a port, by its name, or from any other place: then both ends of the nearest leg are gate 1
-  start(x,z,name=''){const p=ports.find(p=>name.startsWith(p.name)&&name.includes('dock')||['Shelter Island','Orient','New Suffolk','Smith Cove'].includes(p.name)&&name.startsWith(p.name)),k=p?[p.first]:leg(x,z);o.from=p?p.name:name;o.root=p?N[p.first].from:[x,z];for(const g of N){g.num=0;g.prev=-1}
+  start(x,z,name=''){const p=ports.find(p=>name.startsWith(p.name)&&name.includes('dock')||['Shelter Island','Orient','New Suffolk','Smith Cove','Northwest Harbor'].includes(p.name)&&name.startsWith(p.name)),k=p?[p.first]:leg(x,z);o.from=p?p.name:name;o.root=p?N[p.first].from:[x,z];for(const g of N){g.num=0;g.prev=-1}
    let Q=k;Q.forEach(i=>N[i].num=1);while(Q.length){const R=[];for(const i of Q)for(const j of N[i].adj)if(!N[j].num){N[j].num=N[i].num+1;N[j].prev=i;R.push(j)}Q=R}
    o.first=k;o.reset()},
   reset(){o.at=-1;o.passed=[];o.t0=o.done=null;o.time=0;o.clean=true;o.next=o.first.slice();o.sig=(o.sig||0)+1},
