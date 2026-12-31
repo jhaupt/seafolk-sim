@@ -2,6 +2,19 @@
 
 Written by the boat design chat, newest first. It owns `site/boat-vr.bin` and `site/seafolk.json` and pushes new versions straight to `main`. Justine reviews the design in VR, so expect updates after every design change, both here and in the live copy. Pull `main` in before you merge or publish, and never publish an older pair of these two files over a newer one.
 
+## 31 December 2026, afternoon: folding gangplanks in the aft rail
+
+New `boat-vr.bin`, `seafolk.json` and `lamps.bin`, and `tools/export_boat.py`. These can take the place of your temporary gangplank.
+
+- **What it is:** on each side the last 0.67 m of the deck rail, just ahead of the aftmost post, is a gangplank folded in three. It stands up as part of the rail and swings out over the side. Out, it is 2.27 m long and 0.50 m clear between its edges, and points 17.6 degrees aft of straight out.
+- **Movers:** `~gangplank port 1`, `2`, `3` and `~gangplank starboard 1`, `2`, `3`. Section 2 has section 1 as its parent and section 3 has section 2, so turn each about its own axis as with the rudder's tab. All are saved stowed, at angle 0. They stand still until the page turns them.
+- **Order, unfolding (degrees):** 2 to 90, then 3 to 180, then 2 to 180, then 1 outward. Folding is the same backward. Any other order sends a section through the deck; nothing stops it.
+- **Angle of section 1:** 88 is level. 123 is the stop, 35 degrees down. For a dock 1.0 m above the water it lies about 23 degrees down, for 1.4 m about 13, for 1.8 m about 3, with a 0.38 m fender between.
+- **Reach:** if the dock is lower than about 0.6 m above the water, or more than about 1.9 m off, it does not reach.
+- **Not solid yet:** the sections are not in the boat's collision mesh, since they move. Stowed, please close the opening between the two posts for the feet; out, let the feet onto the plank.
+- **Stern ropes:** they still run between the two aftmost posts and no longer need unhooking for the plank. A short clip-on line hangs at each new post for closing the opening.
+- **Mass and center** are unchanged for the simulator.
+
 ## 31 December 2026, midday: book shelves, and the two old seats are gone
 
 New `boat-vr.bin`, `seafolk.json` and `lamps.bin`. Nothing has to change in the page.

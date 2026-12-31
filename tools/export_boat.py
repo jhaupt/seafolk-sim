@@ -17,7 +17,7 @@ G2=[('partitions.louver_door_port','Louver door, port'),('partitions.louver_door
 CW=('hatch','hatch_pane','hatch_oring','dog_stbd','dog_port','dog_top','hatch_pane_frame')
 RUD=('rudder','rudder_skins','quadrant','quadrant_port','head','hub','handle','rod','rod_bolt_front','rod_bolt_back','lock_pin','extension_stop','tab_tendons_tiller')
 SAIL={'main':'Main','main_staysail':'Main staysail','fore_staysail':'Fore staysail','main_topmast_staysail':'Main topmast staysail','jib':'Jib','flying_jib':'Flying jib'}
-OUT='pilothouse.outside_helm.'; WORD={'port':'port','stbd':'starboard'}; ANCHOR=re.compile(r'anchor\.part')
+OUT='pilothouse.outside_helm.'; WORD={'port':'port','stbd':'starboard'}; ANCHOR=re.compile(r'anchor\.part'); PLANK=re.compile(r'deck\.gangplank_(port|stbd)\.section_(\d)')
 def outside(n):
     # helm stations on the aft wall: (mover name, joint name), or None for the parts that stay still
     if not n.startswith(OUT): return None
@@ -38,7 +38,7 @@ def recolor(bodies):
                     only&=~w; print('on',k_,w.sum())
                     if w.any(): yield dict(b,id='x#'+k_),w
             else: only=~((mid&(lo[:,1]>5170)&(hi[:,2]<-6000))|((np.abs(t[:,:,0]).max(1)<110)&(lo[:,1]>5110)&(lo[:,2]>-2400)&(hi[:,2]<-2080))|(np.abs(t[:,:,0]).max(1)<6)&(lo[:,1]>4300)); print('left to the page',(~only).sum())
-        if not s or not b['id'].split('#')[-1].startswith((OUT,'deck.dodger.','deck.fittings_','electrical.','aft_head.dryer_duct','aft_head.shower_liner','saloon.wood_stove','rig.deck_gear','rig.ratlines','winch_','galley.galley_','deck.vents.','windlass_gear.','steering.canting_helm.helm_chart','steering.canting_helm.usb_')): yield b,only; continue
+        if not s or not b['id'].split('#')[-1].startswith((OUT,'deck.dodger.','deck.fittings_','electrical.','aft_head.dryer_duct','aft_head.shower_liner','saloon.wood_stove','rig.deck_gear','rig.ratlines','winch_','galley.galley_','deck.vents.','deck.gangplank_','windlass_gear.','steering.canting_helm.helm_chart','steering.canting_helm.usb_')): yield b,only; continue
         F=len(base64.b64decode(s['indices']))//12; cs=np.full(F,b['color'],object)
         for f in s['faces']:
             if f.get('color'): cs[f['first']:f['first']+f['count']]=f['color']
@@ -63,6 +63,8 @@ def mover(n):
     if n.startswith('saloon.recliner'): return '~recliner'
     if n in('saloon.settee_wood','saloon.settee_cushions'): return '~settee'
     if n=='galley.galley_stove': return '~stove'
+    g=PLANK.match(n)
+    if g: return f'~gangplank {WORD[g[1]]} {g[2]}'  # 1 stands on the boat, 2 hangs on 1, 3 on 2
     if n.startswith('rig.sails.'): return '~sail '+SAIL[k] if k in SAIL else None
     return {'rig.main_boom':'~boom Main','rig.main_staysail_boom':'~boom Main staysail','rig.fore_staysail_boom':'~boom Fore staysail'}.get(n.replace('_cover',''))
 def door(n):
@@ -353,6 +355,9 @@ for m,bs in MB.items():
         else: rr=np.linalg.norm(q,axis=1); a=rr>rr.max()-(22 if 'throttle' in m else 6); e['grip']=((v[a].min(0)+v[a].max(0))/2).tolist()
     if m=='~anchor': v=np.concatenate([b[1] for b in bs]); e['axis']=[((v.min(0)+v.max(0))/2).tolist(),[1,0,0]]
     if m=='~tab': e['parent']='~rudder'
+    if m.startswith('~gangplank '):
+        _,w,i=m.split(); j=jt['deck.gangplank_%s.%s'%('port' if w=='port' else 'stbd',('swing','fold_a','fold_b')[int(i)-1])]; e['axis'],e['limits']=j['axis'],j['limits']
+        if i!='1': e['parent']=f'~gangplank {w} {int(i)-1}'
     if m=='~wheel':
         e['parent']='~helm'; v=np.concatenate([b[1] for b in bs]); hi_=v.mean(0)
         # the rim is the widest ring: fit its plane
