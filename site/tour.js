@@ -13,21 +13,24 @@ export function wire(role,code,on){let ws=null,bc=null,dead=false,wait=1e3,beat=
   // the relay says no with a reason and a number from 4000 up; anything else is a bad connection, and it tries again
   ws.onclose=e=>{if(me!==ws)return;api.live=false;clearInterval(beat);if(dead)return;if(e.code>=4000){dead=true;on.down?.(e.reason||'The tour has ended.');return}on.down?.('');setTimeout(()=>dead||open(),wait);wait=Math.min(wait*1.7,15e3)}};open();return api}
 
-// The headset's side. w: what the page can do: {starts(), chart(), plan(), lists(), now(), move(q), hint(text), changed()}
+// The headset's side. w: what the page can do: {starts(), chart(), plan(), lists(), now(), move(q), spot([x,z],below), ground([x,z]), hint(text), changed()}. spot and ground give the move, or in words why not
 export function makeTour({T,scene,w}){
  // the fade: a dark shell around the guest's head
  const shell=new T.Mesh(new T.SphereGeometry(.6,16,12),new T.MeshBasicMaterial({color:0x0b1312,side:T.BackSide,transparent:true,opacity:0,depthTest:false,depthWrite:false,toneMapped:false,fog:false}));shell.renderOrder=1e5;shell.frustumCulled=false;shell.visible=false;scene.add(shell);
- let L=null,job=null,ft=0,seen='',menu='',t_=0,tm=0;const api={code:'',guide:false,get on(){return!!L},shell,get busy(){return!!job}};
+ let next=null,L=null,job=null,ft=0,seen='',menu='',t_=0,tm=0;const api={code:'',guide:false,get on(){return!!L},shell,get busy(){return!!job}};
  const hello=()=>{seen=menu='';L?.say({t:'hello',starts:w.starts().map(q=>[q[0],Math.round(q[1]),Math.round(q[2])]),chart:w.chart(),plan:w.plan()});push(true)},
   push=()=>{if(!L||!api.guide)return;const m=JSON.stringify(w.lists().map(s=>({h:s.h,k:s.k,b:s.b.map(q=>[q[0],q[2]||0,q[3]?1:0,q[4]||1])})));if(m!==menu){menu=m;L.say({t:'menu',l:JSON.parse(m)})}const n=JSON.stringify(w.now());if(n!==seen){seen=n;L.say({t:'now',...JSON.parse(n)})}},
+  // a move asked for during another waits for it, and the last one asked for wins
   // a move under the fade: dark in .35 s, the move, light again in .6 s
-  fade=f=>{job={f,s:0};ft=0};
+  fade=f=>{job={f,s:0};ft=0},then_=f=>{if(job)next=f;else fade(f)};
  const heard=o=>{if(!o||typeof o!=='object')return;
-  if(o.t==='place'){const q=w.starts().find(q=>q[0]===o.n);if(q&&!job)fade(()=>w.move(q))}
-  else if(o.t==='press'){const s=w.lists().find(s=>s.k===o.k),q=s?.b[o.i];if(!q||q[0]!==o.n||q[2]===2||q[2]===3){menu='';return}if(s.k==='spots'){if(!job)fade(q[1])}else q[1]();tm=0}
+  if(o.t==='place'){const q=w.starts().find(q=>q[0]===o.n);if(q)then_(()=>w.move(q))}
+  else if(o.t==='press'){const s=w.lists().find(s=>s.k===o.k),q=s?.b[o.i];if(!q||q[0]!==o.n||q[2]===2||q[2]===3){menu='';return}if(s.k==='spots'){then_(q[1])}else q[1]();tm=0}
+  // a touch on the plan of the boat, in her axes and on deck or below, or on a dock, in the world's
+  else if(o.t==='spot'){const ok=q=>Array.isArray(q)&&q.length===2&&q.every(Number.isFinite),q=ok(o.b)?w.spot(o.b,o.l==='below'):ok(o.w)?w.ground(o.w):'';if(typeof q==='function')then_(q);else if(q)L.say({t:'no',w:q})}
   else if(o.t==='hello')hello()};
  api.start=()=>{if(L||!canTour())return;api.code=newCode();L=wire('host',api.code,{up(){w.changed()},down(why){api.guide=false;if(why){api.stop();w.hint(why)}w.changed()},peer(v){api.guide=v;if(v)hello();w.hint(v?'Your guide has joined':'Your guide has left');w.changed()},msg:heard})};
  api.stop=()=>{L?.end();L=null;api.code='';api.guide=false;w.changed()};
- api.step=(dt,head)=>{if(job){ft+=dt;const a=job.s?Math.max(0,1-(ft-.25)/.6):Math.min(1,ft/.35);if(!job.s&&ft>=.4){job.s=1;ft=0;try{job.f()}catch(e){console.error(e)}}else if(job.s&&ft>.85){job=null}shell.material.opacity=job?Math.min(1,a):0;shell.visible=!!job;shell.position.copy(head)}
+ api.step=(dt,head)=>{if(job){ft+=dt;const a=job.s?Math.max(0,1-(ft-.25)/.6):Math.min(1,ft/.35);if(!job.s&&ft>=.4){job.s=1;ft=0;try{job.f()}catch(e){console.error(e)}}else if(job.s&&ft>.85){job=null;if(next){const f=next;next=null;fade(f)}}shell.material.opacity=job?Math.min(1,a):0;shell.visible=!!job;shell.position.copy(head)}
   if(L&&(t_+=dt)>.5){t_=0;push()}};
  return api}
