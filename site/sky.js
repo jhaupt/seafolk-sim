@@ -73,10 +73,6 @@ c=veil(disp(c),v)*pow(ex/.62,.12);c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898
  // the small picture, without the sun and moon themselves
  const rt=new T.WebGLRenderTarget(1024,256,{type:T.HalfFloatType,depthBuffer:false,generateMipmaps:false});rt.texture.wrapS=T.RepeatWrapping;
  const qs=new T.Scene(),qc=new T.OrthographicCamera(-1,1,1,-1,0,1);qs.add(new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms:S,depthTest:false,depthWrite:false,vertexShader:'varying vec2 q;void main(){q=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:GL+'varying vec2 q;void main(){float a=q.x*6.2831853,e=q.y*1.5707963,t;vec3 d=vec3(-sin(a)*cos(e),sin(e),cos(a)*cos(e));gl_FragColor=vec4(veil(disp(sky(d,t)),d),1.);}'})));
- // the same picture out of focus, by some 7 degrees: what water shows whose ripples are too small to see one by one. Made when the small picture is, and not in every frame
- const soft=new T.WebGLRenderTarget(256,64,{type:T.HalfFloatType,depthBuffer:false,generateMipmaps:false});soft.texture.wrapS=T.RepeatWrapping;
- const bs=new T.Scene();bs.add(new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms:{pic:{value:rt.texture}},depthTest:false,depthWrite:false,vertexShader:'varying vec2 q;void main(){q=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:`uniform sampler2D pic;varying vec2 q;void main(){float a=q.x*6.2831853,e=q.y*1.5707963;vec3 d=vec3(-sin(a)*cos(e),sin(e),cos(a)*cos(e)),x=vec3(-cos(a),0.,-sin(a)),y=cross(x,d);vec3 c=vec3(0.);
-for(int i=0;i<64;i++){float k=(float(i)+.5)/64.,r=.123*sqrt(-2.*log(1.-k*.985)),t=float(i)*2.3999632;vec3 v=normalize(d+(x*cos(t)+y*sin(t))*r);vec3 s=texture2D(pic,vec2(atan(-v.x,v.z)/6.2831853,max(asin(min(abs(v.y),1.))/1.5707963,.004))).rgb;c+=s*s;}gl_FragColor=vec4(sqrt(c/64.),1.);}`})));
  // ---- stars, in their real places, drawn the way far lamps ashore are: a soft spot three pixels wide that glides between pixels (Justine, 30 December 2026).
  // Before, each was one hard pixel that jumped along the grid, on its own in each eye, and all but the faintest were clipped to the same white.
  // The light goes by the catalog's magnitude, pressed together (PRESS, five magnitudes are 17 to 1 instead of 100 to 1): a screen cannot show the 1000 to 1 between Sirius and the faintest here
@@ -94,7 +90,7 @@ gl_Position=projectionMatrix*viewMatrix*vec4(cameraPosition+mat3(modelMatrix)*d*
   // On a screen, where the view can stand still, the spot's light adds up to nearly the same wherever it falls between the pixels, or a star would look brighter or fainter by luck
   fragmentShader:LAMP+'uniform float vr;varying vec4 k;void main(){vec2 q=(gl_PointCoord-.5)*3.;if(vr>.5){float r=length(q)/1.5;if(r>1.)discard;gl_FragColor=vec4(lamp(k.rgb,k.rgb,r)*pow(k.a,.4545)*1.35,1.);}else gl_FragColor=vec4(k.rgb*pow(min(1.,k.a*exp(-dot(q,q)*3.6)),.4545),1.);}'}));
  SU.turn={value:new T.Matrix3()};sky.renderOrder=5.5;sky.frustumCulled=false;out.add(sky);
- const api={dome,stars:sky,pic:rt.texture,soft:soft.texture,rt,S,sun:null,moon:null,draws:0,get how(){return how},get closed(){return!!on.gray},get loaded(){return on===W_},change(season,sky){how=[season,sky];W_=WEATHER[season][sky];load()}};
+ const api={dome,stars:sky,pic:rt.texture,rt,S,sun:null,moon:null,draws:0,get how(){return how},get closed(){return!!on.gray},get loaded(){return on===W_},change(season,sky){how=[season,sky];W_=WEATHER[season][sky];load()}};
  const ways=(az,el,v)=>{const h=step(6,38,el),w=.5-.5*Math.sin(az*R);v.set(h,(1-h)*w,(1-h)*(1-w))};
  // ms: the time, as computers count it
  api.set=(ms,lat,lon,R_)=>{const s=api.sun=sunAt(ms,lat,lon),m=api.moon=moonAt(ms,lat,lon),q=grade(look(s.el),on,step(-8,3,s.el));S.halo.value=on.halo||0;S.dogs.value=dogs(s.el);
@@ -111,5 +107,5 @@ gl_Position=projectionMatrix*viewMatrix*vec4(cameraPosition+mat3(modelMatrix)*d*
   U.glint.value.fromArray(q.G).multiplyScalar(byMoon?0:step(-1,2,s.el)*(1+.0*s.el));if(byMoon)U.glint.value.set(.15,.17,.20).multiplyScalar(mi);
   SU.turn.value.set(...skyTurn(ms,lat,lon));wander(ms,lat,lon);SU.dark.value=step(-5,-13,s.el)*(1-.45*mi)*Math.exp(-U.mist.value.w*S.lid.value*3);sky.visible=SU.dark.value>.01;SU.vr.value=R_.xr.isPresenting?1:0;SU.tw.value=performance.now()/1e3%6283; // they twinkle, most near the horizon
 
-  const sig=s.el*40+s.az*10+(night>0?m.el*10:0)+Math.round(U.mist.value.w*S.lid.value*12)*2;if(Math.abs(sig-old)>1||old===1e9){old=sig;api.draws++;const was=R_.getRenderTarget(),xr=R_.xr.enabled;R_.xr.enabled=false;R_.setRenderTarget(rt);R_.render(qs,qc);R_.setRenderTarget(soft);R_.render(bs,qc);R_.setRenderTarget(was);R_.xr.enabled=xr}};
+  const sig=s.el*40+s.az*10+(night>0?m.el*10:0)+Math.round(U.mist.value.w*S.lid.value*12)*2;if(Math.abs(sig-old)>1||old===1e9){old=sig;api.draws++;const was=R_.getRenderTarget(),xr=R_.xr.enabled;R_.xr.enabled=false;R_.setRenderTarget(rt);R_.render(qs,qc);R_.setRenderTarget(was);R_.xr.enabled=xr}};
  return api}
