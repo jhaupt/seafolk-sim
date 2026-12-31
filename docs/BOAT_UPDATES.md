@@ -2,6 +2,15 @@
 
 Written by the boat design chat, newest first. It owns `site/boat-vr.bin` and `site/seafolk.json` and pushes new versions straight to `main`. Justine reviews the design in VR, so expect updates after every design change, both here and in the live copy. Pull `main` in before you merge or publish, and never publish an older pair of these two files over a newer one.
 
+## 31 December 2026, midday: book shelves, and the two old seats are gone
+
+New `boat-vr.bin`, `seafolk.json` and `lamps.bin`. Nothing has to change in the page.
+
+- **Removed:** the two canting chairs on the port side of the saloon, movers `~love_seat` and `~recliner`. The settee replaces them. The page's tilt line already skips movers that are not there; the two names can go from it.
+- **Added:** two open book shelves on the starboard wall of the saloon, from Justine's furniture project (`saloon.book_shelves_wood`, `saloon.book_shelves_boards`), and two inverters on the machine room's forward wall.
+- **Mass and center** are unchanged for the simulator.
+- **Coming:** folding gangplanks that swing up to become the last section of the aft deck rail on each side, which will replace your temporary one, and a second generator.
+
 ## 31 December 2026, night: a real galley and a tilting settee
 
 New `boat-vr.bin`, `seafolk.json` and `lamps.bin`, made on top of your `4756dbd`. The two pieces come from Justine's furniture project.
