@@ -22,7 +22,7 @@ ns=dict(np=np,ND=ND,os=os,H=H); exec(part('NECK=[','def fc(')+'from pyproj impor
 def high(x,z): return float(ns['tidal'](LON0-x/KX,LAT0+z/KZ,1))      # mean high water there
 def xy(lon,lat): return -(np.asarray(lon)-LON0)*KX,(np.asarray(lat)-LAT0)*KZ
 def fine(k): F=np.load(CA+f'/fine{k}.npz'); return dict(F=F,x=float(F['x0']),z=float(F['z0']),c=float(F['cell']),G=np.where(F['land'],F['ground'],3.3).astype('f4'))
-FI=[fine(k) for k in range(11)]; FN=FI[0]['F']; FZ=FI[0]['z']     # Port Jefferson, Greenport, Mt. Sinai the Great Peconic Bay Marina, Sag Harbor, Lake Montauk, Orient, New Suffolk, Smith Cove, Northwest Creek and Cedar Point, finer
+FI=[fine(k) for k in range(12)]; FN=FI[0]['F']; FZ=FI[0]['z']     # Port Jefferson, Greenport, Mt. Sinai the Great Peconic Bay Marina, Sag Harbor, Lake Montauk, Orient, New Suffolk, Smith Cove, Northwest Creek, Cedar Point and Gardiners Island's basin, finer
 def infine(x,z,o=None): return next((f for f in(o or FI) if 0<(f['x']-x)/f['c']<f['G'].shape[1]-1 and 0<(f['z']-z)/f['c']<f['G'].shape[0]-1),None)
 def floor_(x,z): f=infine(x,z); return float(ND.map_coordinates(f['G'],[[(f['z']-z)/f['c']],[(f['x']-x)/f['c']]],order=1)[0]) if f else float(samp(gf,[x],[z])[0])
 def samp(G,x,z,o=1): return ND.map_coordinates(G,[(Z0-np.asarray(z))/CELL,(X0-np.asarray(x))/CELL],order=o,mode='nearest')
@@ -133,8 +133,8 @@ HB=harbor(SEG,xy,M,FN,high)
 # ---- Greenport: wharves, floats and boats
 for k,v in zip(('boats','tanks'),greenport(SEG,xy,M,FI[1]['F'],high)): HB[k]+=v
 # ---- Mt. Sinai Harbor and the Great Peconic Bay Marina, Sag Harbor
-import sinai,jamesport,sagharbor,montauk,orient,newsuffolk,smithcove,northwest,inlet
-for k,p in((2,sinai),(3,jamesport),(4,sagharbor),(5,montauk),(6,orient),(7,newsuffolk),(8,smithcove),(9,northwest)): HB['boats']+=p.PORT.trace(SEG,xy,M,FI[k]['F'],high)
+import sinai,jamesport,sagharbor,montauk,orient,newsuffolk,smithcove,northwest,gardiners,inlet
+for k,p in((2,sinai),(3,jamesport),(4,sagharbor),(5,montauk),(6,orient),(7,newsuffolk),(8,smithcove),(9,northwest),(11,gardiners)): HB['boats']+=p.PORT.trace(SEG,xy,M,FI[k]['F'],high)
 inlet.lines(SEG,high)
 if '-v' in sys.argv: import pickle; pickle.dump((SEG,M,HB),open(CA+'/seg.pkl','wb'))
 # ---- pack in squares: sizes in the header, then columns, each split into bytes
