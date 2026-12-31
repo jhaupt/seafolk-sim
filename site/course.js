@@ -24,7 +24,9 @@ export const PORTS=[
  // from below Cedar Point, south of the shoals, to Sag Harbor's way
  {name:'Northwest Harbor',on:['Sag Harbor',4,5],from:[-72.2592,41.0332],gates:[[-72.2655,41.0310],[-72.2715,41.0235],[-72.2820,41.0236],[-72.2900,41.0232]]},
  {name:'Gardiners Island',on:['Montauk',18,19],from:[-72.1185,41.0876],gates:[[-72.1240,41.0868],[-72.1400,41.0850],[-72.1600,41.0900],[-72.1550,41.1100],[-72.1560,41.1300]]},
- {name:'Plum Island',from:[-72.2069,41.1697],gates:[[-72.2085,41.1650],[-72.2060,41.1590]]}];
+ {name:'Plum Island',from:[-72.2069,41.1697],gates:[[-72.2085,41.1650],[-72.2060,41.1590]]},
+ // out of West Harbor by its western channel, down through the Race between Race Rock and Little Gull, and past Constellation Rock to Montauk's way
+ {name:'Fishers Island',on:['Montauk',18,19],from:[-72.0069,41.2676],gates:[[-72.0044,41.2712,90],[-72.0070,41.2752,100],[-72.0130,41.2762,100],[-72.0205,41.2806,90],[-72.0320,41.2790],[-72.0450,41.2690],[-72.0580,41.2580],[-72.0700,41.2450],[-72.0780,41.2300],[-72.0855,41.2140],[-72.0930,41.1950],[-72.1050,41.1750],[-72.1250,41.1640],[-72.1600,41.1560]]}];
 const W=120,RAD=180/Math.PI;
 export function makeCourse(bay,way=WAY,ports=PORTS){
  const N=[],put=q=>{const[x,z]=bay.xz(q[0],q[1]);N.push({i:N.length,x,z,w:q[2]||W,adj:[],port:null});return N.length-1},link=(a,b)=>{N[a].adj.push(b);N[b].adj.push(a)};
@@ -38,7 +40,7 @@ export function makeCourse(bay,way=WAY,ports=PORTS){
  let px=null,pz=0;
  const o={nodes:N,best:{},on:true,from:'',
   // number the gates from a port, by its name, or from any other place: then both ends of the nearest leg are gate 1
-  start(x,z,name=''){const p=ports.find(p=>name.startsWith(p.name)&&name.includes('dock')||['Shelter Island','Orient','New Suffolk','Smith Cove','Northwest Harbor','Gardiners Island','Plum Island'].includes(p.name)&&name.startsWith(p.name)),k=p?[p.first]:leg(x,z);o.from=p?p.name:name;o.root=p?N[p.first].from:[x,z];for(const g of N){g.num=0;g.prev=-1}
+  start(x,z,name=''){const p=ports.find(p=>name.startsWith(p.name)&&name.includes('dock')||['Shelter Island','Orient','New Suffolk','Smith Cove','Northwest Harbor','Gardiners Island','Plum Island','Fishers Island'].includes(p.name)&&name.startsWith(p.name)),k=p?[p.first]:leg(x,z);o.from=p?p.name:name;o.root=p?N[p.first].from:[x,z];for(const g of N){g.num=0;g.prev=-1}
    let Q=k;Q.forEach(i=>N[i].num=1);while(Q.length){const R=[];for(const i of Q)for(const j of N[i].adj)if(!N[j].num){N[j].num=N[i].num+1;N[j].prev=i;R.push(j)}Q=R}
    o.first=k;o.reset()},
   reset(){o.at=-1;o.passed=[];o.t0=o.done=null;o.time=0;o.clean=true;o.next=o.first.slice();o.sig=(o.sig||0)+1},

@@ -9,7 +9,7 @@ export const TOWN=[['Plumlab',-24784.8,27123.7,5.6,[.294,.956]],['Fortterry',-26
 export const FAR=['Plumlab','Fortterry'];
 const M=.4516,lab=(u,v)=>[(-(u-1980)*.956+(v-2160)*.294)*M,(-(u-1980)*.294-(v-2160)*.956)*M],fort=(u,v)=>[(u-5200)*M,(v-950)*M];
 // a block with a flat roof and a low edge around it, over any outline
-const block=(o,P,h,k,top,y0=-2)=>{let a=0;P.forEach((p,i)=>{const q=P[(i+1)%P.length];a+=p[0]*q[1]-q[0]*p[1]});if(a>0)P=[...P].reverse();const c=P.reduce((s,p)=>[s[0]+p[0]/P.length,s[1]+p[1]/P.length],[0,0]);P.forEach((p,i)=>{const q=P[(i+1)%P.length];o.quad([p[0],y0,p[1]],[q[0],y0,q[1]],[q[0],h+.35,q[1]],[p[0],h+.35,p[1]],k);o.tri([p[0],h,p[1]],[q[0],h,q[1]],[c[0],h,c[1]],top)})};
+export const block=(o,P,h,k,top,y0=-2)=>{let a=0;P.forEach((p,i)=>{const q=P[(i+1)%P.length];a+=p[0]*q[1]-q[0]*p[1]});if(a>0)P=[...P].reverse();const c=P.reduce((s,p)=>[s[0]+p[0]/P.length,s[1]+p[1]/P.length],[0,0]);P.forEach((p,i)=>{const q=P[(i+1)%P.length];o.quad([p[0],y0,p[1]],[q[0],y0,q[1]],[q[0],h+.35,q[1]],[p[0],h+.35,p[1]],k);o.tri([p[0],h,p[1]],[q[0],h,q[1]],[c[0],h,c[1]],top)})};
 // a brick wing two floors high under a gable roof, from the middle of one end to the middle of the other
 const wing=(b,o,A,B,w,e,r,foot=0)=>{const l=Math.hypot(B[0]-A[0],B[1]-A[1]),d=[(B[0]-A[0])/l,(B[1]-A[1])/l],n=[-d[1],d[0]],f=(t,s,y)=>[A[0]+d[0]*t+n[0]*s,y,A[1]+d[1]*t+n[1]*s],h=w/2,k=h+.45,ey=e-.45*(r-e)/h;
  for(const g of[-1,1]){o.quad(f(-.03,g*(h+.03),-3),f(l+.03,g*(h+.03),-3),f(l+.03,g*(h+.03),foot+.7),f(-.03,g*(h+.03),foot+.7),STONE);b.quad(f(0,g*h,foot),f(l,g*h,foot),f(l,g*h,e),f(0,g*h,e),BRICK);o.quad(f(-.4,g*k,ey),f(l+.4,g*k,ey),f(l+.4,0,r),f(-.4,0,r),SLATE);o.bar(f(-.4,g*k,ey),f(l+.4,g*k,ey),.12,TRIM,4);

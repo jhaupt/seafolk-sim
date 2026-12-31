@@ -15,7 +15,7 @@ const GROUND=[[.55,.50,.38],[.20,.28,.13],[.43,.51,.25],[.55,.55,.31],[.50,.53,.
 // how much of a spot is an eroding bluff: steep, facing north, with the Sound right below it. 0 to 1. Which stretches are bare and which overgrown is invented (in the shader below)
 export const bluff=(bay,x,z)=>{const h=bay.height(x,z);if(h<1.5||h>70)return 0;const g=(bay.height(x,z-18)-bay.height(x,z+18))/36,e=(bay.height(x-18,z)-bay.height(x+18,z))/36,k=Math.hypot(g,e);if(k<.16||g<k*.35)return 0;let d=20;while(d<190&&bay.height(x,z+d)>.2)d+=20;if(d>=190)return 0;for(const q of[500,1100,1900])if(bay.height(x,z+q)>-1)return 0;return Math.min(1,(k-.16)/.20)};
 // lighthouses that lighthouse.js draws after pictures, instead of the plain tower here
-const OWN=[[-23248,25377],[-16317,19400],[50575,13860],[52026,4664],[-4580,16660],[-54093,15061],[-20022.7,11697.8],[-32762,17372]];
+const OWN=[[-23248,25377],[-16317,19400],[50575,13860],[52026,4664],[-4580,16660],[-54093,15061],[-20022.7,11697.8],[-32762,17372],[-38091,34257],[-33067,30136],[-40436,39187],[-35540,41186]];
 export function makeShore({PIC,bay,U,sea,sun,out}){
  const SU={...U,pic:{value:null},sun:{value:sun},eye:{value:V3()},tide:{value:0},snow:{value:0},leaf:{value:1},cut:{value:new T.Vector4()}};let year=1,hole=null;const soil=k=>year!==1&&SEASONAL[k]?SEASONAL[k][year]:GROUND[k];
  const haze=`vec3 hazy(vec3 c,vec3 v){vec3 h=photo(vec3(v.x,0.,v.z),.0086);c=mix(c,h*.93,1.-exp(-far/11000.));return show(mist.w>0.?mix(c,mist.rgb,1.-exp(-far*mist.w)):c);}`;

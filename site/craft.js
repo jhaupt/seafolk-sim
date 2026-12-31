@@ -73,7 +73,20 @@ const plum=()=>{const L=32,o=craft(L,7.6).hull(ISLE,{rake:3.2,n:18,deck:[.56,.57
  for(const g of[-1,1]){for(let i=0;i<24;i++){const a=.02+i*.04,b=a+.04,y=u=>1.05+Math.max(0,u-.4)*1.5,h=u=>.35+Math.min(.65,u);if(b<.985)o.quad(side(a,y(a),g),side(b,y(b),g),side(b,y(b)+h(b),g),side(a,y(a)+h(a),g),NAVY)}
   for(let i=0;i<6;i++){const u=.36+i*.052;o.box(g*(o.at(u).b+.02),o.at(u).y-.35+(i>4?-.6:0),(u-.5)*L,.06,.001,1.1,GLASS)}for(let i=0;i<6;i++){const z=-5.4+i*1.6;o.box(g*3.5,2.75,z,.12,.62,1.1,GLASS)}}
  o.rail([.70,.78,.86,.94,.99],.95,.03,WHITE,true);return o.done()};
-export const makeCraft=()=>({barge:barge(),dragger:dragger(),cutter:cutter(),isle:plum()});
+// Fishers Island's ferry after pictures of the Race Point: black below, white above, the house over the forward half, an open deck for cars behind. Its stairs and rails are simple, its beam is a guess
+const RACE=[[0,5.3,2.3,5.0],[.30,5.5,2.35,5.2],[.45,5.5,2.5,5.1],[.62,5.3,4.4,4.6],[.80,4.1,5.2,2.8],[.94,1.8,5.9,.7],[1,.08,6.2,.03]],YOLK=[.80,.74,.42],JET=[.07,.07,.08];
+const point=()=>{const L=48,o=craft(L,11).hull(RACE,{rake:3.4,n:18,deck:[.34,.35,.36],low:WHITE,band:JET,foot:JET});
+ // the sides over the car deck slope down aft, the upper deck, the pilothouse
+ for(const g of[-1,1]){o.quad([g*5.35,2.3,-6],[g*5.3,2.5,1],[g*5.2,7.4,1],[g*5.2,7.4,-3.4],WHITE).quad([g*5.3,2.5,1],[g*4.9,4.2,8],[g*4.7,7.4,8],[g*5.2,7.4,1],WHITE);for(let i=0;i<5;i++)o.box(g*5.24,5.7,.6+i*1.5,.1,.95,1.1,GLASS);for(let i=0;i<2;i++)o.box(g*5.28,5.7,-2.4+i*1.3,.1,.8,.8,GLASS)}
+ o.house(4.3,3.2,[4.6,3.9,7.9,11],[4.4,3.5,7.9,10.4],WHITE,DECK,{y:[.45,.75],n:3,f:5}).quad([-5.2,7.4,-9],[-5.2,7.4,8],[5.2,7.4,8],[5.2,7.4,-9],DECK).quad([-5.2,7.1,-9],[5.2,7.1,-9],[5.2,7.1,8],[-5.2,7.1,8],WHITE);for(const g of[-1,1])for(const z of[-9,-6.2])o.bar([g*5.1,2.3,z],[g*5.1,7.3,z],.14,WHITE,6);
+ o.house(7.4,2.5,[3.6,3.4,2.4,9],[3.4,3.0,2.8,8.4],WHITE,YOLK);o.house(9.9,2.3,[2.7,2.5,3.2,7.6],[2.9,2.8,3.0,8.0],WHITE,YOLK,{y:[.40,.82],n:4,f:5,aft:true});o.box(0,12.2,5.4,6.2,.22,5.4,YOLK);
+ o.bar([0,12.4,4.6],[0,17.4,3.6],.14,YOLK,6,.07).bar([-1.2,15.2,4],[1.2,15.2,4],.05,YOLK,4).box(0,13.9,4.9,2.2,.16,.35,WHITE);for(const g of[-1,1]){o.bar([g*2.6,12.4,3.4],[g*2.6,16.4,3.3],.025,WHITE,3);o.bar([g*4.4,8.1,-7.6],[g*4.4,8.1,-5.9],.42,WHITE,8).box(g*3.6,7.4,-1,.9,.8,2,RED)
+  for(const h of[.55,1.05])o.line([[g*5.1,7.4+h,2.2],[g*5.1,7.4+h,-8.9]],.035,YOLK,3);for(let i=0;i<8;i++)o.bar([g*5.1,7.4,2.2-i*1.58],[g*5.1,8.45,2.2-i*1.58],.035,YOLK,3);
+  o.bar([g*4.2,2.4,-9.4],[g*4.2,7.3,-4.6],.09,YOLK,4).box(g*5.35,2.3,-15,.16,1.15,17,WHITE)}for(const h of[.55,1.05])o.bar([-5.1,7.4+h,-8.9],[5.1,7.4+h,-8.9],.035,YOLK,3);
+ // cars on the open deck and the plate at the stern
+ for(const[x,z,k]of[[-2.6,-12,[.20,.24,.34]],[.2,-13,[.70,.70,.70]],[2.8,-11.6,[.42,.12,.11]],[-2.6,-18,[.14,.15,.16]]]){o.house(2.6,.75,[.88,.88,z-2.2,z+2.2],[.86,.84,z-2.2,z+2.1],k).shift(x);o.house(3.35,.6,[.8,.8,z-1.7,z+.9],[.66,.66,z-1.2,z+.3],GLASS,k).shift(x)}o.box(0,2.3,-23.8,7,.9,.25,STEEL);
+ o.rail([.70,.80,.90,.98],1,.035,YOLK,true);return o.done()};
+export const makeCraft=()=>({barge:barge(),dragger:dragger(),cutter:cutter(),isle:plum(),point:point()});
 // ---- boats under way (traffic.js moves them, fleet.js draws them). Some have parts that turn: each part is [shape, what it does, where along the boat it turns, how much]. 1 swings with the boom, 2 is an arm that waves
 export const parts=L=>{const P=[],N=[],C=[],K=[],E=[],I=[],has=L.some(([g])=>g.index);for(const[g,k=0,z=0,f=1,y=0]of L){const at=P.length/3,n=g.attributes.position.count,add=(A,B)=>{for(const v of B)A.push(v)};add(P,g.attributes.position.array);add(N,g.attributes.nm.array);add(C,g.attributes.tc.array);if(has){if(g.attributes.ex)add(E,g.attributes.ex.array);else for(let i=0;i<n;i++)E.push(0,0);if(g.index)for(const v of g.index.array)I.push(at+v);else for(let i=0;i<n;i++)I.push(at+i)}for(let i=0;i<n;i++)K.push(k,z,f,y)}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('nm',new T.Float32BufferAttribute(N,3));g.setAttribute('tc',new T.Float32BufferAttribute(C,3));g.setAttribute('pt',new T.Float32BufferAttribute(K,4));if(has){g.setAttribute('ex',new T.Float32BufferAttribute(E,2));g.setIndex(I)}return g};
 // somebody aboard, standing or sitting, in meters

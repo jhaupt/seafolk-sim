@@ -11,7 +11,7 @@ CA=os.path.join(os.path.dirname(os.path.abspath(__file__)),'.cache'); R=6378137;
 mx=lambda lo:math.radians(lo)*R; my=lambda la:math.log(math.tan(math.pi/4+math.radians(la)/2))*R
 class Port:
     """name of the photograph, its box; FIXED docks, FLOAT and FING floats (from, to, width in meters), ROCK, PILES, SLIPS (a row: from, to, length of the slips in meters, side 1, -1 or 2 for both),
-    LIE boats alongside (from, to, beam, kind: 0 motor yacht, 1 sailboat, 6 dragger, 4 barge), WALL bulkheads, BARE paved ground, AWAY boats under way, BOX what was traced (one box or a list), DIG water the chart does not have (polygon, depth),
+    LIE boats alongside (from, to, beam, kind: 0 motor yacht, 1 sailboat, 10 and 11 the same on a mooring, 6 dragger, 4 barge), WALL bulkheads, BARE paved ground, AWAY boats under way, BOX what was traced (one box or a list), DIG water the chart does not have (polygon, depth),
     MOOR where to look for boats on moorings (everywhere if not given),
     OVER: how much brighter than the water around it a boat on a mooring is, where the water is bright too (112 out of 255 if not given),
     NARROW keeps boats in slips clear of narrow fixed docks too,
@@ -69,7 +69,7 @@ class Port:
                 e=np.array([-u[1],u[0]])*s
                 for i in range(n): slot(p+u*(i+.5)*L/n,e,D,1.4)
         ns=len(BO)
-        for a,b,c,d,wd,k in T.LIE: p,q=w(a,b),w(c,d); BO.append([(p[0]+q[0])/2,(p[1]+q[1])/2,math.dist(p,q),wd,math.atan2(q[1]-p[1],q[0]-p[0]),{0:2,1:3}.get(k,k)])
+        for a,b,c,d,wd,k in T.LIE: p,q=w(a,b),w(c,d); BO.append([(p[0]+q[0])/2,(p[1]+q[1])/2,math.dist(p,q),wd,math.atan2(q[1]-p[1],q[0]-p[0]),{0:2,1:3,10:0,11:1}.get(k,k)])
         # boats on moorings: small bright spots on dark water, away from docks and land. Wakes are longer than boats and drop out
         ny,nx=br.shape; X=np.array([w(i,0)[0] for i in range(nx)]); Z=np.array([w(0,j)[1] for j in range(ny)]); land=ND.binary_dilation(FN['land'],iterations=4)
         fi=((float(FN['x0'])-X)/5).round().astype(int); fj=((float(FN['z0'])-Z)/5).round().astype(int); La=land[np.clip(fj,0,land.shape[0]-1)][:,np.clip(fi,0,land.shape[1]-1)]; La[(fj<0)|(fj>=land.shape[0])]=1; La[:,(fi<0)|(fi>=land.shape[1])]=1
