@@ -2,6 +2,24 @@
 
 Written by the boat design chat, newest first. It owns `site/boat-vr.bin` and `site/seafolk.json` and pushes new versions straight to `main`. Justine reviews the design in VR, so expect updates after every design change, both here and in the live copy. Pull `main` in before you merge or publish, and never publish an older pair of these two files over a newer one.
 
+## 31 December 2026, night: a real galley and a tilting settee
+
+New `boat-vr.bin`, `seafolk.json` and `lamps.bin`, made on top of your `4756dbd`. The two pieces come from Justine's furniture project.
+
+- **Please add one word in `site/index.html`.** The port settee in the saloon tilts like the chairs, about its own line, 10 degrees each way. Its mover is called `~settee`. Until it is named in this line it stands still in the boat:
+
+  ```js
+  for(const n of['love_seat','recliner','settee','stove'])
+  ```
+
+- **Settee:** `saloon.settee_wood` and `saloon.settee_cushions` tilt together, `saloon.settee_stands` is fixed. In the real boat a motor will hold it level, so moving it a little slower than the chairs would be true to life.
+- **Stove:** it hangs farther inboard and forward, and swings 30 degrees each way instead of 15. The limits are in the file.
+- **Galley:** `galley.galley_joinery` is new. `galley.galley_panel`, `galley.galley_wood`, `galley.counter_bulkhead` and `galley.fridge` are gone. The refrigerator is part of `galley.galley_metal`.
+- The saloon has less open floor on the port side. Places to stand or sit there may need a look.
+- `seafolk.json` has not changed. About 925,000 triangles.
+- **Tests:** 47 page checks passed and none failed so far, with the line above changed. The last ones had not been reached here.
+- **Still open for the page:** the sea is missing inside the rudder cutout (29 December, late evening).
+
 ## 30 December 2026, afternoon: lower steps inside the companionway
 
 New `boat-vr.bin`, `seafolk.json` and `lamps.bin`, made on top of your `3461f68`. Thank you for the quick fix to the names on the clutches.

@@ -38,7 +38,7 @@ def recolor(bodies):
                     only&=~w; print('on',k_,w.sum())
                     if w.any(): yield dict(b,id='x#'+k_),w
             else: only=~((mid&(lo[:,1]>5170)&(hi[:,2]<-6000))|((np.abs(t[:,:,0]).max(1)<110)&(lo[:,1]>5110)&(lo[:,2]>-2400)&(hi[:,2]<-2080))|(np.abs(t[:,:,0]).max(1)<6)&(lo[:,1]>4300)); print('left to the page',(~only).sum())
-        if not s or not b['id'].split('#')[-1].startswith((OUT,'deck.dodger.','deck.fittings_','electrical.','aft_head.dryer_duct','aft_head.shower_liner','saloon.wood_stove','rig.deck_gear','rig.ratlines','winch_','deck.vents.','windlass_gear.','steering.canting_helm.helm_chart','steering.canting_helm.usb_')): yield b,only; continue
+        if not s or not b['id'].split('#')[-1].startswith((OUT,'deck.dodger.','deck.fittings_','electrical.','aft_head.dryer_duct','aft_head.shower_liner','saloon.wood_stove','rig.deck_gear','rig.ratlines','winch_','galley.galley_','deck.vents.','windlass_gear.','steering.canting_helm.helm_chart','steering.canting_helm.usb_')): yield b,only; continue
         F=len(base64.b64decode(s['indices']))//12; cs=np.full(F,b['color'],object)
         for f in s['faces']:
             if f.get('color'): cs[f['first']:f['first']+f['count']]=f['color']
@@ -61,6 +61,7 @@ def mover(n):
         if k in RUD or k.startswith('fairing'): return '~rudder'
     if n.startswith('saloon.love_seat'): return '~love_seat'
     if n.startswith('saloon.recliner'): return '~recliner'
+    if n in('saloon.settee_wood','saloon.settee_cushions'): return '~settee'
     if n=='galley.galley_stove': return '~stove'
     if n.startswith('rig.sails.'): return '~sail '+SAIL[k] if k in SAIL else None
     return {'rig.main_boom':'~boom Main','rig.main_staysail_boom':'~boom Main staysail','rig.fore_staysail_boom':'~boom Fore staysail'}.get(n.replace('_cover',''))
@@ -160,8 +161,8 @@ for b,pick in recolor(d['bodies']):
     if TEAK.match(n): kind=8; mx=200; P,Q=kings(P,Q); c=lin('#a68a69')
     P2,Q2=split(P,Q,mx)
     parts.append(dict(n=n,P=P2,N=Q2,c=c,kind=kind,door=D))
-    if not glass and (not D or MV in('~helm','~love_seat','~recliner','~stove')): occ.append((P,c))
-    if MV in('~helm','~love_seat','~recliner','~stove','~wheel'): col.append(P)
+    if not glass and (not D or MV in('~helm','~love_seat','~recliner','~settee','~stove')): occ.append((P,c))
+    if MV in('~helm','~love_seat','~recliner','~settee','~stove','~wheel'): col.append(P)
     if MV:
         if MV in MB: pass
         MB.setdefault(MV,[]).append((n,V.copy(),F.copy()))
@@ -179,7 +180,7 @@ for p in parts:
 V=np.concatenate([p['v'] for p in parts]);Q=np.concatenate([p['q'] for p in parts]); C=np.concatenate([np.repeat(p['c'][None],len(p['v']),0) for p in parts]); lum=C@[.3,.59,.11]
 del d['shapes'],allV; import gc; gc.collect(); print('verts',len(V),flush=True)
 # occluders use the split mesh so hits map to lit vertices
-opq=[p for p in parts if p['kind']!=3 and (not p['door'] or p['door'] in('~helm','~love_seat','~recliner','~stove'))]
+opq=[p for p in parts if p['kind']!=3 and (not p['door'] or p['door'] in('~helm','~love_seat','~recliner','~settee','~stove'))]
 OF=np.concatenate([p['f']+p['o'] for p in opq]); 
 sc=rs.EmbreeScene(); TriangleMesh(sc,V[OF].astype('f4'))
 NR=64; E1=np.zeros(len(V),'f4'); hit=np.full((len(V),NR),-1,'i4'); near=np.zeros(len(V),'f4')
@@ -342,7 +343,7 @@ for m,bs in MB.items():
     for t in range(7):
         sel=np.where((dn==m)&(tex==t))[0]
         if len(sel): e['meshes'].append(pack(sel))
-    jn={'~helm':'steering.cant','~rudder':'steering.helm','~tab':'steering.tab_turn','~love_seat':'saloon.love_seat_cant','~recliner':'saloon.recliner_cant','~stove':'galley.galley_stove_gimbal'}.get(m)
+    jn={'~helm':'steering.cant','~rudder':'steering.helm','~tab':'steering.tab_turn','~love_seat':'saloon.love_seat_cant','~recliner':'saloon.recliner_cant','~settee':'saloon.settee_cant','~stove':'galley.galley_stove_gimbal'}.get(m)
     if jn: e['axis']=jt[jn]['axis']; e['limits']=jt[jn]['limits']
     if outside(bs[0][0]):
         j=jt[outside(bs[0][0])[1]]; o,k=np.array(j['axis'][0],float),np.array(j['axis'][1],float); v=np.concatenate([V_[np.unique(F_)] for _,V_,F_ in bs]); q=v-o
