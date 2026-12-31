@@ -97,7 +97,8 @@ export function makeSound(A,out=A.destination){
   // the harbor around her, and the only place where lines rattle against masts (Justine, 30 December 2026): other people's boats and the docks. ear.harbor falls off with the distance to them. Gulls by day near the shore, poles where boats are moored and it blows
   {const near=near_,shy=ear.day>.45?ear.shore:0;if(shy>0&&(cry-=dt)<0){cry=(18+Math.random()*60)/shy;api.play('gull',near*(.3+.7*Math.random())*(.45+.55*shy),{rate:.94+Math.random()*.1,dull:2600+4500*Math.random()})}
    const blow=cl((s.tws-2.2)/7,0,1.4);if(ear.harbor*blow>.02&&(ring-=dt)<0){ring=(6+Math.random()*16)/(.35+blow)/Math.max(.3,Math.sqrt(ear.harbor));api.play('pole',near*ear.harbor*(.3+.7*Math.random())*Math.min(1,.4+blow),{rate:.88+Math.random()*.2,dull:2200+3000*Math.random()})}
-   to(fleet.gain,LOUD.marina*near*ear.harbor*Math.min(1,blow*1.1)*(.6+.5*puff),.8)}
+   // the marina recording has the wind itself in it, a hiss and a whistle in the rigging that wanders around 3 kHz. So it keeps quiet when the wind does: nothing up to 13 knots, all of it at 20 (Justine, 30 December 2026, heard it whistle near shore at 8). The lines on the poles are clean and do rattle in less
+   to(fleet.gain,LOUD.marina*near*ear.harbor*cl((s.tws/.5144-13)/7,0,1)*(.6+.5*puff),.8)}
   {let v=0;for(const k in s.sails)if(s.sails[k].set>.3)v=Math.max(v,s.sails[k].tip||0);const w=s.mode==='moored'?0:cl((v-.7)/6,0,1);to(swing.g.gain,LOUD.boom*1.1*Math.pow(w,1.3),.05);to(swing.f.frequency,190+520*w,.05);if(w>.05&&p(4+14*w))api.play('mast',.5+2.2*w,{rate:.95+Math.random()*.5,wide:.5});
    for(const e of s.booms.splice(0)){if(s.mode==='moored')continue;const z=e.k==='main'?1:.7;if(e.end)api.boom(e.v,z);else{api.play('rope',cl(e.v/4,.15,1.2)*z,{rate:1.25+Math.random()*.25,wide:.3});api.count.swing=(api.count.swing||0)+1}}}
   if(s.slam>1.2){api.bump(.5,false);s.slam=0}

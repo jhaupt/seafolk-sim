@@ -168,11 +168,30 @@ Justine suspected that she turned too easily for a heavy boat with a full keel, 
 
 **Leave it so** (Justine, 27 December 2026, after trying it): this is a boat that is really being built, and it already turns better than Justine had imagined for this hull shape. If she does better in real life, all the better. CFD may come later with the boat design chat, and would replace these estimates.
 
+## What the water mirrors
+
+Justine saw "a low color depth" in the water whenever the sun was up (30 December 2026). It was not color depth: the sky's small picture is half-float. Close to the eye the water had no ripples smaller than some tens of centimeters, so a cloud was mirrored in it as a flat patch with a hard edge, like a print in few colors. Now, in the sea's shader:
+
+- Ripples of a hand's width within 60 m (`r3`, a third look at `ripple.png`).
+- The mirrored sky is mixed with the same sky out of focus by about 7 degrees (`soft` in `site/sky.js`, 256 x 64, made only when the small sky picture is, not in every frame): 38 % of it in a calm and 80 % from about 10 knots on. These shares were chosen by eye from pictures.
+- A grain of half a step of brightness, as the sky has, against real banding in dark water.
+
+## The fire and the television
+
+`site/hearth.js` (Justine, 30 December 2026). Neither is in the boat's design file.
+
+- **Fire:** drawn behind the arched pane of the wood stove's door, by a shader with logs, embers and flames at different depths. Where the pane is was measured in `boat-vr.bin` (`PANE`): if the stove moves in the design, change it there. The crackle is made by the page.
+- **Television:** a 32-inch flat screen, .72 by .42 m, on the forward bulkhead to port, between the lamp and the door to the berths (`TV`). Its size, place and look are a proposal for Justine to judge. The film and its rights: `docs/TELEVISION.md`.
+- Point at either and pull the trigger, or click it, to turn it off or on. Both are entries in `doors`, as the gangplank is.
+- The film is fetched the first time you are inside the boat, and stands still when you are not inside or no frames are drawn. Its picture goes to the graphics card only when a new frame of the film is due.
+- Both throw light on the cabin: `glo` in the boat's vertex shader, two lamps that shine aft. They cast no shadows.
+- How loud they are (`LOUD`) was chosen from the sums and not by ear. The cost on a Quest is not measured.
+
 ### Sound
 
 Since 28 December 2026 a mix of both. **Recordings** (short clips in `site/sounds/`, sources and licenses in `docs/SOUNDS.md`, cut by `tools/cut_sounds.py`): gulls, halyards on poles and masts, the marina in the wind, groaning ropes, creaks, thumps on the hull. **Made by the page:** wind, luffing, the motor, the wash of the thruster, splashes, gurgles, and a low push under each thump. Justine likes the recordings idea and may bring her own; `docs/SOUNDS.md` says how to put them in.
 
-Her brief: under sail almost nothing from the water, the gentle buffeting of the wind, perhaps sails and lines; no steady whoosh; the motor is electric: since 30 December 2026 a soft whirring hum made of noise in three bands, with no tone in it and nothing that bends with the speed (the whirr before it sounded like a synthesizer to Justine; more speed is louder, more whirr and a quicker flutter), plainer below. The propeller's wash is not heard: it did not fit a deep propeller on a slow hull. A real motor like this one is all but silent; the sound is there to tell that it runs; a boom that swings across is heard, sheet and blocks running, then a bang as it is brought up, louder the faster it went (`s.booms`, from `sim.js`); docklines that moan under load, silent below about 200 kg; gurgles belong to the bow thruster and to a change in the direction of the wash; bumps are thumps with no ringing note. Gulls call by day near land. Rattling lines belong to docks and moored boats and never to the schooner (Justine, 30 December 2026): `ear.harbor` weighs the poles and masts around her and is zero beyond about 440 m, and nothing clanks below about 5 knots of wind. The wind's howl is silent below 13 knots, barely there at 14 and grows from there, by the true or the apparent wind, whichever is less; below that sailing is meant to be peaceful. The booms stay exactly as they are ("excellent"). `LOUD` in `site/sound.js` has the levels, set by measuring, not by listening. `vr.au.count` tells which clips have played.
+Her brief: under sail almost nothing from the water, the gentle buffeting of the wind, perhaps sails and lines; no steady whoosh; the motor is electric: since 30 December 2026 a soft whirring hum made of noise in three bands, with no tone in it and nothing that bends with the speed (the whirr before it sounded like a synthesizer to Justine; more speed is louder, more whirr and a quicker flutter), plainer below. The propeller's wash is not heard: it did not fit a deep propeller on a slow hull. A real motor like this one is all but silent; the sound is there to tell that it runs; a boom that swings across is heard, sheet and blocks running, then a bang as it is brought up, louder the faster it went (`s.booms`, from `sim.js`); docklines that moan under load, silent below about 200 kg; gurgles belong to the bow thruster and to a change in the direction of the wash; bumps are thumps with no ringing note. Gulls call by day near land. Rattling lines belong to docks and moored boats and never to the schooner (Justine, 30 December 2026): `ear.harbor` weighs the poles and masts around her and is zero beyond about 440 m, and nothing clanks below about 5 knots of wind. The wind's howl is silent below 13 knots, barely there at 14 and grows from there, by the true or the apparent wind, whichever is less; below that sailing is meant to be peaceful. The marina recording has wind and a whistle in the rigging baked into it, so it follows the same rule: nothing up to 13 knots, all of it at 20. Below that a harbor is gulls and single lines on poles. The booms stay exactly as they are ("excellent"). `LOUD` in `site/sound.js` has the levels, set by measuring, not by listening. `vr.au.count` tells which clips have played.
 
 ### By hand, and both kinds of drive
 
