@@ -2,6 +2,7 @@
 import * as T from 'three';
 import {PLACE,PULL,NOISE} from './shore.js';
 import {makeCraft,makeBall} from './craft.js';
+import {makeIslanders} from './ferries.js';
 import {PAINT,CLOTHS,triangles} from './boats.js';
 // meters to the farthest boat that is drawn; how near a boat of eleven meters is for full and for middling detail, and how many of each at most
 export const REACH=2600,NEAR=[42,170],MOST=[4,26];
@@ -16,7 +17,7 @@ export function drawHarbor({PIC,U,harbor,shore,out,sun,models}){
  const set=(g,m,n)=>{const q=new T.InstancedBufferGeometry();for(const k in g.attributes)q.setAttribute(k,g.attributes[k]);if(g.index)q.setIndex(g.index);for(const[k,w]of[['at',4],['sz',4],['hue',3]])q.setAttribute(k,new T.InstancedBufferAttribute(new Float32Array(n*w),w).setUsage(T.DynamicDrawUsage));q.instanceCount=0;const o=new T.Mesh(q,m);o.frustumCulled=false;o.renderOrder=1;grp.add(o);return o};
  // which shape a boat has: by what it is, how long it is, and a number of its own
  const L=harbor.boats,shape=(b,i)=>{const h=hash(i*1.31+7),s=b.k===1||b.k===3;if(b.k===4)return'barge';if(b.k===6)return'dragger';if(b.k===8)return'cutter';if(b.k===9)return'isle';if(b.k===12)return'point';if(b.k===7)return'lobster';if(s)return b.len>12.4&&h<.45?'ketch':h<(b.k===1?.40:.24)?'classic':'cruiserSloop';if(b.len>17)return'yacht';if(b.len<8)return h<(b.len<6.6?.35:.75)?'console':'runabout';return h<.05?'lobster':h<(b.len>10.5?.40:.18)?'sport':h<.68?'downeast':'express'};
- L.forEach((b,i)=>{b.shape=shape(b,i);b.own=hash(i*3.7+1)});const F=makeCraft(),sets=[],by={},of=k=>L.reduce((a,b)=>a+(b.shape===k),0);
+ L.forEach((b,i)=>{b.shape=shape(b,i);b.own=hash(i*3.7+1)});const F={...makeCraft(),...makeIslanders(models)},sets=[],by={},of=k=>L.reduce((a,b)=>a+(b.shape===k),0);
  for(const k of['barge','dragger','cutter','isle','point'])by[k]=[0,0,0].fill(sets.push(set(F[k],BM,of(k)||1))-1);
  for(const k of['cruiserSloop','classic','ketch','sport','downeast','express','console','runabout','yacht','lobster'])by[k]=models[k].map((g,d)=>sets.push(set(g,BM,d<2?Math.min(MOST[d],of(k))||1:of(k)||1))-1);
  // the ball of a mooring that has no boat on it, in spring and fall. In winter they are ashore. A white ball with a blue band, invented

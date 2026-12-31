@@ -11,7 +11,7 @@ export function route(P){const o=[];for(let i=0;i<P.length-1;i++){const a=P[Math
  return{L,at,dir(s,w=14){const p=at(Math.max(0,s-w)),q=at(Math.min(L,s+w)),l=Math.hypot(q[0]-p[0],q[1]-p[1])||1;return[(q[0]-p[0])/l,(q[1]-p[1])/l]}}}
 const back=(P,m)=>{const a=P[1],b=P[0],l=Math.hypot(a[0]-b[0],a[1]-b[1]);return[[b[0]+(a[0]-b[0])/l*m,b[1]+(a[1]-b[1])/l*m],[b[0]+(a[0]-b[0])/l*(m+14),b[1]+(a[1]-b[1])/l*(m+14)],...P.slice(1).filter(p=>Math.hypot(p[0]-b[0],p[1]-b[1])>m+22)]};
 const both=(P,m)=>back(back(P,m).reverse(),m).reverse();
-const BIG={len:91.4,beam:15.9,k:5,top:2.2},SMALL={len:39.6,beam:12.2,k:8,top:1.5};
+const BIG={len:91.4,beam:15.9,k:5,top:2.2},SMALL={len:39.6,beam:12.2,k:8,top:1.5},SHORT={...SMALL,len:30.8};
 // Port Jefferson to Bridgeport. The slip is where the aerial photograph shows a ferry lying
 const PJ=route([[47934.8,1448.1],[47949,1471],[47990,1540],[48140,1740],[48390,2080],[48784,2652],[49583,3615],[49712,3744],[49783,3859],[49912,4286],[51600,8730],[57007,22956],[57200,23848],[57053,24823]]);
 // the same way from the second ramp, on the other side of the pier, where a second ferry spends the night. Its first meters are a guess
@@ -24,8 +24,8 @@ const sailing_=(i,t)=>{for(let d=Math.floor(t/86400),k=0;k<2;k++,d--){const L=LI
 const NF=[both([[-11629,18349],[-11670,18341],[-11728,18330],[-11756,18320],[-11787,18296],[-11818,18257],[-11836,18216],[-11844,18164],[-11896,17598],[-11900,17511],[-11919,17218],[-11927,16966],[-11932,16940],[-11933,16919]],20.6),
  both([[-11630,18331],[-11677,18318],[-11724,18312],[-11758,18292],[-11782,18268],[-11810,18213],[-11823,18160],[-11835,18070],[-11888,17572],[-11899,17223],[-11895,17021],[-11880,16945],[-11874,16912],[-11911,16888]],20.6)].map(route);
 // the South Ferry between Shelter Island and North Haven, traced from the aerial photograph: the slips from where one lay, the way across of one from the wake of the one that was under way, of the other a guess
-const SF=[both([[-15365,12162],[-15370,12123],[-15379,12073],[-15402,11983],[-15418,11865],[-15447,11739],[-15483,11680],[-15504,11652],[-15521,11616]],20.6),
- both([[-15377,12162],[-15385,12132],[-15411,12111],[-15456,12091],[-15474,12059],[-15473,12010],[-15456,11928],[-15454,11847],[-15474,11757],[-15509,11689],[-15523,11653],[-15529,11628]],20.6)].map(route);
+const SF=[both([[-15365,12162],[-15370,12123],[-15379,12073],[-15402,11983],[-15418,11865],[-15447,11739],[-15483,11680],[-15504,11652],[-15521,11616]],16.2),
+ both([[-15377,12162],[-15385,12132],[-15411,12111],[-15456,12091],[-15474,12059],[-15473,12010],[-15456,11928],[-15454,11847],[-15474,11757],[-15509,11689],[-15523,11653],[-15529,11628]],16.2)].map(route);
 // where kids sail: name, x, z, how far the marks are from the middle. Which harbors have a class, and where, is invented
 export const CLASS=[['Port Jefferson Harbor',48760,2790,62],['Mt. Sinai Harbor',45600,2760,45],['Greenport',-11980,18030,60],['Dering Harbor',-12190,17010,45],['Great Peconic Bay',6950,560,70],['Sag Harbor',-17110,7860,45]];
 const POTS=[[45300,4700,43700,4950],[-22700,24900,-23900,24200]];
@@ -35,7 +35,7 @@ export function makeTraffic({bay,rnd=Math.random}){
  const ships=makeShips();
  const F=[],pots=[];let T=0,key=null,year=1,seed=1;
  const box=(o,x,z,ux,uz)=>{o.x=x;o.z=z;o.ux=ux;o.uz=uz},ferry=(q,f)=>{const o={...q,l:q.len/2,w:q.beam/2,float:true,tie:false,x:0,z:0,ux:1,uz:0,v:0,late:0,go:1,fresh:true,...f};F.push(o);return o};
- for(let i=0;i<3;i++)ferry(BIG,{name:'PJ',i});for(let i=0;i<2;i++)ferry(SMALL,{name:'NF',i});for(let i=0;i<2;i++)ferry(SMALL,{name:'NF',i,south:1});
+ for(let i=0;i<3;i++)ferry(BIG,{name:'PJ',i});for(let i=0;i<2;i++)ferry(SMALL,{name:'NF',i});for(let i=0;i<2;i++)ferry(SHORT,{name:'SF',i,south:1});
  // where a ferry is t seconds after midnight
  const harborT=4300/4.4,crossT=75*60,far=(PJ.L-4300)/(crossT-harborT);
  const place=(o,t)=>{if(o.name==='PJ'){t+=shift;const run=u=>u<harborT?4300*(u/harborT)**1.12:4300+(u-harborT)*far,
@@ -70,7 +70,7 @@ export function makeTraffic({bay,rnd=Math.random}){
   const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;const up=-(tx*w[0]+tz*w[1]);if(up>.68){o.flip-=dt;if(o.flip<0){o.flip=9+14*hash(o.id+s.t);o.tack=-o.tack}const c=.70,q=.714*o.tack;[tx,tz]=[-w[0]*c+w[1]*q,-w[1]*c-w[0]*q]}turn(o,tx,tz,rate*dt);
   const a=Math.atan2(-(o.ux*w[1]-o.uz*w[0]),-(o.ux*w[0]+o.uz*w[1])),b=Math.abs(a);o.boom+=(Math.sign(a)*cl((b-.6)*.62+.12,.10,1.4)-o.boom)*Math.min(1,dt*2);o.heel+=(-Math.sign(a)*Math.max(0,Math.sin(b))*cl(s.kn/60,.03,.30)-o.heel)*Math.min(1,dt);return b<.5?.25:.6+.4*Math.sin(Math.min(b,1.9))}
  // the ends of the North and South Ferry's slips: where, and which way is out. The ferry's end stops 20 m from its middle
- const slips=[...NF,...SF].flatMap(R=>[0,1].map(e=>{const p=R.at(e?R.L:0),d=R.dir(e?R.L:0),g=e?-1:1;return{x:p[0]-g*d[0]*22,z:p[1]-g*d[1]*22,ux:g*d[0],uz:g*d[1],len:1,beam:.84,deck:1.95}}));
+ const slips=[...NF,...SF].flatMap((R,i)=>[0,1].map(e=>{const h=i>1?17.6:22,p=R.at(e?R.L:0),d=R.dir(e?R.L:0),g=e?-1:1;return{x:p[0]-g*d[0]*h,z:p[1]-g*d[1]*h,ux:g*d[0],uz:g*d[1],len:1,beam:.84,deck:1.95}}));
  // and Port Jefferson's, where the aerial photograph shows a ramp at the ferry's end, and those of the two island ferries that lie at their docks: at the end that is nearer to the land
  {const p=PJ.at(0),d=PJ.dir(0,30);slips.push({x:p[0]-d[0]*47.4,z:p[1]-d[1]*47.4,ux:d[0],uz:d[1],len:1,beam:1.12,deck:2.1,bare:1});
   // the second ramp, on the west side of the same pier, from the aerial photograph
