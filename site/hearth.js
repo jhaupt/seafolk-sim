@@ -1,4 +1,4 @@
-// The fire in the saloon's wood stove and the television on the bulkhead beside it (Justine, 30 December 2026). Both go on and off when you point at them and pull, like the doors.
+// The fire in the saloon's wood stove and the television on the bulkhead beside it (Justine, 30 December 2026). Both go on and off when you point at them and pull, like the doors. Point at the television and a strip on its screen has the volume, down to nothing.
 // Neither is part of the boat's design file: the stove is, its fire is drawn behind the arched pane that its door already has. The television is only here.
 // The film is a file of its own, fetched the first time you are below, and it stands still when you are not. Where it comes from: docs/TELEVISION.md.
 import * as T from 'three';
@@ -47,27 +47,40 @@ void main(){vec3 v=normalize(p-cameraPosition);float vz=max(.12,abs(v.z));vec2 s
  const vu={pic:{value:tex},on:{value:0},day:U.day,lamp:U.lamp,standby:{value:0}},glass=new T.Mesh(new T.PlaneGeometry(TV.w-.024,TV.h-.03).rotateY(Math.PI).translate(TV.x,TV.y+.004,z0-.001),new T.ShaderMaterial({uniforms:vu,vertexShader:'varying vec2 q;varying vec3 p;void main(){q=uv;vec4 w=modelMatrix*vec4(position,1.);p=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',fragmentShader:`uniform sampler2D pic;uniform float on,day,lamp,standby;varying vec2 q;varying vec3 p;
 void main(){float asp=${((TV.w-.024)/(TV.h-.03)).toFixed(4)};vec2 u=vec2((q.x-.5)*asp*.75+.5,q.y);vec3 c=vec3(0.);if(abs(u.x-.5)<.5){c=texture2D(pic,u).rgb;/* the copy is gray where the film is black */c=pow(clamp((c-.12)*1.28,0.,1.),vec3(.88))*vec3(.96,1.,1.05);}
  c=c*on+.006;float f=pow(1.-abs(normalize(p-cameraPosition).z),3.);c+=vec3(.10,.11,.12)*(day*.6+lamp*.2)*(.16+f);vec2 e=(q-vec2(.985,.03))*vec2(asp,1.);c=mix(c,vec3(.75,.08,.05),standby*smoothstep(.008,.004,length(e)));gl_FragColor=vec4(c,1.);}`}));
- set_.add(body,glass);const tv=entry('Television',set_,box(TV.w,TV.h,TV.deep,TV.x,TV.y,TV.z-TV.deep/2),1,()=>tv.to?'Turn off the television':'Turn on the television');tv.v=4;shadow?.add(body.geometry,body);
+ set_.add(body,glass);const tv=entry('Television',set_,box(TV.w,TV.h,TV.deep,TV.x,TV.y,TV.z-TV.deep/2),1,()=>part==='less'?`Television: quieter (${vol} of 10)`:part==='more'?`Television: louder (${vol} of 10)`:part==='bar'?`Television: volume ${vol} of 10`:tv.to?'Turn off the television':'Turn on the television');tv.v=4;
+ // the strip along the foot of the screen: power, quieter, the volume, louder. It comes when someone points at the screen, and goes after a while when the pointer is still or gone. A pull or a tap while it is hidden only brings it out: a finger on a phone cannot point first
+ let vol=5,part='power',want=1,until=0,seen=0,px_=9,py_=9,sig='';const SW=TV.w-.03,SH=.125,SY=TV.y-TV.h/2+.018+SH/2,CUT=[.15,.31,.84],sc=document.createElement('canvas');sc.width=768;sc.height=144;
+ const sx=sc.getContext('2d'),st=new T.CanvasTexture(sc);st.generateMipmaps=false;st.minFilter=T.LinearFilter;st.colorSpace=T.SRGBColorSpace;
+ const strip=new T.Mesh(new T.PlaneGeometry(SW,SH).rotateY(Math.PI).translate(TV.x,SY,z0-.005),new T.MeshBasicMaterial({map:st,transparent:true,opacity:0,depthWrite:false,toneMapped:false}));strip.visible=false;strip.renderOrder=3;set_.add(strip);
+ const now=()=>performance.now()/1000,show=()=>{const t=now();if(t>until)seen=t;until=t+3},save=()=>{try{localStorage.setItem('tv volume',vol)}catch{}};try{const v=localStorage.getItem('tv volume');if(v!==null&&v>=0&&v<=10)vol=Math.round(v)}catch{}
+ // where on the screen someone points: o the eye or hand, v the way, r how far to the screen
+ tv.at=(o,v,r)=>{const x=(TV.x+SW/2-o.x-v.x*r)/SW,y=(o.y+v.y*r-SY)/SH;if(Math.hypot(x-px_,(y-py_)*.18)>.006){px_=x;py_=y;show()}part=y>.6?'power':x<CUT[0]?'power':x<CUT[1]?'less':x<CUT[2]?'bar':'more';want=Math.max(0,Math.min(10,Math.round((x-CUT[1]-.02)/(CUT[2]-CUT[1]-.04)*10)))};
+ tv.can=()=>{const t=now(),hid=t>until||t-seen<.25;show();if(hid)return false;if(part==='power')return true;vol=part==='less'?Math.max(0,vol-1):part==='more'?Math.min(10,vol+1):want;save();return false};
+ const draw=()=>{const on=tv.to,k=[part,vol,on].join();if(k===sig)return;sig=k;const W=768,H=144,hi='#ffd27a',lo='#e9ecee';sx.clearRect(0,0,W,H);sx.fillStyle='rgba(10,13,17,.86)';sx.beginPath();sx.roundRect(2,2,W-4,H-4,22);sx.fill();sx.lineWidth=9;sx.lineCap='round';
+  const c=n=>{sx.strokeStyle=sx.fillStyle=part===n?hi:lo},line=(...p)=>{sx.beginPath();sx.moveTo(p[0],p[1]);sx.lineTo(p[2],p[3]);sx.stroke()};c('power');sx.beginPath();sx.arc(60,76,28,-1.0,4.14);sx.stroke();line(60,38,60,72);c('less');line(152,72,202,72);c('more');line(682,72,732,72);line(707,47,707,97);
+  const a=CUT[1]*W+14,b=CUT[2]*W-14,s=(b-a)/10;for(let i=0;i<10;i++){const h=26+i*6;sx.fillStyle=i<vol?part==='bar'?hi:lo:'rgba(233,236,238,.22)';sx.fillRect(a+i*s+4,H/2+40-h,s-9,h)}if(!vol){sx.fillStyle=lo;sx.font='600 34px system-ui,sans-serif';sx.textAlign='left';sx.textBaseline='middle';sx.fillText('Sound off',a+6,44)}st.needsUpdate=true};shadow?.add(body.geometry,body);
  // ---- what they do from frame to frame
- let A=null,fg,fp,tg,tp,ready=false,asked=false,shown=-1,alive=0,rest=9,wait=0,noise=null,pop=0,wired=false;
+ let heard=0,A=null,fg,fp,fm,tg,tp,tm,ready=false,asked=false,shown=-1,alive=0,rest=9,wait=0,noise=null,pop=0,wired=false;
  // no picture from the page for a second, as with the headset taken off: the sound stops too
  setInterval(()=>{if(!film.paused&&performance.now()-alive>1000)film.pause()},500);
  film.addEventListener('error',()=>{if(asked){api.broken=true;console.warn('no film')}});
  const wire=au=>{A=au.A;const G=v=>{const n=A.createGain();n.gain.value=v;return n},B=(t,f,Q=.7)=>{const n=A.createBiquadFilter();n.type=t;n.frequency.value=f;n.Q.value=Q;return n},pan=()=>A.createStereoPanner?A.createStereoPanner():G(1),join=(...n)=>{for(let i=0;i<n.length-1;i++)n[i].connect(n[i+1])};
   noise=A.createBuffer(1,A.sampleRate*4,A.sampleRate);const d=noise.getChannelData(0);let lo=0;for(let i=0;i<d.length;i++){lo+=(Math.random()*2-1-lo)*.5;d[i]=lo}for(let i=0,n=4000;i<n;i++){const k=i/n,e=d.length-n+i;d[e]=d[e]*(1-k)+d[i]*k}
-  fg=G(0);fp=pan();join(fg,fp,au.master);const r=A.createBufferSource();r.buffer=noise;r.loop=true;r.loopStart=4000/A.sampleRate;const rg=G(.30);join(r,B('lowpass',260,.4),B('highpass',50),rg,fg);r.start();
+  fg=G(0);fp=pan();fm=B('lowpass',9000,.5);tm=B('lowpass',9000,.5);join(fg,fm,fp,au.master);const r=A.createBufferSource();r.buffer=noise;r.loop=true;r.loopStart=4000/A.sampleRate;const rg=G(.30);join(r,B('lowpass',260,.4),B('highpass',50),rg,fg);r.start();
   // the small loudspeaker of a television
-  tg=G(0);tp=pan();try{join(A.createMediaElementSource(film),B('highpass',170),B('lowpass',6500),tg,tp,au.master);wired=true;film.muted=false}catch(e){console.warn('television without sound',e)}};
+  tg=G(0);tp=pan();try{join(A.createMediaElementSource(film),B('highpass',170),B('lowpass',6500),tg,tm,tp,au.master);wired=true;film.muted=false}catch(e){console.warn('television without sound',e)}};
  // a crack in the wood: a very short snap, now and then a few on top of each other
  const crack=()=>{const t=A.currentTime+.005,n=Math.random()<.18?3+Math.random()*4|0:1;for(let i=0;i<n;i++){const s=A.createBufferSource(),f=A.createBiquadFilter(),g=A.createGain(),a=t+i*(.02+Math.random()*.05),v=.25+Math.random()**3*1.6,d=.006+Math.random()*.03;s.buffer=noise;f.type='bandpass';f.frequency.value=700+Math.random()**2*3800;f.Q.value=.9;g.gain.setValueAtTime(0,a);g.gain.linearRampToValueAtTime(v*2,a+.001);g.gain.exponentialRampToValueAtTime(1e-3,a+d);s.connect(f).connect(g).connect(fg);s.start(a,Math.random()*3,d+.02)}api.cracks++};
  const start=()=>{if(wait>0||!film.paused)return;wait=1.5;if(!asked){asked=true;film.preload='auto';film.src=FILM}film.play()?.catch(e=>{if(e.name==='NotAllowedError'&&!film.muted){film.muted=true;api.mute=true}})};
- const api={fire:stove,tv,film,PANE,TV,cracks:0,broken:false,glass,
-  // below: someone is inside the boat. pan: how far to the right of the way they look a place is
-  step(dt,{below,head,pan,au}){alive=performance.now();wait-=dt;fu.t.value=(fu.t.value+dt)%1000;fu.lit.value=stove.t;if(!A&&au?.A)wire(au);
-   const t=fu.t.value,F=.80+.13*Math.sin(t*7.3+Math.sin(t*3.1)*2)+.09*Math.sin(t*13.7+1.3)+.07*Math.sin(t*2.3),here=below;rest=here?0:rest+dt;
+ const api={fire:stove,tv,film,strip,get volume(){return vol},get sound(){return tg?tg.gain.value:0},get heard(){return heard},PANE,TV,cracks:0,broken:false,glass,
+  // below: someone is inside the boat. open: how much of the cabin's sound comes out through the hatch to where they are, 0 with it closed. hatch: where that is. pan: how far to the right of the way they look a place is
+  step(dt,{below,open=0,hatch,head,pan,au}){alive=performance.now();wait-=dt;fu.t.value=(fu.t.value+dt)%1000;fu.lit.value=stove.t;if(!A&&au?.A)wire(au);
+   const t=fu.t.value,F=.80+.13*Math.sin(t*7.3+Math.sin(t*3.1)*2)+.09*Math.sin(t*13.7+1.3)+.07*Math.sin(t*2.3),here=below,out=!below&&open>.0005;rest=here||out?0:rest+dt;
    if(tv.to&&rest<2.5&&!api.broken)start();else if(!film.paused)film.pause();
-   const got=film.readyState>=2,c=Math.floor(film.currentTime*24);if(got&&here&&c!==shown){shown=c;tex.needsUpdate=true;ready=true}
+   const got=film.readyState>=2,c=Math.floor(film.currentTime*24);if(got&&(here||out)&&c!==shown){shown=c;tex.needsUpdate=true;ready=true}
    const on=tv.t*(ready?1:0);vu.on.value=on;vu.standby.value=tv.to&&!api.broken?0:1;const L=(LEVEL.charCodeAt(Math.floor(film.currentTime*2)%LEVEL.length)-48)/62||0;
    U.glo.value[0].set(0,(P.y0+P.y1)/2+.01,P.z-.02,.62*F*stove.t);U.glo.value[1].set(TV.x,TV.y,z0-.01,.9*L*on);
-   if(A&&au.on){const T0=A.currentTime,to=(p,v)=>p.setTargetAtTime(v,T0,.12),far=(x,y,z)=>1/(1+(q.set(x,y,z).distanceTo(head)/1.4)**2);if(here){to(fg.gain,LOUD.fire*4*stove.t*far(0,.86,P.z));to(tg.gain,LOUD.tv*4*tv.t*far(TV.x,TV.y,z0)/2);if(fp.pan)to(fp.pan,pan(0,.86,P.z));if(tp.pan)to(tp.pan,pan(TV.x,TV.y,z0));if(stove.t>.4&&(pop-=dt)<0){pop=.05+Math.random()**2*1.3;crack()}}else{to(fg.gain,0);to(tg.gain,0)}}}};
+   {const o=strip.material.opacity,w=now()<until?1:0;strip.material.opacity=o+Math.max(-dt*3,Math.min(dt*9,w-o));strip.visible=strip.material.opacity>.01;if(strip.visible)draw()}
+   const loud=(vol/5)**1.5;heard=0;
+   if(A&&au.on){const T0=A.currentTime,to=(p,v)=>p.setTargetAtTime(v,T0,.12),far=(x,y,z)=>1/(1+(q.set(x,y,z).distanceTo(head)/1.4)**2);if(here||out){const f=here?far(0,.86,P.z):open,v=here?far(TV.x,TV.y,z0):open,m=here?9000:1300;heard=LOUD.tv*2*tv.t*v*loud;to(fg.gain,LOUD.fire*4*stove.t*f);to(tg.gain,heard);to(fm.frequency,m);to(tm.frequency,m);if(fp.pan)to(fp.pan,here?pan(0,.86,P.z):pan(...hatch));if(tp.pan)to(tp.pan,here?pan(TV.x,TV.y,z0):pan(...hatch));if(stove.t>.4&&(pop-=dt)<0){pop=.05+Math.random()**2*1.3;crack()}}else{to(fg.gain,0);to(tg.gain,0)}}}};
  return api}
