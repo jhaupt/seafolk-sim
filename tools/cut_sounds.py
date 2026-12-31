@@ -17,9 +17,11 @@ CUTS={'gull':('gull.mp3',750,.35,[(.15,4.0),(4.3,8.7),(8.7,10.7),(13.2,18.7)]),
  'marina':('marina.mp3',300,1,[(58.0,76.0)]),
  # water on a hull. lap: lying still; wash: under way, both played round and round. gurgle: single swallows and bubbles at the stern
  'lap':('lap.mp3',90,1,[(0.6,21.0),(27.2,47.4)]),'wash':('bow.mp3',110,1,[(20.0,43.0)]),
- 'gurgle':('bow.mp3',160,.3,[(12.9,14.9),(50.4,52.3),(60.5,62.5)])}
+ 'gurgle':('bow.mp3',160,.3,[(12.9,14.9),(50.4,52.3),(60.5,62.5)]),
+ # the heat pump in the machine space: the steadiest stretch
+ 'pump':('heatpump.mp3',80,1,[(3.5,27.5)])}
 MORE={'gurgle':[('barge.mp3',80,.3,[(1.5,3.3),(28.2,30.2),(42.0,44.0)]),('under.mp3',90,.3,[(48.5,50.4),(56.8,58.8)])]}
-LOOP=('marina','lap','wash')
+LOOP=('marina','lap','wash','pump')
 def read(f): return np.frombuffer(subprocess.run(['ffmpeg','-v','quiet','-i',os.path.join(SRC,f),'-ac','1','-ar',str(R),'-f','f32le','-'],stdout=subprocess.PIPE,check=True).stdout,np.float32).astype(float)
 J=os.path.join(OUT,'sounds.json'); names=json.load(open(J)) if os.path.exists(J) else {}
 # a kind whose recordings are not in the folder stays as it is
@@ -34,6 +36,6 @@ for k in CUTS:
         y=x[int(a*R):int(b*R)].copy(); e=np.abs(y); env=gaussian_filter1d(maximum_filter1d(e,int(.03*R)),.012*R); p=np.percentile(env,99.5)
         if gap<1: y*=gap+(1-gap)*np.clip((env/p-.05)/.12,0,1)
         n=int((.004 if k in('thump','pole','mast') else .15 if k=='gurgle' else .03)*R) if k not in LOOP else int(.02*R); m=int((.4 if k=='gurgle' else min(.12,(b-a)/4))*R); y[:n]*=np.linspace(0,1,n); y[-m:]*=np.linspace(1,0,m)
-        y*=((.2 if k=='marina' else .1)/np.sqrt((y**2).mean())) if k in LOOP else .8/np.abs(y).max(); y=np.clip(y,-.95,.95); o=f'{k}{i+1}.mp3'; names[k].append(o)
-        subprocess.run(['ffmpeg','-v','error','-y','-f','f32le','-ar',str(R),'-ac','1','-i','-','-map_metadata','-1','-b:a','64k' if k in('lap','wash') else '80k',os.path.join(OUT,o)],input=y.astype(np.float32).tobytes(),check=True)
+        y*=((.2 if k=='marina' else .075 if k=='pump' else .1)/np.sqrt((y**2).mean())) if k in LOOP else .8/np.abs(y).max(); y=np.clip(y,-.95,.95); o=f'{k}{i+1}.mp3'; names[k].append(o)
+        subprocess.run(['ffmpeg','-v','error','-y','-f','f32le','-ar',str(R),'-ac','1','-i','-','-map_metadata','-1','-b:a','64k' if k in('lap','wash','pump') else '80k',os.path.join(OUT,o)],input=y.astype(np.float32).tobytes(),check=True)
 json.dump(names,open(os.path.join(OUT,'sounds.json'),'w'),indent=1); print(sum(os.path.getsize(os.path.join(OUT,f)) for f in os.listdir(OUT))//1000,'kB',{k:len(v) for k,v in names.items()})

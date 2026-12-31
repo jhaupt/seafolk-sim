@@ -14,10 +14,11 @@ The clips in `site/sounds/` are cut by `tools/cut_sounds.py` from eleven field r
 | `wash`, `gurgle` 1 to 3 | [Bow wave of an 8 m sailing boat in calm water, close](https://freesound.org/people/Pfannkuchn/sounds/360631/) (`bow.mp3`) | Pfannkuchn | CC0 1.0 |
 | `gurgle` 4 to 6 | [Bow of a metal barge under sail, no motor, Arcachon](https://freesound.org/people/bruno.auzet/sounds/570927/) (`barge.mp3`) | bruno.auzet | CC0 1.0 |
 | `gurgle` 7 and 8 | [Water gurgling under a small moving boat, Manitoulin](https://freesound.org/people/TRP/sounds/574866/) (`under.mp3`) | TRP | CC0 1.0 |
+| `pump` | [Heat pump fan](https://freesound.org/people/Anthousai/sounds/398819/) (`heatpump.mp3`), 24 s, played round and round; everything below 80 Hz is taken out | Anthousai | CC0 1.0 |
 | `creak` | [Creaking jetty, Tromsø](https://archive.org/details/aporee_64136_73985) (`jetty.mp3`) | anguscarlyle | Public Domain Mark 1.0 |
 
 **To use other recordings,** such as Justine's own: put short MP3 files in `site/sounds/` and name them in `site/sounds/sounds.json` under the same words. The page picks one at random each time. Each clip should start at once and peak at about the same level. `LOUD` in `site/sound.js` sets how loud each kind is.
 
-The four from Freesound were cut from the MP3 previews that site gives out. `tools/cut_sounds.py` leaves a kind alone when its recordings are not in the folder.
+The five from Freesound were cut from the MP3 previews that site gives out. `tools/cut_sounds.py` leaves a kind alone when its recordings are not in the folder.
 
 Wind, sails, swinging booms (with the `mast`, `rope`, `thump` and `creak` clips in them), the motor, thruster wash, splashes and gurgles are made by the page, because they follow the conditions all the time. The clips were chosen from measurements and pictures of the sound, not by ear.
