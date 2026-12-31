@@ -1,7 +1,7 @@
 // What you hear. Gulls, halyards, ropes, thumps and the marina are recordings, short clips named in sounds/sounds.json (see docs/SOUNDS.md); drop in others
 // there to change them. What follows the conditions all the time is made here: wind, a sail that luffs, booms that swing across, the motor, splashes.
 // The motor is electric: a soft whirring hum. Levels are judged from the sums and not by ear: LOUD is the place to change them.
-export const LOUD={wind:.45,luff:.42,motor:.10,thruster:.55,splash:.10,mast:.11,thump:.9,gull:.13,pole:.10,rope:.32,creak:.16,marina:.09,flop:.8,horn:.30,rain:.20,osprey:.06,dolphin:.11,thunder:.9,jet:.22,boom:.75,air:.095,lap:.15,wash:.13,gurgle:.15};
+export const LOUD={wind:.45,luff:.42,motor:.10,thruster:.55,splash:.10,mast:.11,thump:.9,gull:.13,pole:.10,rope:.32,creak:.16,marina:.09,flop:.8,horn:.30,rain:.20,osprey:.06,dolphin:.11,thunder:.9,jet:.22,boom:.75,air:.095,lap:.15,wash:.13,gurgle:.15,pump:.22};
 const cl=(x,a,b)=>x<a?a:x>b?b:x;
 const ease=(a,b,x)=>{const t=cl((x-a)/(b-a),0,1);return t*t*(3-2*t)};
 export function makeSound(A,out=A.destination){
@@ -26,16 +26,21 @@ export function makeSound(A,out=A.destination){
  // its strength that comes quicker with the speed, and slow unevenness keeps it from standing still. The propeller itself is deep under a slow hull and is not heard
  const mot={g:gain(0),hum:gain(0),whirr:gain(0),air:gain(0),turn:A.createOscillator(),flut:gain(1),deep:gain(.2)};{for(const[f,q,v]of[[98,3.2,1.5],[147,3,.9],[205,2.6,.55]])chain(src(),filt('bandpass',f,q),gain(v),mot.hum);chain(src(),filt('bandpass',430,1.1),mot.whirr);chain(src(),filt('bandpass',760,1.6),gain(.6),mot.whirr);chain(src(),filt('bandpass',1700,.6),mot.air);
   for(const n of[mot.hum,mot.whirr,mot.air])n.connect(mot.flut);mot.turn.frequency.value=6;mot.turn.start();chain(mot.turn,mot.deep);mot.deep.connect(mot.flut.gain);const slow=gain(25);chain(src(),filt('lowpass',2.5,.5),slow);slow.connect(mot.flut.gain);mot.low=filt('lowpass',2600,.3);chain(mot.flut,mot.low,mot.g,master)}
+ // the heat pump of the heating and cooling, in the machine space (Justine, 31 December 2026): a low steady hum of the compressor at the mains' frequency and twice it, and the fan's soft rush over it. Noise in narrow bands and no pure tone, as with the motor.
+ // It never changes with the boat; a clip named pump in sounds.json takes its place. pumpF: how much of its upper end comes through to where you are
+ const pumpF=filt('lowpass',5000,.4),pumpG=gain(0),pumpP=pan(0),pumpS=gain(1);{chain(pumpS,pumpF,pumpG,pumpP,master);const hum=gain(1),slow=gain(6);for(const[f,q,v]of[[60,9,2.6],[120,16,3.2],[181,14,1.1],[240,18,1.2],[361,16,.35]])chain(src(),filt('bandpass',f,q),gain(v),hum);chain(src(),filt('lowpass',1.2,.5),slow);slow.connect(hum.gain);hum.connect(pumpS);chain(src(),filt('highpass',90),filt('lowpass',420,.3),gain(.42),pumpS);chain(src(),filt('bandpass',900,.5),gain(.10),pumpS)}
  const thr={f:filt('bandpass',310,3),g:gain(0)};chain(src(),thr.f,thr.g,deck);
  // the clips arrive after the page is up. Without them those sounds are simply missing
  const clips={},fleet=gain(0);fleet.connect(deck);fetch('sounds/sounds.json').then(r=>r.json()).then(async J=>{for(const k in J){clips[k]=[];for(const f of J[k])try{clips[k].push(await A.decodeAudioData(await(await fetch('sounds/'+f)).arrayBuffer()))}catch(e){console.warn('no sound',f)}}
   // a clip that goes round and round, its end faded into its beginning
   const round=(m,...way)=>{if(!m||m.duration<6)return;const n=m.length,e=rate*2|0,b=A.createBuffer(1,n-e,rate),x=m.getChannelData(0),y=b.getChannelData(0);for(let i=0;i<n-e;i++)y[i]=x[i]*(i<e?i/e:1)+(i<e?x[n-e+i]*(1-i/e):0);const q=A.createBufferSource();q.buffer=b;q.loop=true;chain(q,...way);q.start(0,Math.random()*4);return q};round(clips.marina?.[0],filt('lowpass',3800),fleet);
   // two stretches of lapping side by side, one a little slower: they meet differently every time
-  (clips.lap||[]).forEach((c,i)=>{const q=round(c,pan(i?.45:-.45),lap);if(q)q.playbackRate.value=i?.74:.83});washN=round(clips.wash?.[0],washF);api.ready=true}).catch(e=>console.warn('no recordings',e));
+  (clips.lap||[]).forEach((c,i)=>{const q=round(c,pan(i?.45:-.45),lap);if(q)q.playbackRate.value=i?.74:.83});washN=round(clips.wash?.[0],washF);if(round(clips.pump?.[0],pumpF))to(pumpS.gain,0,.3);api.ready=true}).catch(e=>console.warn('no recordings',e));
  // rain: a hiss of many drops in the open, a dull drumming on the deck from below
  const wetS={f:filt('lowpass',5200,.3),h:filt('highpass',700,.4),g:gain(0)};chain(src(),wetS.h,wetS.f,wetS.g,master);
  const api={on:true,master,
+  // v: how much of it reaches you, 1 beside it. hz: what the way there leaves of its upper end. x: left to right
+  pump(v,hz=5000,x=0){to(pumpG.gain,LOUD.pump*v,.12);to(pumpF.frequency,hz,.12);to(pumpP.pan||pumpP.gain,pumpP.pan?cl(x,-1,1):1,.1);api.hum=v},
   rain(v,in_){to(wetS.g.gain,LOUD.rain*Math.pow(v,.8)*(in_?.75:1),.5);to(wetS.f.frequency,in_?620:5200,.2);to(wetS.h.frequency,in_?120:700,.2)},
   // an osprey: a run of short high whistles that climb and fall off again
   osprey(v){const t0=A.currentTime+.05,p=pan(Math.random()*1.4-.7),n=6+Math.random()*5|0;p.connect(deck);for(let i=0;i<n;i++){const t=t0+i*(.17+.02*Math.sin(i)),o=A.createOscillator(),g=gain(0),f=2500+900*Math.sin(i/(n-1)*Math.PI);o.frequency.setValueAtTime(f*.86,t);o.frequency.linearRampToValueAtTime(f*1.1,t+.04);o.frequency.exponentialRampToValueAtTime(f*.8,t+.12);env(g,t,.012,LOUD.osprey*v*(.6+.4*Math.sin(i/(n-1)*Math.PI)),.10);chain(o,g,p);o.start(t);o.stop(t+.2)}api.count.osprey=(api.count.osprey||0)+1},

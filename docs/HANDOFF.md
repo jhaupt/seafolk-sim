@@ -193,6 +193,19 @@ The shades are the clouds: looking down steeply near the boat, the water between
 - Both throw light on the cabin: `glo` in the boat's vertex shader, two lamps that shine aft. They cast no shadows.
 - How loud they are (`LOUD`) was chosen from the sums and not by ear. The cost on a Quest is not measured.
 
+### Descriptions of uncommon features
+
+`site/tips.js` (Justine, 31 December 2026: some tips "should have more detail because the features are not common on boats"). `TIPS` holds the canting helm's, the wood stove's and the folding tiller's. **The words are Justine's and stay exactly as given;** facts for new ones have to come from Justine too.
+
+- On a screen the card comes when the pointer has rested on the thing for half a second, on a phone with a tap. What a click does, such as putting out the fire, stands under it.
+- In the headset it is a card near what the right hand points at, after half a second, or 1.6 seconds from the seat at the helm, where the hand points at the helm anyway. It stays where it came up and goes when the hand points elsewhere.
+- The tiller's is long, so its card is wider (50 by 27 degrees in the headset) and waits a second, as the tiller is also there to be grabbed. It never shows while something is dragged. The cable routing its words point to is in the boat: orange lines from the tiller extension over two pairs of sheaves at the deck's edge, and the motors with their capstans at the transom in the machine room.
+- A moving part is hit by its own triangles (`mv`), a fixed thing by boxes measured in the model (`FIXED`). If the stove moves in the design, change its boxes there.
+
+### The heat pump in the machine space
+
+Justine, 31 December 2026: a low machine sound that comes on only once the door from the aft head is opened, like a running heat pump. `heatPump` in the page works out how much reaches you, `pump` in `site/sound.js` makes it: narrow bands of noise at 60, 120, 180 and 240 Hz and a soft fan. With the machinery room door shut it is silent everywhere but in the room itself, where it runs on. Through the saloon it needs the aft head's own door open too, and is faint. On deck, ashore and from outside there is nothing. A recording named `pump` in `site/sounds/sounds.json` takes the place of the made sound. Where the unit stands (`PUMP.at`) is a guess, as no machinery has been chosen; how loud it is was measured, not heard: in the room about as loud as the motor at half throttle.
+
 ### The mirrors, and the sailor in them
 
 `site/mirror.js` (Justine, 30 December 2026). The two mirrors over the dressing tables forward and the one in the aft head show the other side of the room, and in them stands an androgynous sailor in a yellow foul weather jacket: the person in the headset.
