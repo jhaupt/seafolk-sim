@@ -4,7 +4,7 @@ import fs from'fs';import zlib from'zlib';import{makeBay,makeTown}from'../site/b
 const S=new URL('../site/',import.meta.url),rd=f=>{const b=zlib.gunzipSync(fs.readFileSync(new URL(f,S)));return b.buffer.slice(b.byteOffset,b.byteOffset+b.length)};
 const bay=makeBay(rd('map.bin')),t=makeTown(rd('town.bin'));bay.addLines(t.lines);bay.addBoats(t.harbor.boats);
 const C=20,DEEP=3.5,PASS=2.8,ll=(x,z)=>[+(bay.lon0-x/bay.kx).toFixed(5),+(bay.lat0+z/bay.kz).toFixed(5)];
-const [x1,z0]=bay.xz(-73.115,40.915),[x0,z1]=bay.xz(-72.17,41.185),nx=Math.ceil((x1-x0)/C),nz=Math.ceil((z1-z0)/C),X=i=>x0+(i+.5)*C,Z=j=>z0+(j+.5)*C;
+const [x1,z0]=bay.xz(-73.115,40.915),[x0,z1]=bay.xz(-71.90,41.185),nx=Math.ceil((x1-x0)/C),nz=Math.ceil((z1-z0)/C),X=i=>x0+(i+.5)*C,Z=j=>z0+(j+.5)*C;
 // how far it is from every place to the nearest shoal, dock, mark or boat, by a chamfer sweep
 const far=new Float32Array(nx*nz).fill(1e6);for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const d=-bay.floor(X(i),Z(j));if(d<DEEP)far[j*nx+i]=d<PASS?0:C}
 const put=(x,z)=>{const i=Math.floor((x-x0)/C),j=Math.floor((z-z0)/C);if(i>=0&&j>=0&&i<nx&&j<nz)far[j*nx+i]=0};

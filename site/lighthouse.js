@@ -1,4 +1,4 @@
-// The six lighthouses in these waters, each drawn after public photographs. Position and height of the light: NOAA charts. Footprints of the houses ashore: the building data. The rest, by eye from the pictures.
+// The lighthouses in these waters, each drawn after public photographs. Position and height of the light: NOAA charts. Footprints of the houses ashore: the building data. The rest, by eye from the pictures.
 import * as T from 'three';
 import {PLACE,PULL,NOISE} from './shore.js';
 import {craft,parts} from './craft.js';
@@ -6,6 +6,7 @@ import * as GP from './greenport.js';
 import * as PJ from './portjeff.js';
 import * as SI from './shelter.js';
 import * as SG from './sagharbor.js';
+import * as MK from './montauk.js';
 export const W=[.90,.89,.85],BLACK=[.085,.085,.095],RUST=[.20,.14,.11],GRAN=[.56,.47,.37],GREY=[.50,.49,.47],TRIM=[.88,.87,.83],ROOF=[.36,.32,.28],SLATE=[.15,.15,.17],PANE=[.09,.12,.15],LAMP=[.70,.78,.80],IRON=[.16,.16,.17],COPPER=[.30,.42,.37];
 // name, x, z, height of the ground, which way the front looks (world x west, z north)
 export const LIGHTS=[['Orient',-23248,25377,0,[.8,.6]],['Bug',-16317,19400,0,[-.35,-.94]],['Stratford',50575,13860,0,[0,-1]],['Plum',-24286,26516,7.8,[1,0]],['OldField',52025,4636,12.9,[0,1]],['Horton',-4580,16660,22.6,[0,1]]];
@@ -15,7 +16,7 @@ const turn=(o,L,k,n=16,x=0,z=0,a0=0)=>o.sheet(L.map(([y,r])=>[...Array(n+1)].map
 export {turn,disc,rail};
 // a sash window in a wall: middle, which way the wall looks, width and height
 export const win=(o,x,y,z,nx,nz,w=.9,h=1.6,k=TRIM)=>{const at=(a,b,d)=>[x-nz*a+nx*d,y+b,z+nx*a+nz*d],q=(a,A,b,B,d,c)=>o.quad(at(a,b,d),at(A,b,d),at(A,B,d),at(a,B,d),c);q(-w/2-.13,w/2+.13,-h/2-.13,h/2+.13,.05,k);q(-w/2,w/2,-h/2,h/2,.12,PANE);q(-w/2,w/2,-.03,.03,.17,k);q(-.02,.02,-h/2,h/2,.17,k);return o};
-const lamp=(L,x,y,z,r,h,n,roof=BLACK)=>{// the lantern: panes, bars, a cone with a ball on top
+export const lamp=(L,x,y,z,r,h,n,roof=BLACK)=>{// the lantern: panes, bars, a cone with a ball on top
  const g=craft(1,1,10),o=craft(1,1,10);turn(g,[[y,r*.93],[y+h,r*.93]],LAMP,n,x,z);for(let i=0;i<n;i++){const a=i/n*6.28318;o.bar([x+r*Math.cos(a),y,z+r*Math.sin(a)],[x+r*Math.cos(a),y+h,z+r*Math.sin(a)],.05,roof,3)}turn(o,[[y+h-.08,r*1.18],[y+h+.05,r*1.2],[y+h+r*.55,r*.5],[y+h+r*.8,.12]],roof,n,x,z);disc(o,y+h-.08,r*1.18,roof,n,x,z);o.bar([x,y+h+r*.75,z],[x,y+h+r*.95,z],.20,roof,8).bar([x,y+h+r*.95,z],[x,y+h+r*.95+.7,z],.03,roof,3);o.bar([x,y+.2,z],[x,y+h*.8,z],r*.35,W,8);L.push([g.done(),3],[o.done()])};
 // a gabled house in the middle, long side along z: half width, half length, foot, eave, ridge
 export const gable=(o,hw,hl,y,e,r,k,roof,over=.4)=>{const c=(a,b,Y)=>[a*hw,Y,b*hl];o.quad(c(-1,1,y),c(1,1,y),c(1,1,e),c(-1,1,e),k).quad(c(1,-1,y),c(-1,-1,y),c(-1,-1,e),c(1,-1,e),k);for(const g of[-1,1]){o.quad(c(g,-1,y),c(g,1,y),c(g,1,e),c(g,-1,e),k);o.tri(c(-1,g,e),c(1,g,e),[0,r,g*hl],k);const d=(r-e)/hw*over,z=hl+over;o.quad([g*(hw+over),e-d,-z],[g*(hw+over),e-d,z],[0,r+.05,z],[0,r+.05,-z],roof);for(const s of[-1,1])o.bar([g*(hw+over),e-d-.08,s*z],[0,r-.03,s*z],.16,TRIM,4);o.bar([g*(hw+over),e-d-.08,-z],[g*(hw+over),e-d-.08,z],.12,TRIM,4)}return o};
@@ -45,9 +46,9 @@ export function prepare(bay,town){// before the docks and houses are drawn: rock
  arm('Orient',[[-3,-6,10,-9],[10,-9,24,-20],[3,7,-9,9],[-9,9,-17,2]],7,2.5);arm('Bug',[[-10,0,10,0],[-6,-7,6,-7],[-6,7,6,7]],7,2.1);arm('Stratford',[[-13,-6,-9,9],[9,-10,14,4]],6,1.8);
  // the plain round pavilion that stood for the carousel
  town.harbor.tanks=town.harbor.tanks.filter(q=>Math.hypot(q[0]+11678,q[1]-18508.3)>2);
- const h=town.houses,S=town.size,gone=[...GP.GONE,...PJ.GONE,...SI.GONE,...SG.GONE,[-24289,26516,7],[-24284,26517,7],[52025,4636,7],[-4569,16667,5]];for(const[a,c,o,m]of town.houseSquares)for(let i=o;i<o+m;i++){const x=a*S+h.x[i]/50,z=c*S+h.z[i]/50;if(gone.some(g=>Math.hypot(x-g[0],z-g[1])<g[2]))h.w[i]=h.d[i]=h.h[i]=0}
- for(const l of bay.lights)if(Math.hypot(l.x-52026,l.z-4664)<5){l.x=52025;l.z=4640}}
-const DRAW={...GP.DRAW,...PJ.DRAW,...SI.DRAW,...SG.DRAW},TOWN=()=>[...GP.TOWN,...PJ.TOWN,...SI.TOWN,...SG.TOWN];
+ const h=town.houses,S=town.size,gone=[...GP.GONE,...PJ.GONE,...SI.GONE,...SG.GONE,...MK.GONE,[-24289,26516,7],[-24284,26517,7],[52025,4636,7],[-4569,16667,5]];for(const[a,c,o,m]of town.houseSquares)for(let i=o;i<o+m;i++){const x=a*S+h.x[i]/50,z=c*S+h.z[i]/50;if(gone.some(g=>Math.hypot(x-g[0],z-g[1])<g[2]))h.w[i]=h.d[i]=h.h[i]=0}
+ for(const l of bay.lights)if(Math.hypot(l.x-52026,l.z-4664)<5){l.x=52025;l.z=4640}else if(Math.hypot(l.x+54093,l.z-15061)<5){l.x=-54074.6;l.z=15100.9}}
+const DRAW={...GP.DRAW,...PJ.DRAW,...SI.DRAW,...SG.DRAW,...MK.DRAW},TOWN=()=>[...GP.TOWN,...PJ.TOWN,...SI.TOWN,...SG.TOWN,...MK.TOWN];
 export function drawLights({PIC,U,bay,shore,out,sun}){
  const words=new T.CanvasTexture(GP.letters(r=>{PJ.words(r);SG.words(r)}));words.anisotropy=4;const SU={...shore.SU,sun:{value:sun},eye:{value:new T.Vector3()},dusk:U.dusk,words:{value:words}},grp=new T.Group();out.add(grp);
  const M=new T.ShaderMaterial({uniforms:SU,side:T.DoubleSide,vertexShader:`attribute vec3 nm,tc;attribute vec4 pt;uniform vec3 eye;varying vec3 v,q,l,cl,N;varying float far,kd;${PLACE}void main(){kd=pt.x;cl=tc;l=position;N=mat3(modelMatrix)*nm;N=nm;v=position-eye;q=position;gl_Position=place(vec4(position,1.));${PULL}}`,
@@ -62,5 +63,5 @@ vec3 L=amb*.56+key*.5*max(0.,dot(n,sun));vec3 o=hazy(c*L,v);if(kd>2.5&&kd<3.5)o+
  const all=[...LIGHTS,...TOWN()].map(([n,x,z,y,f])=>{const l=bay.lights.reduce((a,b)=>Math.hypot(b.x-x,b.z-z)<Math.hypot(a.x-x,a.z-z)?b:a),L=[],base=y,H=(l.h||18)+bay.high(x,z)-base;(MAKE[n]||DRAW[n])(L,H,bay,x,z);
   const g=parts(L.map(([g,k=0,at])=>{const p=g.attributes.position.array,m=g.attributes.nm.array,put=(c,s,dx,dz)=>{for(let i=0;i<p.length;i+=3){for(const[q,e]of[[p,1],[m,0]]){const X=q[i],Z=q[i+2];q[i]=X*c-Z*s*-1+dx*e;q[i+2]=-X*s+Z*c+dz*e}}};
    if(typeof at==='string')for(let i=2;i<p.length;i+=3)p[i]+=+at.slice(1);if(typeof at==='number')for(let i=2;i<p.length;i+=3)p[i]+=at;if(Array.isArray(at)){const a=at[2]/180*Math.PI;put(Math.sin(a),Math.cos(a),at[0],at[1])}else put(f[1],f[0],0,0);return[g,k]}));
-  const o=new T.Mesh(g,M);o.frustumCulled=false;o.renderOrder=1;o.onBeforeRender=()=>{SU.eye.value.copy(shore.eye).sub(o.position);M.uniformsNeedUpdate=true};grp.add(o);return{n,x,z,y:base,o,g,H,far:DRAW[n]?4500:17000}});
+  const o=new T.Mesh(g,M);o.frustumCulled=false;o.renderOrder=1;o.onBeforeRender=()=>{SU.eye.value.copy(shore.eye).sub(o.position);M.uniformsNeedUpdate=true};grp.add(o);return{n,x,z,y:base,o,g,H,far:DRAW[n]&&!MK.FAR.includes(n)?4500:17000}});
  return{all,grp,get tris(){return all.reduce((a,l)=>a+(l.o.visible?l.g.attributes.position.count/3:0),0)},update(s){for(const l of all){const d=Math.hypot(l.x-s.x,l.z-s.z);l.o.visible=d<l.far;l.o.position.set(l.x-s.x,.5+l.y-s.tide,l.z-s.z)}}}}

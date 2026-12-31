@@ -114,9 +114,18 @@ const yacht=()=>{const o=craft(30,6.6).hull(YACHT,{rake:4.2,n:14,deck:TEAK,low:W
  for(const g of[-1,1])for(let i=0;i<5;i++){const q=o.at(.30+i*.085);o.box(g*(q.b-.03),q.y-1.05,q.z,.10,.34,1.3,GLASS)}
  o.rail([.55,.66,.77,.87,.95,.99],.95,.025,STEEL,true);for(const g of[-1,1])for(const u of[.14,.32,.5]){const q=o.at(u);o.bar([g*(q.b+.24),q.y-.5,q.z],[g*(q.b+.18),q.y-1.6,q.z],.22,DARK,7)}
  return o.done()};
+// the Coast Guard's 87 foot patrol boat at Montauk: white, the slanted red and blue stripe near the bow, a stern ramp. After photographs of the class, simplified
+const WPB=[[0,2.6,1.75,2.4],[.3,2.95,1.8,2.6],[.55,2.9,2.05,2.3],[.78,2.25,2.7,1.3],[.93,.98,3.15,.4],[1,.06,3.35,.03]];
+const cutter=()=>{const o=craft(26.5,5.9).hull(WPB,{rake:3.0,n:14,deck:[.50,.51,.52],low:WHITE,band:BOOT,foot:BOOT});
+ o.house(1.85,2.3,[2.3,2.1,-4.4,5.2],[2.25,2.0,-4.3,4.4],WHITE,WHITE);o.house(4.15,2.2,[2.0,1.75,-1.6,4.0],[1.9,1.5,-1.5,3.2],WHITE,WHITE,{y:[.42,.84],n:5,f:5,aft:true});o.box(0,6.35,.9,4.0,.14,5.2,WHITE);for(const g of[-1,1]){for(const z of[-3.2,-1.2,.8,2.8])o.box(g*2.29,2.9,z,.06,.5,.5,GLASS);o.box(g*2.29,1.95,-3.9,.06,1.8,.8,[.62,.63,.63])}
+ o.bar([0,6.4,-.6],[0,12.2,-1.4],.16,WHITE,6,.07);for(const g of[-1,1])o.bar([g*1.3,6.4,-1.4],[0,10.4,-1.1],.06,WHITE,4);for(const[y,w]of[[8.6,1.5],[10.2,1.9]])o.bar([-w,y,-1],[w,y,-1],.05,WHITE,4);o.box(0,8.0,.1,1.9,.22,.3,WHITE);o.bar([0,7.0,.9],[0,7.7,.9],.42,WHITE,10,.34);
+ for(let i=0;i<5;i++)o.box(0,1.95+i*.12,-9.6,1.9-Math.abs(i-1.5)*.18,.12,5.6-i*.5,i<3?ORANGE:DARK);o.bar([1.9,1.8,-5.4],[1.9,4.6,-5.4],.12,WHITE,6).bar([1.9,4.6,-5.4],[.2,4.9,-8.2],.09,WHITE,5); // its small boat lies in the stern
+ o.box(0,2.5,8.2,.9,.9,.9,[.55,.56,.57]).bar([0,3.2,8.3],[0,3.5,10],.05,DARK,5);
+ const side=(u,f,g)=>{const q=o.at(u),w=2.3+(u-.55)*(1.3-2.3)/.23,y=q.y*f;return[g*(w+(q.b-w)*f**1.25+.03),y,q.z-3.0*Math.max(0,(u-.55)/.45)**2*(1-f)]};for(const g of[-1,1])for(const[a,b,k]of[[.735,.79,[.72,.10,.10]],[.80,.812,[.10,.20,.45]]])for(let i=0;i<4;i++){const f=.14+i*.2,h=f+.2,s=x=>x*.045;o.quad(side(a+s(f),f,g),side(b+s(f),f,g),side(b+s(h),h,g),side(a+s(h),h,g),k)}
+ o.rail([.04,.14,.24,.36,.48,.60,.72,.84,.93,.99],1.0,.022,STEEL,true);return o.done()};
 // the ball of an empty mooring, half a meter across when it is drawn
 export const makeBall=()=>{const q=new T.SphereGeometry(.5,14,10).toNonIndexed(),n=q.attributes.position.count,c=new Float32Array(n*3);for(let i=0;i<n;i+=3){const p=q.attributes.position,y=(p.getY(i)+p.getY(i+1)+p.getY(i+2))/3,k=Math.abs(y-.12)<.09?[.10,.22,.50]:WHITE;for(let j=0;j<3;j++)c.set(k,(i+j)*3)}const g=new T.BufferGeometry();g.setAttribute('position',q.attributes.position);g.setAttribute('nm',q.attributes.normal);g.setAttribute('tc',new T.Float32BufferAttribute(c,3));return g};
-export const makeCraft=()=>({near:[cruiser(),sloop(),consol()],far:[farCruiser(),farSloop(),farOpen()],barge:barge(),dragger:dragger(),lobster:lobster(),yacht:yacht()});
+export const makeCraft=()=>({near:[cruiser(),sloop(),consol()],far:[farCruiser(),farSloop(),farOpen()],barge:barge(),dragger:dragger(),lobster:lobster(),yacht:yacht(),cutter:cutter()});
 // ---- boats under way (traffic.js moves them, fleet.js draws them). Some have parts that turn: each part is [shape, what it does, where along the boat it turns, how much]. 1 swings with the boom, 2 is an arm that waves
 export const parts=L=>{const P=[],N=[],C=[],K=[];for(const[g,k=0,z=0,f=1,y=0]of L){P.push(...g.attributes.position.array);N.push(...g.attributes.nm.array);C.push(...g.attributes.tc.array);for(let i=0;i<g.attributes.position.count;i++)K.push(k,z,f,y)}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('nm',new T.Float32BufferAttribute(N,3));g.setAttribute('tc',new T.Float32BufferAttribute(C,3));g.setAttribute('pt',new T.Float32BufferAttribute(K,4));return g};
 // somebody aboard, standing or sitting, in meters

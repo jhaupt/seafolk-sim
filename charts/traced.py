@@ -15,11 +15,12 @@ class Port:
     MOOR where to look for boats on moorings (everywhere if not given),
     OVER: how much brighter than the water around it a boat on a mooring is, where the water is bright too (112 out of 255 if not given),
     NARROW keeps boats in slips clear of narrow fixed docks too,
+    DRY: no boat in a slip whose middle the map has as land,
     BERTH where Seafolk lies: a dock (from, to, width), how far along it, and from which side"""
     def __init__(s,name,box,**t):
         s.name,s.box=name,box; s.W0,s.N0=mx(box[0]),my(box[3]); s.GP=PX*math.cos(math.radians((box[1]+box[3])/2)); s.im=None
         for k in 'FIXED FLOAT FING ROCK PILES SLIPS LIE WALL BARE AWAY DIG'.split(): setattr(s,k,t.pop(k,[]))
-        s.BOX,s.BERTH,s.MOOR,s.NARROW=t.pop('BOX'),t.pop('BERTH'),t.pop('MOOR',None),t.pop('NARROW',False); s.OVER=t.pop('OVER',None); s.BOX=[s.BOX] if s.BOX and not isinstance(s.BOX,list) else s.BOX; assert not t,t
+        s.BOX,s.BERTH,s.MOOR,s.NARROW=t.pop('BOX'),t.pop('BERTH'),t.pop('MOOR',None),t.pop('NARROW',False); s.DRY=t.pop('DRY',False); s.OVER=t.pop('OVER',None); s.BOX=[s.BOX] if s.BOX and not isinstance(s.BOX,list) else s.BOX; assert not t,t
     def lonlat(s,u,v): return math.degrees((s.W0+u*PX)/R),math.degrees(2*math.atan(math.exp((s.N0-v*PX)/R))-math.pi/2)      # a pixel of the photograph
     def uv(s,lon,lat): return (mx(lon)-s.W0)/PX,(s.N0-my(lat))/PX
     def ring(s,g): return [s.lonlat(*q) for q in g]
@@ -59,6 +60,7 @@ class Port:
             t=np.arange(1.,D,.4); on=np.array([max(br[int(v),int(u)] for g in(-.6,.6) for u,v in[uv(*(p+e*(off+q)+np.array([-e[1],e[0]])*g))])>135 for q in t])
             if on.mean()<.42: return
             L=float(np.clip(t[on].max()+.5,6,D)); c=p+e*(off+.4+L/2)
+            if T.DRY and FN['land'][int(round((float(FN['z0'])-c[1])/5)),int(round((float(FN['x0'])-c[0])/5))]: return
             if any(clear(*(p+e*(off+.4+f*L)))<r for f,r in((.15,1.),(.5,2.2),(.95,2.2))) or any(math.dist(c,o[:2])<3.6 for o in BO): return
             BO.append([c[0],c[1],L,min(3.9,L*.33),math.atan2(-e[1],-e[0]),2])
         for a,b,c,d,D,side in T.SLIPS:

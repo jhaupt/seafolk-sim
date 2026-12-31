@@ -11,7 +11,7 @@ from shapely.geometry import box
 H=os.path.dirname(os.path.abspath(__file__)); C=os.path.join(H,'.cache'); O=os.path.join(H,'data'); os.makedirs(O,exist_ok=True)
 if not glob.glob(C+'/**/*.000',recursive=True):
     for z in('NY','CT'): zipfile.ZipFile(io.BytesIO(urllib.request.urlopen(f'https://www.charts.noaa.gov/ENCs/{z}_ENCs.zip').read())).extractall(C)
-B=(-73.17,40.87,-72.02,41.18)   # west, south, east, north
+B=(-73.17,40.87,-71.83,41.18)   # west, south, east, north
 # harbor charts, 1:22,000, and 1:12,000 at Port Jefferson. The cells tile the area without overlap
 def covers(f): g=pyogrio.read_dataframe(f,layer='M_COVR'); return g[g['CATCOV']==1].intersects(box(*B)).any()
 F=[f for f in sorted(glob.glob(C+'/**/US5*.000',recursive=True)) if covers(f)]; print(len(F),'charts')

@@ -22,7 +22,7 @@ ns=dict(np=np,ND=ND,os=os,H=H); exec(part('NECK=[','def fc(')+'from pyproj impor
 def high(x,z): return float(ns['tidal'](LON0-x/KX,LAT0+z/KZ,1))      # mean high water there
 def xy(lon,lat): return -(np.asarray(lon)-LON0)*KX,(np.asarray(lat)-LAT0)*KZ
 def fine(k): F=np.load(CA+f'/fine{k}.npz'); return dict(F=F,x=float(F['x0']),z=float(F['z0']),c=float(F['cell']),G=np.where(F['land'],F['ground'],3.3).astype('f4'))
-FI=[fine(k) for k in range(5)]; FN=FI[0]['F']; FZ=FI[0]['z']     # Port Jefferson, Greenport, Mt. Sinai the Great Peconic Bay Marina and Sag Harbor, finer
+FI=[fine(k) for k in range(6)]; FN=FI[0]['F']; FZ=FI[0]['z']     # Port Jefferson, Greenport, Mt. Sinai the Great Peconic Bay Marina, Sag Harbor and Lake Montauk, finer
 def infine(x,z,o=None): return next((f for f in(o or FI) if 0<(f['x']-x)/f['c']<f['G'].shape[1]-1 and 0<(f['z']-z)/f['c']<f['G'].shape[0]-1),None)
 def floor_(x,z): f=infine(x,z); return float(ND.map_coordinates(f['G'],[[(f['z']-z)/f['c']],[(f['x']-x)/f['c']]],order=1)[0]) if f else float(samp(gf,[x],[z])[0])
 def samp(G,x,z,o=1): return ND.map_coordinates(G,[(Z0-np.asarray(z))/CELL,(X0-np.asarray(x))/CELL],order=o,mode='nearest')
@@ -64,6 +64,7 @@ for e in E_.values():
         if b in('yes','house','residential') and p.area<38: k=1
         if k==0 and p.area>650: k=2
         if p.area>150 and infine(c.x,c.y,FI[1:2]) and red(p,lambda x,z:(LON0-x/KX,LAT0+z/KZ)): k=6
+        if k==2 and p.area<1400 and b=='commercial' and infine(c.x,c.y,FI[5:6]): k=0      # Montauk's docks: gray houses with gables in the pictures, not flat blocks
         try: h=float(t.get('height',0))-1.5
         except ValueError: h=0
         lv=t.get('building:levels'); h=h if h>2 else float(lv)*2.8 if lv and lv.replace('.','').isdigit() else 0
@@ -98,7 +99,7 @@ for f in json.load(open(D+'/shoreline.geojson'))['features']:
     for ln,w in lines(tr(f['geometry'])):
         if ln.length>3: MHW=high(*ln.centroid.coords[0]); add(k,ln,w or{0:2.0,1:4.,2:.5}[k],{0:MHW+1.2,1:MHW+1.1,2:MHW+.7}[k]); NOAA.append(ln)
 T=STRtree(NOAA); near=lambda ln,r:sum(ln.interpolate(q,True).distance(NOAA[T.nearest(ln.interpolate(q,True))])<r for q in np.linspace(.1,.9,7))>3
-S=json.load(open(CA+'/osm/structures.json'))['elements']; add_=collections.Counter()
+S=json.load(open(CA+'/osm/structures.json'))['elements']+json.load(open(CA+'/osm/structures_e.json'))['elements']; add_=collections.Counter()
 for e in S:
     t=e['tags']; k={'pier':0,'breakwater':1,'groyne':1}.get(t.get('man_made'))
     if k is None or 'geometry' not in e: continue
@@ -132,8 +133,8 @@ HB=harbor(SEG,xy,M,FN,high)
 # ---- Greenport: wharves, floats and boats
 for k,v in zip(('boats','tanks'),greenport(SEG,xy,M,FI[1]['F'],high)): HB[k]+=v
 # ---- Mt. Sinai Harbor and the Great Peconic Bay Marina, Sag Harbor
-import sinai,jamesport,sagharbor,inlet
-for k,p in((2,sinai),(3,jamesport),(4,sagharbor)): HB['boats']+=p.PORT.trace(SEG,xy,M,FI[k]['F'],high)
+import sinai,jamesport,sagharbor,montauk,inlet
+for k,p in((2,sinai),(3,jamesport),(4,sagharbor),(5,montauk)): HB['boats']+=p.PORT.trace(SEG,xy,M,FI[k]['F'],high)
 inlet.lines(SEG,high)
 if '-v' in sys.argv: import pickle; pickle.dump((SEG,M,HB),open(CA+'/seg.pkl','wb'))
 # ---- pack in squares: sizes in the header, then columns, each split into bytes

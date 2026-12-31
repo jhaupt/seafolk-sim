@@ -43,3 +43,15 @@ if not os.path.exists(p): urllib.request.urlretrieve(B+'tiles.geojson',p)
 from shapely.geometry import shape,box
 for f in json.load(open(p))['features']:
     if shape(f['geometry']).intersects(box(W,Sx,E,N)): t=f['properties']['tile']; print(t); grab(B+f'chm/{t}.tif',f'chm_{t}.npz',10,Resampling.average)
+# ---- the east end, added 30 December 2026: from the old edge of the map to Montauk Point
+W,E=-72.03,-71.83; b=f'{Sx},{W},{N},{E}'
+q('b_e',f'[out:json][timeout:180];(way[building]({b});relation[building]({b}););out tags geom;')
+q('structures_e',f'[out:json][timeout:180];(nwr[man_made~"^(pier|breakwater|groyne|water_tower|windmill|tower|lighthouse|mast|silo|storage_tank|chimney)$"]({b});way[bridge][highway]({b});way[bridge][railway]({b});way[waterway=dam]({b}););out tags geom;')
+q('roads_e',f'[out:json][timeout:180];(way[highway~"^(motorway|trunk|primary|secondary|tertiary|residential|unclassified)$"]({b}););out tags geom;')
+b='41.040,-71.960,41.085,-71.900'
+q('montauk',f'[out:json][timeout:120];(nwr[name]({b});nwr[leisure]({b});way[highway]({b});nwr[amenity=parking]({b});nwr[man_made]({b}););out tags geom;')
+for o in(72,73): grab(D+f'n42w0{o}/USGS_13_n42w0{o}.tif',f'dem42_{o}e.npz',0,Resampling.nearest)
+grab(D+'n41w073/USGS_13_n41w073.tif','dem41_73e.npz',0,Resampling.nearest)     # there is no land south of 41 N farther east
+grab('https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_N39W072_Map.tif','cover_e.npz',0,Resampling.nearest)
+for f in json.load(open(p))['features']:
+    if shape(f['geometry']).intersects(box(W,Sx,E,N)): t=f['properties']['tile']; print(t); grab(B+f'chm/{t}.tif',f'chm_{t}e.npz',10,Resampling.average)

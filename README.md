@@ -19,7 +19,7 @@ Run it locally: `cd site && python3 -m http.server`, then open http://localhost:
 | `docs/HANDOFF.md` | how it all works, and what is next |
 
 Film on the cabin television: from *Teenagers from Outer Space* (1959), public domain in the United States, see [docs/TELEVISION.md](docs/TELEVISION.md).
-Chart data: NOAA Office of Coast Survey, Electronic Navigational Charts, public domain. Docks and boats in Port Jefferson, Greenport, Mt. Sinai, South Jamesport and Sag Harbor were traced from USGS aerial imagery, public domain. **Not for navigation.**
+Chart data: NOAA Office of Coast Survey, Electronic Navigational Charts, public domain. Docks and boats in Port Jefferson, Greenport, Mt. Sinai, South Jamesport, Sag Harbor and Lake Montauk were traced from USGS aerial imagery, public domain. **Not for navigation.**
 Buildings, docks and bridges: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, [ODbL](https://opendatacommons.org/licenses/odbl/1-0/); `site/town.bin` and the landmarks in `site/map.bin` are derived from it and are available under the same license.
 Tree heights: Meta and World Resources Institute, CC BY 4.0. Land cover: © ESA WorldCover project 2021, contains modified Copernicus Sentinel data, CC BY 4.0. Ground heights: USGS 3D Elevation Program, public domain.
 Uses [three.js](https://threejs.org) and [three-mesh-bvh](https://github.com/gkjohnson/three-mesh-bvh), both MIT.

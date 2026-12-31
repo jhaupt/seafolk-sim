@@ -31,7 +31,7 @@ export function makeBay(buf){
   b.walls=L.filter(s=>s[0]===1&&s[6]>1);
   for(const s of L){const[k,x,z,X,Z,w,top]=s;if(k===3)continue;if(k===1){cells(x,z,X,Z,6,c=>into(W,c,s));continue}if(k===5){const o={x,z,r:w>.5?.85:w/2,top};cells(x,z,x,z,1,c=>into(U,c,o));continue}
   const l=Math.hypot(X-x,Z-z)||.01,o={x:(x+X)/2,z:(z+Z)/2,ux:(X-x)/l,uz:(Z-z)/l,l:l/2,w:w/2,top,top2:s[7]??top,float:k===4,tie:k!==6,k};cells(x,z,X,Z,w/2+1,c=>into(U,c,o))}};
- // boats and barges, as harbor.py lists them: [x, z, length, beam, direction, kind]; kinds: 0 1 on a mooring, 2 3 in a slip, 4 barge, 5 ferry, 6 dragger. The boats closest to WORK become lobster boats, kind 7: which ones is invented
+ // boats and barges, as harbor.py lists them: [x, z, length, beam, direction, kind]; kinds: 0 1 on a mooring, 2 3 in a slip, 4 barge, 5 ferry, 6 dragger, 8 the Coast Guard's cutter. The boats closest to WORK become lobster boats, kind 7: which ones is invented
  b.boats=[];b.addBoats=L=>{for(const[x,z,len,beam,a,k]of L){if(k===5)continue; // the ferry comes and goes, see traffic.js
  const o={x,z,len,beam,k:k===2&&len>8&&len<18&&(x*3|0)%3===0?3:k,ux:Math.cos(a),uz:Math.sin(a),l:len/2,w:beam/2,top:2,float:true,tie:false};o.rank=(Math.sin((b.boats.length+1)*12.9898)*43758.5453%1+1)%1;b.boats.push(o);cells(x-len/2,z,x+len/2,z,len/2,c=>into(U,c,o))}
   for(const[x,z]of WORK){let m=null,d=60;for(const o of b.boats){const e=Math.hypot(o.x-x,o.z-z);if((o.k===2||o.k===3)&&o.len>8.5&&e<d){d=e;m=o}}if(m){m.k=7;m.len=Math.min(m.len,11);m.l=m.len/2;m.beam=m.len*.35;m.w=m.beam/2}}b.crowd(b.time||1);return b.boats};
@@ -44,8 +44,9 @@ export function makeBay(buf){
  // how far the wind has blown over open water before it gets here
  // A breakwater stops the sea as land does
  b.walls=[];b.fetch=(x,z,from)=>{const a=from*Math.PI/180,ux=-Math.sin(a),uz=Math.cos(a);let d=60,m=4e4;for(const w of b.walls){const X=w[3]-w[1],Z=w[4]-w[2],p=w[1]-x,q=w[2]-z,c=ux*Z-uz*X;if(!c)continue;const t=(p*Z-q*X)/c,s=(p*uz-q*ux)/c;if(t>0&&t<m&&s>=0&&s<=1)m=t}while(d<m){const X=x+ux*d,Z=z+uz*d;if(!b.inside(X,Z)||b.height(X,Z)>.6)break;d+=d<2000?60:200}return Math.max(400,Math.min(m,d))};
- // ocean swell where she is, crest to trough in meters: how much of the horizon from east to southeast is open to the end of the map, and how far that is. An estimate, by judgment; Block Island Sound gets it, Gardiners Bay a little, the rest none
- b.swell=(x,z,tide=0)=>{let k=0;for(const from of[80,95,110,125,140]){const a=from*Math.PI/180,ux=-Math.sin(a),uz=Math.cos(a);let d=60;while(d<4e4&&b.inside(x+ux*d,z+uz*d)&&b.height(x+ux*d,z+uz*d)<=.6)d+=d<2000?60:200;if(d<4e4&&!b.inside(x+ux*d,z+uz*d))k+=Math.exp(-d/12000)/5}
+ // ocean swell where she is, crest to trough in meters: how much of the horizon from east to southeast is open, and how far she lies inside Block Island Sound, whose edge is taken as 72.02 W. Land close by takes the swell away; land far off across the sound, like Montauk seen from Gardiners Island, only a part, as it bends around the Point. An estimate, by judgment: Block Island Sound gets it, Gardiners Bay a little, the rest none
+ const SX=-(-72.02+72.5)*b.kx;
+ b.swell=(x,z,tide=0)=>{let k=0;for(const from of[80,95,110,125,140]){const a=from*Math.PI/180,ux=-Math.sin(a),uz=Math.cos(a);let d=60;while(d<4e4&&b.inside(x+ux*d,z+uz*d)&&b.height(x+ux*d,z+uz*d)<=.6)d+=d<9000?50:150;if(d>=4e4)continue;const w=Math.max(0,Math.min(d,(x-SX)/-ux)),out=b.inside(x+ux*d,z+uz*d)?Math.min(1,(d-w)/8000):1;k+=out*Math.exp(-w/12000)/5}
   return .6*Math.min(1,k*1.6)*Math.max(0,Math.min(1,(tide-b.floor(x,z)-1)/5))};
  b.solids=(x,z,r)=>{const o=new Set(),a=Math.floor((x-r)/Q),A=Math.floor((x+r)/Q),c=Math.floor((z-r)/Q),C=Math.floor((z+r)/Q);for(let i=a;i<=A;i++)for(let j=c;j<=C;j++)for(const q of U.get(key(i,j))||[])if(!q.gone)o.add(q);return[...o]};
  b.lonlat=(x,z)=>[b.lon0-x/b.kx,b.lat0+z/b.kz];b.xz=(lon,lat)=>[-(lon-b.lon0)*b.kx,(lat-b.lat0)*b.kz];
@@ -59,7 +60,7 @@ export function makeBay(buf){
  // that is the long wharf by the ferry and the railroad. The docks of the Shelter Island Yacht Club are too shallow for her by the chart, so she lies off them. open is a wide, deep place for tests and in need
  {const at=(n,a,c,d=4)=>[n,...b.deep(...b.xz(a,c),d)];b.open=['New Suffolk',...b.xz(-72.4850,40.9700)];
  // name, x, z, her heading if she lies tied up there, and where somebody in a headset stands ashore to begin with (Justine, 29 December 2026)
- b.starts=[at('Port Jefferson Entrance',-73.0955,40.978),at('Plum Gut',-72.217,41.158),['Mt. Sinai Harbor, at the dock',45440.7,3098.2,270,[45439.6,3129.5]],['Greenport, at the dock',-11687.2,18280.4,117.9],['Sag Harbor, at the dock',-17214.8,7724.6,1.8],['Great Peconic Bay Marina, at the dock',6844.5,107.7,181.3],at('Shelter Island Yacht Club',-72.3495,41.0876,3),at('Off Mattituck Inlet',-72.563,41.035)]}
+ b.starts=[at('Port Jefferson Entrance',-73.0955,40.978),at('Plum Gut',-72.217,41.158),['Mt. Sinai Harbor, at the dock',45440.7,3098.2,270,[45439.6,3129.5]],['Greenport, at the dock',-11687.2,18280.4,117.9],['Sag Harbor, at the dock',-17214.8,7724.6,1.8],['Montauk, at the yacht club dock',-47874.5,15163.8,318.5],['Great Peconic Bay Marina, at the dock',6844.5,107.7,181.3],at('Shelter Island Yacht Club',-72.3495,41.0876,3),at('Off Mattituck Inlet',-72.563,41.035)]}
  return b}
 // buildings, trees, docks and bridges, unpacked from town.bin (made by charts/build_town.py)
 export function makeTown(buf){const hl=new DataView(buf).getUint32(4,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,8,hl)));let o=8+hl;const col=(n,w)=>{const a=new Uint8Array(buf,o,n);o+=n;if(w<2)return a;const b=new Uint8Array(buf,o,n),r=new Uint16Array(n);o+=n;for(let i=0;i<n;i++)r[i]=a[i]|b[i]<<8;return r};
