@@ -371,6 +371,8 @@ A small cartoon bottlenose dolphin with a notch in its fin, Justine's idea (28 D
 
 **Orient Harbor** (31 December 2026): tables of the docks in `charts/orient.py`, buildings in `site/orient.js`. It was chosen by depth. The Shinnecock Canal was looked at first: the chart gives its three fixed bridges 6.7 to 7.6 m of clearance, so she cannot pass; its north end can still be reached from Great Peconic Bay. Coecles Harbor's entrance has about 2.0 m by the chart, less than her 2.05 m.
 
+**The galley and the port settee from the furniture project** (31 December 2026): the settee turns level like the two chairs, more slowly, since a motor will hold it in the real boat (its speed is a guess), and "Below" puts a visitor on the open floor beside it.
+
 **New Suffolk** (31 December 2026): tables of the docks and boats in `charts/newsuffolk.py`, buildings in `site/newsuffolk.js`. The docks have about 2 m by the chart, so she starts off the waterfront in 2.9 m, about 300 m from the docks. The place is set directly in `bay.starts` and not with `at`, because `at` looks for 4 m and would move her 700 m away. The gates go across Cutchogue Harbor and out between Nassau Point and Robins Island.
 - Measured in the USGS laser survey of 2024: footprints, heights and roof lines of the shipyard's buildings and of the three on the waterfront, and where the boat lift stood that day. Traced from the USGS photograph: docks, breakwater, about 70 boats in Schoolhouse Creek.
 - Look after public photographs: the yard (barn with the bent red roof, white shed, workshop with four wide doors, blue lift) and the bay side of the Galley Ho, whose restaurant has changed names since.

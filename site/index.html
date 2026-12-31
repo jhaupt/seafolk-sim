@@ -52,7 +52,7 @@ import {makeBay,makeTown,unpack} from './bay.js';import {makeShore} from './shor
 const $=i=>document.getElementById(i),V3=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),clamp=T.MathUtils.clamp;
 // name, feet x y z in meters, facing in degrees (0 forward, 90 to port)
 // name, feet, facing (0 forward, 90 to port), beside her in the water, looking up (on a screen)
-const PLACES=[['Below',[.92,.6,.23],213.6,0,13.3],['Pilothouse',[0,2.35,-2.8],0],['Cockpit',[0,2.3,-4.6],0],['Main Deck',[-1.5,2.9,1],0,0,-9],['Aft Deck',[-.7,2.6,-8.0],14,0,-24],['From the water',[13,.5,-9],300,1],['Ashore',[0,0,0],0,2]];
+const PLACES=[['Below',[.55,.6,.23],213.6,0,13.3],['Pilothouse',[0,2.35,-2.8],0],['Cockpit',[0,2.3,-4.6],0],['Main Deck',[-1.5,2.9,1],0,0,-9],['Aft Deck',[-.7,2.6,-8.0],14,0,-24],['From the water',[13,.5,-9],300,1],['Ashore',[0,0,0],0,2]];
 // ---- things you may want to change -------------------------------------------------
 const OUTSIDE={image:''},         // your own 360 photo in place of the drawn sky: the half above the horizon, 4:1, north at its left edge. Night only darkens it
  WATER=[.022,.062,.058],         // color of the water when you look straight down into it
@@ -619,7 +619,7 @@ function float(dt){const s=sim;acc=Math.min(acc+dt,.1);while(acc>=1/120){s.step(
  CU.sun.value.copy(SUN).transformDirection(Bi);U.sunb.value.copy(CU.sun.value);
  up.set(0,1,0);if(s.motion==='true'||land||atHelm&&!still)up.set(Bi.elements[4],Bi.elements[5],Bi.elements[6]);tilt.setFromUnitVectors(UP,up);
  if(mv.helm)spin(mv.helm,still?0:s.ha);follow(dt);if(mv.rudder)spin(mv.rudder,s.rud*D2);if(mv.tab)spin(mv.tab,clamp((s.rud-s.wheel/10)*2-s.rud*.25,-25,25)*D2);
- for(const n of['love_seat','recliner','stove'])if(mv[n]){const m=mv[n],l=m.lim;m.a+=(clamp(-ro,l[0]*D2,l[1]*D2)-m.a)*Math.min(1,dt*1.6);spin(m,m.a)}
+ for(const n of['love_seat','recliner','settee','stove'])if(mv[n]){const m=mv[n],l=m.lim;m.a+=(clamp(-ro,l[0]*D2,l[1]*D2)-m.a)*Math.min(1,dt*(n==='settee'?1:1.6));spin(m,m.a)}
  for(const k in BOOM)if(mv[BOOM[k]])spin(mv[BOOM[k]],s.sails[k].b);
  gear(s.t);wet(dt);SU.gt.value=s.t%2e3;SU.hs.value=s.Hs;lively.update(s,dt,sky,SEASONS.indexOf(sky.how[0]),dolphin);vaneTurn(s,Math.min(dt,.05));if(mv.helm)mv.helm.g.updateMatrixWorld(true);
  if(land){yawR+=wrap(s.psi-land.psi)*D2;land.psi=s.psi}pose();SU.mid.value.set(land?land.x-s.x:0,land?land.z-s.z:0);
