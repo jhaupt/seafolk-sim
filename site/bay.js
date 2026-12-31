@@ -38,7 +38,7 @@ export function makeBay(buf){
  const WORK=[[-11727,18359],[-11730,18393],[-11808,18424],[-11844,18355],[45462,3120],[45520,3060],[46630,970]];
  // how full the harbors are (Justine, 28 December 2026): full in summer, half in spring and fall, and in winter nothing on a mooring or in a slip but the work boats. n is the season, spring 0 to winter 3.
  // No boat turns up where she lies or right beside her: it stays away until the season changes again
- b.crowd=(n,x=1e9,z=0)=>{b.time=n;for(const o of b.boats)o.gone=o.k<4&&(n===3||n===0&&o.rank>.5||n===2&&o.rank<.5||Math.hypot(o.x-x,o.z-z)<o.l+13)};
+ b.crowd=(n,x=1e9,z=0)=>{b.time=n;for(const o of b.boats)o.gone=o.k<4&&(n===3||o.rank>.82||n===0&&o.rank>.41||n===2&&o.rank<.41||Math.hypot(o.x-x,o.z-z)<o.l+13)};
  // is there stone here: a breakwater, or a charted rock or wreck
  b.stone=(x,z)=>{const k=key(Math.floor(x/Q),Math.floor(z/Q));for(const r of R.get(k)||[])if(Math.hypot(x-r[0],z-r[1])<6)return true;for(const s of W.get(k)||[]){const dx=s[3]-s[1],dz=s[4]-s[2],t=cl(((x-s[1])*dx+(z-s[2])*dz)/(dx*dx+dz*dz||1),0,1);if(Math.hypot(x-s[1]-dx*t,z-s[2]-dz*t)<s[5]/2+3)return true}return false};
  // how far the wind has blown over open water before it gets here

@@ -6,6 +6,7 @@ import * as GP from './greenport.js';
 import * as PJ from './portjeff.js';
 import * as SI from './shelter.js';
 import * as SG from './sagharbor.js';
+import {LOT} from './cars.js';
 export const W=[.90,.89,.85],BLACK=[.085,.085,.095],RUST=[.20,.14,.11],GRAN=[.56,.47,.37],GREY=[.50,.49,.47],TRIM=[.88,.87,.83],ROOF=[.36,.32,.28],SLATE=[.15,.15,.17],PANE=[.09,.12,.15],LAMP=[.70,.78,.80],IRON=[.16,.16,.17],COPPER=[.30,.42,.37];
 // name, x, z, height of the ground, which way the front looks (world x west, z north)
 export const LIGHTS=[['Orient',-23248,25377,0,[.8,.6]],['Bug',-16317,19400,0,[-.35,-.94]],['Stratford',50575,13860,0,[0,-1]],['Plum',-24286,26516,7.8,[1,0]],['OldField',52025,4636,12.9,[0,1]],['Horton',-4580,16660,22.6,[0,1]]];
@@ -59,8 +60,8 @@ if(kd>5.5){float r=floor(l.y/.14),s=(abs(n.x)>abs(n.z)?l.z:l.x)/.15+fract(sin(r*
 else if(kd>4.5){float r=floor(l.y/.085),s=(abs(n.x)>abs(n.z)?l.z:l.x)/.24+mod(r,2.)*.5,t=fract(sin(dot(vec2(floor(s),r),vec2(12.9,78.2)))*4375.5),k=1.-smoothstep(10.,60.,far);c*=.86+.28*vn(l*1.3);c=mix(c,c*(.8+.4*t),k);c=mix(c,vec3(.62,.58,.52),k*(1.-smoothstep(.04,.10,min(min(fract(s),1.-fract(s))*2.4,min(fract(l.y/.085),1.-fract(l.y/.085))))));}
 vec3 L=amb*.56+key*.5*max(0.,dot(n,sun));vec3 o=hazy(c*L,v);if(kd>2.5&&kd<3.5)o+=vec3(1.,.86,.62)*dusk*.75;gl_FragColor=vec4(o,1.);}`});
  // everything in world directions, so that the light of the sun needs no turning
- const all=[...LIGHTS,...TOWN()].map(([n,x,z,y,f])=>{const l=bay.lights.reduce((a,b)=>Math.hypot(b.x-x,b.z-z)<Math.hypot(a.x-x,a.z-z)?b:a),L=[],base=y,H=(l.h||18)+bay.high(x,z)-base;(MAKE[n]||DRAW[n])(L,H,bay,x,z);
+ const cars=[],all=[...LIGHTS,...TOWN()].map(([n,x,z,y,f])=>{const l=bay.lights.reduce((a,b)=>Math.hypot(b.x-x,b.z-z)<Math.hypot(a.x-x,a.z-z)?b:a),L=[],base=y,H=(l.h||18)+bay.high(x,z)-base;(MAKE[n]||DRAW[n])(L,H,bay,x,z);for(const[a,b,c,t,i]of LOT.splice(0)){const s=Math.sin(t),q=Math.cos(t);cars.push({x:x+a*f[1]+c*f[0],y:y+b,z:z-a*f[0]+c*f[1],ux:s*f[1]+q*f[0],uz:q*f[1]-s*f[0],n:i})}
   const g=parts(L.map(([g,k=0,at])=>{const p=g.attributes.position.array,m=g.attributes.nm.array,put=(c,s,dx,dz)=>{for(let i=0;i<p.length;i+=3){for(const[q,e]of[[p,1],[m,0]]){const X=q[i],Z=q[i+2];q[i]=X*c-Z*s*-1+dx*e;q[i+2]=-X*s+Z*c+dz*e}}};
    if(typeof at==='string')for(let i=2;i<p.length;i+=3)p[i]+=+at.slice(1);if(typeof at==='number')for(let i=2;i<p.length;i+=3)p[i]+=at;if(Array.isArray(at)){const a=at[2]/180*Math.PI;put(Math.sin(a),Math.cos(a),at[0],at[1])}else put(f[1],f[0],0,0);return[g,k]}));
   const o=new T.Mesh(g,M);o.frustumCulled=false;o.renderOrder=1;o.onBeforeRender=()=>{SU.eye.value.copy(shore.eye).sub(o.position);M.uniformsNeedUpdate=true};grp.add(o);return{n,x,z,y:base,o,g,H,far:DRAW[n]?4500:17000}});
- return{all,grp,get tris(){return all.reduce((a,l)=>a+(l.o.visible?l.g.attributes.position.count/3:0),0)},update(s){for(const l of all){const d=Math.hypot(l.x-s.x,l.z-s.z);l.o.visible=d<l.far;l.o.position.set(l.x-s.x,.5+l.y-s.tide,l.z-s.z)}}}}
+ return{all,grp,cars,get tris(){return all.reduce((a,l)=>a+(l.o.visible?l.g.attributes.position.count/3:0),0)},update(s){for(const l of all){const d=Math.hypot(l.x-s.x,l.z-s.z);l.o.visible=d<l.far;l.o.position.set(l.x-s.x,.5+l.y-s.tide,l.z-s.z)}}}}

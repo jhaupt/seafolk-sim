@@ -5,7 +5,8 @@ import {craft} from './craft.js';
 import {turn,disc,win,W,TRIM,PANE,IRON,SLATE} from './lighthouse.js';
 import {board,pole} from './greenport.js';
 import {roof,fence} from './portjeff.js';
-import {car,hash} from './shelter.js';
+import {hash} from './shelter.js';
+import {car} from './cars.js';
 const GRAYS=[.44,.42,.39],BROWN=[.33,.25,.19],CAPS=[.36,.34,.31],WOOD=[.46,.42,.36],TAR=[.33,.33,.34],LINE=[.80,.79,.74],FLAT=[.40,.41,.42],BOARDS=[.60,.61,.59],BLUE=[.13,.24,.50],BRICK=[.44,.22,.17],GLASS=[.22,.30,.34],LEAD=[.27,.28,.30];
 export const TOWN=[['Mill',-17175.4,7508.8,2.4,[.5,-.866]],['Wharf',-17194,7588.8,2.05,[-.032,.9995]],['Theater',-17212.9,7532.3,2.45,[0,1]],['Harborclub',-17494,7474.4,2.05,[-.33,.944]],['Breakwater',-17595.1,7425.2,1.95,[0,1]]];
 export const DRAW={
