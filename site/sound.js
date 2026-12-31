@@ -1,7 +1,7 @@
 // What you hear. Gulls, halyards, ropes, thumps and the marina are recordings, short clips named in sounds/sounds.json (see docs/SOUNDS.md); drop in others
 // there to change them. What follows the conditions all the time is made here: wind, a sail that luffs, booms that swing across, the motor, splashes.
 // The motor is electric: a soft whirring hum. Levels are judged from the sums and not by ear: LOUD is the place to change them.
-export const LOUD={wind:.45,luff:.42,motor:.10,thruster:.55,splash:.10,mast:.11,thump:.9,gull:.13,pole:.10,rope:.32,creak:.16,marina:.09,flop:.8,horn:.30,rain:.20,osprey:.06,dolphin:.11,thunder:.9,jet:.22,boom:.75,air:.095,lap:.15,wash:.13,gurgle:.15,pump:.22};
+export const LOUD={wind:.45,luff:.42,motor:.10,thruster:.55,splash:.10,mast:.11,thump:.9,gull:.13,pole:.75,rope:.32,creak:.16,marina:.09,flop:.8,horn:.30,rain:.20,osprey:.06,dolphin:.11,thunder:.9,jet:.22,boom:.75,air:.048,lap:.15,wash:.13,gurgle:.15,pump:.22};
 const cl=(x,a,b)=>x<a?a:x>b?b:x;
 const ease=(a,b,x)=>{const t=cl((x-a)/(b-a),0,1);return t*t*(3-2*t)};
 export function makeSound(A,out=A.destination){
@@ -90,7 +90,7 @@ export function makeSound(A,out=A.destination){
    api.thump(t+.03,k*.75,58/Math.sqrt(size),.22,0);api.play('thump',k*1.1,{rate:.62+Math.random()*.1,at:.03,wide:.3});for(const[a,w]of[[.05,1],[.15,.6],[.27,.35]])api.play('mast',k*4*w,{rate:.7+Math.random()*.25,at:a+Math.random()*.03,wide:.4});if(v>2.5)api.play('creak',k*2.2,{rate:.75,at:.12,wide:.3});api.count.boom=(api.count.boom||0)+1},
   crash(){const t=A.currentTime+.005;api.thump(t,.62,62,.4,0);api.scrape(t+.08,.16,1.5);for(const[v,q,a]of[[1.1,.55,0],[.9,.8,.05],[.7,.6,.2],[.5,.72,.47]])api.play('thump',v,{rate:q,at:a,wide:.5,dry:1});api.play('creak',2.2,{rate:.55,at:.15,dry:1});api.play('creak',1.4,{rate:.7,at:.7,dry:1})}};
  // ---- once a frame. in_: below decks
- let wayT=0,stir=0,glug=2,cry=5,ring=3,puff=0,puffTo=.5,next=0,busy=0,was=0,flap=0,flapT=0;
+ let wayT=0,stir=0,glug=2,cry=5,ring=[],puff=0,puffTo=.5,next=0,busy=0,was=0,flap=0,flapT=0;
  api.update=(s,dt,in_,ear={shore:0,harbor:0,day:1})=>{const o=api.on?1:0,t=A.currentTime;const near_=in_?.4:1;master.gain.setTargetAtTime(o*.9,t,.05);if(!o)return;const sailing=s.mode==='sail',W=cl(s.aws/12,0,1.8);
   // puffs a second or three long, on top of the gusts in the wind itself
   if(t>next){next=t+.5+Math.random()*2.2;puffTo=Math.pow(Math.random(),1.4)}puff+=(puffTo-puff)*Math.min(1,dt*1.6);
@@ -114,7 +114,10 @@ export function makeSound(A,out=A.destination){
   {const w=Math.abs(s.thr)>.06?Math.sign(s.thr):0;if(w&&w!==wayT){if(wayT)stir=5;wayT=w}if(Math.abs(s.bt)>.2)stir=Math.max(stir,.8);if(Math.sign(s.throttle)*s.thr<-.05)stir=Math.max(stir,1);stir=Math.max(0,stir-dt);if(p(stir>0?1.1:Math.abs(s.u)>.8?.003:0))api.gurgle(stir>0?.6+.4*Math.random():.4)}
   // the harbor around her, and the only place where lines rattle against masts (Justine, 30 December 2026): other people's boats and the docks. ear.harbor falls off with the distance to them. Gulls by day near the shore, poles where boats are moored and it blows
   {const near=near_,shy=ear.day>.45?ear.shore:0;if(shy>0&&(cry-=dt)<0){cry=(18+Math.random()*60)/shy;api.play('gull',near*(.3+.7*Math.random())*(.45+.55*shy),{rate:.94+Math.random()*.1,dull:2600+4500*Math.random()})}
-   const blow=cl((s.tws-2.2)/7,0,1.4);if(ear.harbor*blow>.02&&(ring-=dt)<0){ring=(6+Math.random()*16)/(.35+blow)/Math.max(.3,Math.sqrt(ear.harbor));api.play('pole',near*ear.harbor*(.3+.7*Math.random())*Math.min(1,.4+blow),{rate:.88+Math.random()*.2,dull:2200+3000*Math.random()})}
+// lines and flag halyards that clank on masts and poles, from recordings with no wind in them (Justine, 31 December 2026, missed them at the dock at 8 knots). Up to six go at once, each on a mast near the listener (ear.masts, from index.html), at that mast's own pitch, louder and brighter the closer.
+   // At 3 knots hardly any, at 8 there is nearly always one or two, from 14 on they hardly pause
+   {const g=ease(2,14,s.tws/.5144),M=ear.masts||[],n=M.length?Math.round(1.5+4.5*g*Math.min(1,M.length/8)):0;for(let i=0;i<n&&g>.01;i++){if((ring[i]=(ring[i]??Math.random()*3)-dt)>0)continue;let W=0;for(const m of M)W+=m.w;W*=Math.random();const m=M.find(m=>(W-=m.w)<=0)||M[0],r=.84+.34*m.own;
+     ring[i]=api.play('pole',near*m.v*(.55+.45*g)*(.75+.35*puff)*(.7+.3*Math.random()),{rate:r,wide:.06,x:ear.side?ear.side(m)*.85:0,dull:1500+4500*m.v})+(.4+15*(1-g)**2)*(.35+1.3*Math.random())}}
    // the marina recording has the wind itself in it, a hiss and a whistle in the rigging that wanders around 3 kHz. So it keeps quiet when the wind does: nothing up to 13 knots, all of it at 20 (Justine, 30 December 2026, heard it whistle near shore at 8). The lines on the poles are clean and do rattle in less
    to(fleet.gain,LOUD.marina*near*ear.harbor*cl((s.tws/.5144-13)/7,0,1)*(.6+.5*puff),.8)}
   {let v=0;for(const k in s.sails)if(s.sails[k].set>.3)v=Math.max(v,s.sails[k].tip||0);const w=s.mode==='moored'?0:cl((v-.7)/6,0,1);to(swing.g.gain,LOUD.boom*1.1*Math.pow(w,1.3),.05);to(swing.f.frequency,190+520*w,.05);if(w>.05&&p(4+14*w))api.play('mast',.5+2.2*w,{rate:.95+Math.random()*.5,wide:.5});

@@ -12,4 +12,4 @@ export const triangles=g=>(g.index?g.index.count:g.attributes.position.count)/3;
 export const PAINT=`vec3 paint(vec3 c,vec3 n,vec3 v,vec2 e){vec3 V=normalize(v),r=reflect(V,n);float a=1.-e.x,s=e.y,f=smoothstep(.12,.55,a);vec3 L=amb*.74*a*(.88+.20*n.y)+key*.64*max(0.,dot(n,sun))*f;float g=step(.95,s),F=(mix(.035,.09,g)+mix(.55,.91,g)*pow(1.-max(0.,-dot(V,n)),5.))*s;
 vec3 m=photo(vec3(r.x,abs(r.y)+.02,r.z),0.)*mix(.42,.95,smoothstep(-.10,.10,r.y));return c*L*(1.-F)+m*F*(.35+.65*a)+key*F*f*8.*pow(max(0.,dot(r,sun)),mix(90.,500.,s));}`;
 // the cloth of covers, hoods and awnings: which color, from a number of the boat's own
-export const CLOTHS=`vec3 cover(float h){return h<.42?vec3(.045,.075,.165):h<.62?vec3(.42,.38,.29):h<.76?vec3(.04,.10,.075):h<.88?vec3(.17,.175,.18):vec3(.24,.035,.045);}`;
+export const CLOTHS=`vec3 cover(float h){vec3 c=vec3(.24,.035,.045);if(h<.88)c=vec3(.17,.175,.18);if(h<.76)c=vec3(.04,.10,.075);if(h<.62)c=vec3(.42,.38,.29);if(h<.42)c=vec3(.045,.075,.165);return c;}`;

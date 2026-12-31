@@ -1,6 +1,6 @@
 // The fire in the saloon's wood stove and the television on the bulkhead beside it (Justine, 30 December 2026). Both go on and off when you point at them and pull, like the doors. Point at the television and a strip on its screen has the volume, down to nothing.
 // Neither is part of the boat's design file: the stove is, its fire is drawn behind the arched pane that its door already has. The television is only here.
-// The film is a file of its own, fetched the first time you are below, and it stands still when you are not. Where it comes from: docs/TELEVISION.md.
+// The film is a file of its own and runs from the moment you come aboard, wherever you are (Justine, 31 December 2026). Its pictures go to the graphics chip only while someone can see them. Where it comes from: docs/TELEVISION.md.
 import * as T from 'three';
 import {MeshBVH} from 'three-mesh-bvh';
 // measured in the boat file. The pane: x0,y0 to x1,y1, the arch springs at y1-arch, on the face of the door. The television: middle, size, the bulkhead behind it
@@ -60,7 +60,7 @@ void main(){float asp=${((TV.w-.024)/(TV.h-.03)).toFixed(4)};vec2 u=vec2((q.x-.5
   const c=n=>{sx.strokeStyle=sx.fillStyle=part===n?hi:lo},line=(...p)=>{sx.beginPath();sx.moveTo(p[0],p[1]);sx.lineTo(p[2],p[3]);sx.stroke()};c('power');sx.beginPath();sx.arc(60,76,28,-1.0,4.14);sx.stroke();line(60,38,60,72);c('less');line(152,72,202,72);c('more');line(682,72,732,72);line(707,47,707,97);
   const a=CUT[1]*W+14,b=CUT[2]*W-14,s=(b-a)/10;for(let i=0;i<10;i++){const h=26+i*6;sx.fillStyle=i<vol?part==='bar'?hi:lo:'rgba(233,236,238,.22)';sx.fillRect(a+i*s+4,H/2+40-h,s-9,h)}if(!vol){sx.fillStyle=lo;sx.font='600 34px system-ui,sans-serif';sx.textAlign='left';sx.textBaseline='middle';sx.fillText('Sound off',a+6,44)}st.needsUpdate=true};shadow?.add(body.geometry,body);
  // ---- what they do from frame to frame
- let heard=0,A=null,fg,fp,fm,tg,tp,tm,ready=false,asked=false,shown=-1,alive=0,rest=9,wait=0,noise=null,pop=0,wired=false;
+ let heard=0,A=null,fg,fp,fm,tg,tp,tm,ready=false,asked=false,shown=-1,alive=0,wait=0,noise=null,pop=0,wired=false;
  // no picture from the page for a second, as with the headset taken off: the sound stops too
  setInterval(()=>{if(!film.paused&&performance.now()-alive>1000)film.pause()},500);
  film.addEventListener('error',()=>{if(asked){api.broken=true;console.warn('no film')}});
@@ -75,8 +75,8 @@ void main(){float asp=${((TV.w-.024)/(TV.h-.03)).toFixed(4)};vec2 u=vec2((q.x-.5
  const api={fire:stove,tv,film,strip,get volume(){return vol},get sound(){return tg?tg.gain.value:0},get heard(){return heard},PANE,TV,cracks:0,broken:false,glass,
   // below: someone is inside the boat. open: how much of the cabin's sound comes out through the hatch to where they are, 0 with it closed. hatch: where that is. pan: how far to the right of the way they look a place is
   step(dt,{below,open=0,hatch,head,pan,au}){alive=performance.now();wait-=dt;fu.t.value=(fu.t.value+dt)%1000;fu.lit.value=stove.t;if(!A&&au?.A)wire(au);
-   const t=fu.t.value,F=.80+.13*Math.sin(t*7.3+Math.sin(t*3.1)*2)+.09*Math.sin(t*13.7+1.3)+.07*Math.sin(t*2.3),here=below,out=!below&&open>.0005;rest=here||out?0:rest+dt;
-   if(tv.to&&rest<2.5&&!api.broken)start();else if(!film.paused)film.pause();
+   const t=fu.t.value,F=.80+.13*Math.sin(t*7.3+Math.sin(t*3.1)*2)+.09*Math.sin(t*13.7+1.3)+.07*Math.sin(t*2.3),here=below,out=!below&&open>.0005;
+   if(tv.to&&A&&!api.broken)start();else if(!film.paused)film.pause();
    const got=film.readyState>=2,c=Math.floor(film.currentTime*24);if(got&&(here||out)&&c!==shown){shown=c;tex.needsUpdate=true;ready=true}
    const on=tv.t*(ready?1:0);vu.on.value=on;vu.standby.value=tv.to&&!api.broken?0:1;const L=(LEVEL.charCodeAt(Math.floor(film.currentTime*2)%LEVEL.length)-48)/62||0;
    U.glo.value[0].set(0,(P.y0+P.y1)/2+.01,P.z-.02,.62*F*stove.t);U.glo.value[1].set(TV.x,TV.y,z0-.01,.9*L*on);

@@ -31,8 +31,8 @@ export function makeTraffic({bay}){
  const harborT=4300/4.4,crossT=75*60,far=(PJ.L-4300)/(crossT-harborT);
  const place=(o,t)=>{if(o.name==='PJ'){const n=year===1?3:2;if(o.i>=n)return null;const C=180*60,u=((t-o.i*C/n)%C+C)%C,run=u=>u<harborT?4300*(u/harborT)**1.12:4300+(u-harborT)*far;
    if(u<crossT){const s=run(u),d=PJ.dir(s,30);return[...PJ.at(s),...d,u<8]}if(u<90*60||u>=165*60){const s=u<90*60?PJ.L:0,d=PJ.dir(s,30);return[...PJ.at(s),...d]}
-   // coming in she turns in the harbor and backs into her slip: a guess, from the bow lying outward
-   const s=run(165*60-u),d=PJ.dir(s,30),a=Math.PI*cl((s-520)/260,0,1),e=a*a*(3-2*a/Math.PI)/Math.PI,c=Math.cos(e),q=Math.sin(e);return[...PJ.at(s),d[0]*c-d[1]*q,d[0]*q+d[1]*c]}
+   // coming in she turns in the harbor and backs into her slip: about 325 m off the slip (Justine, 31 December 2026)
+   const s=run(165*60-u),d=PJ.dir(s,30),a=Math.PI*cl((s-195)/260,0,1),e=a*a*(3-2*a/Math.PI)/Math.PI,c=Math.cos(e),q=Math.sin(e);return[...PJ.at(s),d[0]*c-d[1]*q,d[0]*q+d[1]*c]}
   const R=(o.south?SF:NF)[o.i],C=(o.south?24:30)*60,u=((t+o.i*C/2)%C+C)%C,X=(o.south?5:7.5)*60,s=u<X?R.L*ease(u/X):u<C/2?R.L:u<C/2+X?R.L*(1-ease((u-C/2)/X)):0;const d=R.dir(s);return[...R.at(s),d[0],d[1]]};
  // is she in the way during the next minute
  const ahead=(o,t,h)=>{for(let q=4;q<=(o.k===5?72:44);q+=4){const p=place(o,t+q);if(!p)return false;const dx=h.x-p[0],dz=h.z-p[1],a=dx*p[2]+dz*p[3],b=-dx*p[3]+dz*p[2];if(Math.abs(a)<o.l+22&&Math.abs(b)<o.w+(o.k===5?14:10))return true}return false};

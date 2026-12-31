@@ -39,8 +39,8 @@ void main(){c=hue;s=at.z;n=at.w;q=uv;float d=distance((modelMatrix*vec4(at.x,.5,
      for(let k=1;k<n;k++){const f=k/n;L.push([[p[0]+(g.x-p[0])*f-ox,p[1]+(g.z-p[1])*f-oz,0,k],[1,.80,.18]])}}
    fill(veil,V);fill(dot,L)},
   // on the chart: the way ahead as a line, then the gates with their numbers, as many as there is room for
-  chart(c,W,H,v,k=1){if(!course.on)return;const X=x=>W/2-(x-v.x)/v.m,Z=z=>H/2-(z-v.z)/v.m,on=m=>m[0]>-40&&m[0]<W+40&&m[1]>-40&&m[1]<H+40,at=[];c.save();c.textAlign='center';c.textBaseline='middle';
-   const ahead=course.ahead();c.strokeStyle='#7a5cf0a0';c.lineWidth=2*k;c.setLineDash([5*k,5*k]);c.beginPath();for(const i of ahead){const g=G[i],p=course.back(g);c.moveTo(X(p[0]),Z(p[1]));c.lineTo(X(g.x),Z(g.z))}c.stroke();c.setLineDash([]);
+  chart(c,W,H,v,k=1){if(!course.on)return;const far=v.m*k>55,X=x=>W/2-(x-v.x)/v.m,Z=z=>H/2-(z-v.z)/v.m,on=m=>!far&&m[0]>-40&&m[0]<W+40&&m[1]>-40&&m[1]<H+40,at=[];c.save();c.textAlign='center';c.textBaseline='middle';
+   const ahead=course.ahead();c.strokeStyle=far?'#7a5cf050':'#7a5cf0a0';c.lineWidth=2*k;c.setLineDash([5*k,5*k]);c.beginPath();for(const i of ahead){const g=G[i],p=course.back(g);c.moveTo(X(p[0]),Z(p[1]));c.lineTo(X(g.x),Z(g.z))}c.stroke();c.setLineDash([]);
    for(const i of[...course.next,...ahead.filter(i=>!course.next.includes(i)),...course.passed]){const g=G[i],m=[X(g.x),Z(g.z)];if(!on(m))continue;const w=course.next.includes(i),h=w?'#ff2999':course.passed.includes(i)?'#8795a8':'#7a5cf0',[a,b]=g.buoys.map(q=>[X(q[0]),Z(q[1])]);
     c.strokeStyle=h;c.lineWidth=(w?4:2.5)*k;c.beginPath();c.moveTo(...a);c.lineTo(...b);c.stroke();if(at.some(q=>Math.hypot(q[0]-m[0],q[1]-m[1])<24*k))continue;at.push(m);
     c.fillStyle=h;c.strokeStyle='#fff';c.lineWidth=1.5*k;c.beginPath();c.arc(...m,(g.num>99?11:9)*k,0,7);c.fill();c.stroke();c.fillStyle='#fff';c.font=`700 ${(g.num>99?10:12)*k}px system-ui,sans-serif`;c.fillText(g.num,m[0],m[1]+k*.5)}c.restore()}};
