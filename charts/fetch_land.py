@@ -61,3 +61,14 @@ grab(D+'n41w073/USGS_13_n41w073.tif','dem41_73e.npz',0,Resampling.nearest)     #
 grab('https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_N39W072_Map.tif','cover_e.npz',0,Resampling.nearest)
 for f in json.load(open(p))['features']:
     if shape(f['geometry']).intersects(box(W,Sx,E,N)): t=f['properties']['tile']; print(t); grab(B+f'chm/{t}.tif',f'chm_{t}e.npz',10,Resampling.average)
+# ---- the north, added 31 December 2026: all of Plum Island, the Gull Islands, Fishers Island and the shore of Connecticut. Buildings and roads for the islands only
+W,E,Sx,N=-73.17,-71.83,41.17,41.308
+b='41.170,-72.235,41.298,-71.905'
+q('b_n',f'[out:json][timeout:180];(way[building]({b});relation[building]({b}););out tags geom;')
+q('roads_n',f'[out:json][timeout:180];(way[highway~"^(motorway|trunk|primary|secondary|tertiary|residential|unclassified|service)$"]({b}););out tags geom;')
+b=f'41.178,{W},{N},{E}'
+q('structures_n',f'[out:json][timeout:180];(nwr[man_made~"^(pier|breakwater|groyne|water_tower|windmill|tower|lighthouse|mast|silo|storage_tank|chimney)$"]({b});way[bridge][highway]({b});way[bridge][railway]({b}););out tags geom;')
+for o in(72,73,74): grab(D+f'n42w0{o}/USGS_13_n42w0{o}.tif',f'dem42_{o}n.npz',0,Resampling.nearest)
+for o,n in(('075','n'),('072','en')): grab(f'https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_N39W{o}_Map.tif',f'cover_{n}.npz',0,Resampling.nearest)
+for f in json.load(open(p))['features']:
+    if shape(f['geometry']).intersects(box(W,Sx,E,N)): t=f['properties']['tile']; print(t); grab(B+f'chm/{t}.tif',f'chm_{t}n.npz',10,Resampling.average)

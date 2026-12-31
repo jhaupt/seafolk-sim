@@ -11,7 +11,7 @@ from shapely.geometry import box
 H=os.path.dirname(os.path.abspath(__file__)); C=os.path.join(H,'.cache'); O=os.path.join(H,'data'); os.makedirs(O,exist_ok=True)
 if not glob.glob(C+'/**/*.000',recursive=True):
     for z in('NY','CT'): zipfile.ZipFile(io.BytesIO(urllib.request.urlopen(f'https://www.charts.noaa.gov/ENCs/{z}_ENCs.zip').read())).extractall(C)
-B=(-73.17,40.87,-71.83,41.18)   # west, south, east, north
+B=(-73.17,40.87,-71.83,41.308)   # west, south, east, north
 # harbor charts, 1:22,000, and 1:12,000 at Port Jefferson. The cells tile the area without overlap
 def covers(f): g=pyogrio.read_dataframe(f,layer='M_COVR'); return g[g['CATCOV']==1].intersects(box(*B)).any()
 F=[f for f in sorted(glob.glob(C+'/**/US5*.000',recursive=True)) if covers(f)]; print(len(F),'charts')
@@ -37,7 +37,7 @@ def save(name,*layers,simp=0,poly=False):
     p=os.path.join(O,name+'.geojson'); os.path.exists(p) and os.remove(p); g.to_file(p,driver='GeoJSON',COORDINATE_PRECISION=6); print(name,len(g),round(os.path.getsize(p)/1e6,2),'MB'); return g
 S=lay('SOUNDG'); q=pd.DataFrame(dict(lon=S.geometry.x.round(6),lat=S.geometry.y.round(6),depth_m=S['DEPTH'].round(1))).drop_duplicates(); q.to_csv(O+'/soundings.csv',index=False); print('soundings',len(q))
 D=save('depth_areas','DEPARE','DRGARE',simp=1e-5,poly=True); save('depth_contours','DEPCNT',simp=1e-5); L=save('land','LNDARE',simp=5e-6,poly=True); save('shoreline','COALNE','SLCONS',simp=5e-6)
-Y=save('buoys_and_beacons','BOYLAT','BOYSPP','BOYSAW','BCNLAT','BCNSPP'); save('lights','LIGHTS'); W=save('wrecks_rocks_obstructions','WRECKS','UWTROC','OBSTRN'); save('landmarks_and_buildings','LNDMRK','BUISGL'); save('bridges','BRIDGE'); save('seabed','SBDARE'); save('place_names','SEAARE','LNDRGN')
+Y=save('buoys_and_beacons','BOYLAT','BOYSPP','BOYSAW','BCNLAT','BCNSPP'); save('lights','LIGHTS'); W=save('wrecks_rocks_obstructions','WRECKS','UWTROC','OBSTRN'); save('landmarks_and_buildings','LNDMRK','BUISGL'); save('bridges','BRIDGE'); save('seabed','SBDARE'); save('place_names','SEAARE','LNDRGN',simp=1e-4)
 import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
 f,a=plt.subplots(figsize=(17,11)); a.set_facecolor('#e9e2cd'); D['v']=D['DRVAL1'].astype(float).clip(-2,25); D.sort_values('v').plot(ax=a,column='v',cmap='Blues',vmin=-3,vmax=22,ec='none'); L.plot(ax=a,color='#d9cda6',ec='none')
 c=Y['COLOUR'].astype(str).str[0].map({'3':'#c22','4':'#1a8a3a','2':'#222'}).fillna('#d9a500'); a.scatter(Y.geometry.x,Y.geometry.y,s=15,c=c,ec='w',lw=.4,zorder=5)

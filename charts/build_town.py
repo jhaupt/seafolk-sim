@@ -22,7 +22,7 @@ ns=dict(np=np,ND=ND,os=os,H=H); exec(part('NECK=[','def fc(')+'from pyproj impor
 def high(x,z): return float(ns['tidal'](LON0-x/KX,LAT0+z/KZ,1))      # mean high water there
 def xy(lon,lat): return -(np.asarray(lon)-LON0)*KX,(np.asarray(lat)-LAT0)*KZ
 def fine(k): F=np.load(CA+f'/fine{k}.npz'); return dict(F=F,x=float(F['x0']),z=float(F['z0']),c=float(F['cell']),G=np.where(F['land'],F['ground'],3.3).astype('f4'))
-FI=[fine(k) for k in range(12)]; FN=FI[0]['F']; FZ=FI[0]['z']     # Port Jefferson, Greenport, Mt. Sinai the Great Peconic Bay Marina, Sag Harbor, Lake Montauk, Orient, New Suffolk, Smith Cove, Northwest Creek, Cedar Point and Gardiners Island's basin, finer
+FI=[fine(k) for k in range(13)]; FN=FI[0]['F']; FZ=FI[0]['z']     # Port Jefferson, Greenport, Mt. Sinai the Great Peconic Bay Marina, Sag Harbor, Lake Montauk, Orient, New Suffolk, Smith Cove, Northwest Creek, Cedar Point , Gardiners Island's basin and Plum Gut Harbor, finer
 def infine(x,z,o=None): return next((f for f in(o or FI) if 0<(f['x']-x)/f['c']<f['G'].shape[1]-1 and 0<(f['z']-z)/f['c']<f['G'].shape[0]-1),None)
 def floor_(x,z): f=infine(x,z); return float(ND.map_coordinates(f['G'],[[(f['z']-z)/f['c']],[(f['x']-x)/f['c']]],order=1)[0]) if f else float(samp(gf,[x],[z])[0])
 def samp(G,x,z,o=1): return ND.map_coordinates(G,[(Z0-np.asarray(z))/CELL,(X0-np.asarray(x))/CELL],order=o,mode='nearest')
@@ -84,7 +84,9 @@ def lines(gm):
     return [(gm,0)] if gm.geom_type=='LineString' else []
 def tr(gm): s=shape(gm); return affinity.affine_transform(s,[-KX,0,0,KZ,LON0*KX,-LAT0*KZ])
 SEG=[]   # kind: 0 dock 1 breakwater 2 wall 3 bridge; ends, width, top
+def far_(x,z): lo,la=LON0-x/KX,LAT0+z/KZ; return la>np.interp(lo,(-72.3,-72.25),(41.1,41.296)) and not(-73.3<lo<-73.05 and la<41.18)      # Connecticut's shore has no houses, so its docks and walls are left out as well, all but Bridgeport's
 def add(k,ln,w,top,top2=None):
+    if k in(0,2) and far_(*ln.centroid.coords[0]): return
     c=np.array(ln.simplify(.6).coords); L=np.r_[0,np.cumsum(np.hypot(*np.diff(c,axis=0).T))]; 
     for i in range(len(c)-1):
         if L[i+1]-L[i]<.8: continue
@@ -99,7 +101,7 @@ for f in json.load(open(D+'/shoreline.geojson'))['features']:
     for ln,w in lines(tr(f['geometry'])):
         if ln.length>3: MHW=high(*ln.centroid.coords[0]); add(k,ln,w or{0:2.0,1:4.,2:.5}[k],{0:MHW+1.2,1:MHW+1.1,2:MHW+.7}[k]); NOAA.append(ln)
 T=STRtree(NOAA); near=lambda ln,r:sum(ln.interpolate(q,True).distance(NOAA[T.nearest(ln.interpolate(q,True))])<r for q in np.linspace(.1,.9,7))>3
-S=json.load(open(CA+'/osm/structures.json'))['elements']+json.load(open(CA+'/osm/structures_e.json'))['elements']; add_=collections.Counter()
+S=json.load(open(CA+'/osm/structures.json'))['elements']+json.load(open(CA+'/osm/structures_e.json'))['elements']+json.load(open(CA+'/osm/structures_n.json'))['elements']; add_=collections.Counter()
 for e in S:
     t=e['tags']; k={'pier':0,'breakwater':1,'groyne':1}.get(t.get('man_made'))
     if k is None or 'geometry' not in e: continue
@@ -133,8 +135,8 @@ HB=harbor(SEG,xy,M,FN,high)
 # ---- Greenport: wharves, floats and boats
 for k,v in zip(('boats','tanks'),greenport(SEG,xy,M,FI[1]['F'],high)): HB[k]+=v
 # ---- Mt. Sinai Harbor and the Great Peconic Bay Marina, Sag Harbor
-import sinai,jamesport,sagharbor,montauk,orient,newsuffolk,smithcove,northwest,gardiners,inlet
-for k,p in((2,sinai),(3,jamesport),(4,sagharbor),(5,montauk),(6,orient),(7,newsuffolk),(8,smithcove),(9,northwest),(11,gardiners)): HB['boats']+=p.PORT.trace(SEG,xy,M,FI[k]['F'],high)
+import sinai,jamesport,sagharbor,montauk,orient,newsuffolk,smithcove,northwest,gardiners,plum,inlet
+for k,p in((2,sinai),(3,jamesport),(4,sagharbor),(5,montauk),(6,orient),(7,newsuffolk),(8,smithcove),(9,northwest),(11,gardiners),(12,plum)): HB['boats']+=p.PORT.trace(SEG,xy,M,FI[k]['F'],high)
 inlet.lines(SEG,high)
 if '-v' in sys.argv: import pickle; pickle.dump((SEG,M,HB),open(CA+'/seg.pkl','wb'))
 # ---- pack in squares: sizes in the header, then columns, each split into bytes
