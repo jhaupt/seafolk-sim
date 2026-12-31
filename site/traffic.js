@@ -1,4 +1,4 @@
-// Other boats under way (Justine, 28 December 2026): the Port Jefferson ferry, the North Ferry between Greenport and Shelter Island, a lobsterman at his pots, boats that sail or motor by, and in summer
+// Other boats under way (Justine, 28 December 2026): the Port Jefferson ferry, the North Ferry between Greenport and Shelter Island, the South Ferry between Shelter Island and North Haven, a lobsterman at his pots, boats that sail or motor by, and in summer
 // kids in Optimist dinghies in the harbors. No graphics in here. World axes as in bay.js, headings as unit vectors, seconds.
 // Real: the ferries' routes and slips (OpenStreetMap), their crossing times, hourly boats in summer and every 90 minutes otherwise. Invented: the minutes of each departure, everything about the other boats.
 import {makeShips} from './ships.js';
@@ -16,6 +16,9 @@ const BIG={len:91.4,beam:15.9,k:5,top:2.2},SMALL={len:39.6,beam:12.2,k:8,top:1.5
 const PJ=route([[47934.8,1448.1],[47949,1471],[47990,1540],[48140,1740],[48390,2080],[48784,2652],[49583,3615],[49712,3744],[49783,3859],[49912,4286],[51600,8730],[57007,22956],[57200,23848],[57053,24823]]);
 const NF=[both([[-11629,18349],[-11670,18341],[-11728,18330],[-11756,18320],[-11787,18296],[-11818,18257],[-11836,18216],[-11844,18164],[-11896,17598],[-11900,17511],[-11919,17218],[-11927,16966],[-11932,16940],[-11933,16919]],20.6),
  both([[-11630,18331],[-11677,18318],[-11724,18312],[-11758,18292],[-11782,18268],[-11810,18213],[-11823,18160],[-11835,18070],[-11888,17572],[-11899,17223],[-11895,17021],[-11880,16945],[-11874,16912],[-11911,16888]],20.6)].map(route);
+// the South Ferry between Shelter Island and North Haven, traced from the aerial photograph: the slips from where one lay, the way across of one from the wake of the one that was under way, of the other a guess
+const SF=[both([[-15365,12162],[-15370,12123],[-15379,12073],[-15402,11983],[-15418,11865],[-15447,11739],[-15483,11680],[-15504,11652],[-15521,11616]],20.6),
+ both([[-15377,12162],[-15385,12132],[-15411,12111],[-15456,12091],[-15474,12059],[-15473,12010],[-15456,11928],[-15454,11847],[-15474,11757],[-15509,11689],[-15523,11653],[-15529,11628]],20.6)].map(route);
 // where kids sail: name, x, z, how far the marks are from the middle. Which harbors have a class, and where, is invented
 export const CLASS=[['Port Jefferson Harbor',48760,2790,62],['Mt. Sinai Harbor',45600,2760,45],['Greenport',-11980,18030,60],['Dering Harbor',-12190,17010,45],['Great Peconic Bay',6950,560,70],['Sag Harbor',-17110,7860,45]];
 const POTS=[[45300,4700,43700,4950],[-22700,24900,-23900,24200]];
@@ -23,14 +26,14 @@ export function makeTraffic({bay}){
  const ships=makeShips();
  const F=[],pots=[];let T=0,key=null,year=1,seed=1;
  const box=(o,x,z,ux,uz)=>{o.x=x;o.z=z;o.ux=ux;o.uz=uz},ferry=(q,f)=>{const o={...q,l:q.len/2,w:q.beam/2,float:true,tie:false,x:0,z:0,ux:1,uz:0,v:0,late:0,go:1,fresh:true,...f};F.push(o);return o};
- for(let i=0;i<3;i++)ferry(BIG,{name:'PJ',i});for(let i=0;i<2;i++)ferry(SMALL,{name:'NF',i});
+ for(let i=0;i<3;i++)ferry(BIG,{name:'PJ',i});for(let i=0;i<2;i++)ferry(SMALL,{name:'NF',i});for(let i=0;i<2;i++)ferry(SMALL,{name:'NF',i,south:1});
  // where a ferry is t seconds after midnight
  const harborT=4300/4.4,crossT=75*60,far=(PJ.L-4300)/(crossT-harborT);
  const place=(o,t)=>{if(o.name==='PJ'){const n=year===1?3:2;if(o.i>=n)return null;const C=180*60,u=((t-o.i*C/n)%C+C)%C,run=u=>u<harborT?4300*(u/harborT)**1.12:4300+(u-harborT)*far;
    if(u<crossT){const s=run(u),d=PJ.dir(s,30);return[...PJ.at(s),...d,u<8]}if(u<90*60||u>=165*60){const s=u<90*60?PJ.L:0,d=PJ.dir(s,30);return[...PJ.at(s),...d]}
    // coming in she turns in the harbor and backs into her slip: a guess, from the bow lying outward
    const s=run(165*60-u),d=PJ.dir(s,30),a=Math.PI*cl((s-520)/260,0,1),e=a*a*(3-2*a/Math.PI)/Math.PI,c=Math.cos(e),q=Math.sin(e);return[...PJ.at(s),d[0]*c-d[1]*q,d[0]*q+d[1]*c]}
-  const R=NF[o.i],C=30*60,u=((t+o.i*C/2)%C+C)%C,X=7.5*60,s=u<X?R.L*ease(u/X):u<C/2?R.L:u<C/2+X?R.L*(1-ease((u-C/2)/X)):0;const d=R.dir(s);return[...R.at(s),d[0],d[1]]};
+  const R=(o.south?SF:NF)[o.i],C=(o.south?24:30)*60,u=((t+o.i*C/2)%C+C)%C,X=(o.south?5:7.5)*60,s=u<X?R.L*ease(u/X):u<C/2?R.L:u<C/2+X?R.L*(1-ease((u-C/2)/X)):0;const d=R.dir(s);return[...R.at(s),d[0],d[1]]};
  // is she in the way during the next minute
  const ahead=(o,t,h)=>{for(let q=4;q<=(o.k===5?72:44);q+=4){const p=place(o,t+q);if(!p)return false;const dx=h.x-p[0],dz=h.z-p[1],a=dx*p[2]+dz*p[3],b=-dx*p[3]+dz*p[2];if(Math.abs(a)<o.l+22&&Math.abs(b)<o.w+(o.k===5?14:10))return true}return false};
  // ---- the small boats. kind: 'opti' 'coach' 'sail' 'power' 'pots'
@@ -53,8 +56,8 @@ export function makeTraffic({bay}){
  function sailing(o,tx,tz,w,s,dt,rate){// w: toward where the wind goes. A sail does not drive closer to the wind than about 45 degrees
   const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;const up=-(tx*w[0]+tz*w[1]);if(up>.68){o.flip-=dt;if(o.flip<0){o.flip=9+14*hash(o.id+s.t);o.tack=-o.tack}const c=.70,q=.714*o.tack;[tx,tz]=[-w[0]*c+w[1]*q,-w[1]*c-w[0]*q]}turn(o,tx,tz,rate*dt);
   const a=Math.atan2(-(o.ux*w[1]-o.uz*w[0]),-(o.ux*w[0]+o.uz*w[1])),b=Math.abs(a);o.boom+=(Math.sign(a)*cl((b-.6)*.62+.12,.10,1.4)-o.boom)*Math.min(1,dt*2);o.heel+=(-Math.sign(a)*Math.max(0,Math.sin(b))*cl(s.kn/60,.03,.30)-o.heel)*Math.min(1,dt);return b<.5?.25:.6+.4*Math.sin(Math.min(b,1.9))}
- // the ends of the North Ferry's slips: where, and which way is out. The ferry's end stops 20 m from its middle
- const slips=NF.flatMap(R=>[0,1].map(e=>{const p=R.at(e?R.L:0),d=R.dir(e?R.L:0),g=e?-1:1;return{x:p[0]-g*d[0]*22,z:p[1]-g*d[1]*22,ux:g*d[0],uz:g*d[1],len:1,beam:1}}));
+ // the ends of the North and South Ferry's slips: where, and which way is out. The ferry's end stops 20 m from its middle
+ const slips=[...NF,...SF].flatMap(R=>[0,1].map(e=>{const p=R.at(e?R.L:0),d=R.dir(e?R.L:0),g=e?-1:1;return{x:p[0]-g*d[0]*22,z:p[1]-g*d[1]*22,ux:g*d[0],uz:g*d[1],len:1,beam:1}}));
  const extra=[],api={F,S,extra,pots,slips,ships,get classes(){return classes},POTS,
   // what she can run into, for bay.solids: the ferries and the ships
   near(x,z,r){return[...F.filter(o=>!o.away&&Math.hypot(o.x-x,o.z-z)<r+o.l),...ships.near(x,z,r),...extra.filter(o=>o.solid&&Math.hypot(o.x-x,o.z-z)<r+o.l)]},

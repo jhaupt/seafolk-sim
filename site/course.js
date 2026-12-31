@@ -12,13 +12,15 @@ export const PORTS=[
  {name:'Shelter Island',from:[-72.3492,41.0893],gates:[[-72.3515,41.0930]]},
  {name:'Great Peconic Bay Marina',at:-1,from:[-72.58148,40.93430],gates:[[-72.58155,40.93217,22],[-72.57805,40.93198,24],[-72.57312,40.93153,24],[-72.56830,40.93117,24],[-72.56706,40.93072,24],[-72.56700,40.93000,24],[-72.56420,40.92690,60]]},
  // out past the end of the breakwater, along the channel between North Haven and Shelter Island, and west into the bays: found by the tool, all but the first
- {name:'Sag Harbor',from:[-72.29521,41.00524],gates:[[-72.29586,41.00915,50],[-72.29448,41.01342,40],[-72.29424,41.01558,75],[-72.294,41.01774],[-72.29828,41.02819],[-72.294,41.03089],[-72.30423,41.04205],[-72.31327,41.04422],[-72.31755,41.04205],[-72.32658,41.04025],[-72.34013,41.03539],[-72.35844,41.02531],[-72.36803,41.02775]]},
+ {name:'Sag Harbor',from:[-72.29521,41.00524],gates:[[-72.29586,41.00915,50],[-72.29448,41.01342,40],[-72.29424,41.01558,75],[-72.294,41.01774],[-72.29828,41.02819],[-72.294,41.03089],[-72.30423,41.0429],[-72.31755,41.0428],[-72.32658,41.04025],[-72.34013,41.03539],[-72.35844,41.02531],[-72.36803,41.02775]]},
  // out of Lake Montauk between the jetties, west along the shore, past the north end of Gardiners Island to Plum Gut. The five inside the inlet were set by hand
  {name:'Montauk',from:[-71.93022,41.07155],gates:[[-71.93329,41.07356,40],[-71.93557,41.07442,40],[-71.93705,41.07535,40],[-71.93779,41.07729,40],[-71.93828,41.08,50],[-71.94316,41.08204],[-71.95505,41.08204],[-71.97336,41.08204],[-71.99595,41.08204],[-72.01854,41.08204],[-72.04065,41.08276],[-72.05658,41.09482],[-72.07204,41.10635],[-72.09439,41.11535],[-72.10652,41.12454],[-72.11555,41.13138],[-72.13125,41.14327],[-72.15479,41.14615],[-72.17238,41.14615],[-72.19497,41.14615],[-72.20496,41.14597]]},
  // down Orient Harbor, past the end of Long Beach
  {name:'Orient',from:[-72.30805,41.1341],gates:[[-72.3112,41.13040],[-72.3122,41.12094]]},
  // across Cutchogue Harbor and out between Nassau Point and Robins Island
- {name:'New Suffolk',from:[-72.46585,40.9927],gates:[[-72.4605,40.9923,100],[-72.4555,40.9908],[-72.4495,40.9878],[-72.4460,40.9815],[-72.4405,40.9720]]}];
+ {name:'New Suffolk',from:[-72.46585,40.9927],gates:[[-72.4605,40.9923,100],[-72.4555,40.9908],[-72.4495,40.9878],[-72.4460,40.9815],[-72.4405,40.9720]]},
+ // out of Smith Cove, onto the way from Sag Harbor west, beside the South Ferry: `on` names the port and the two of its gates that the last one joins
+ {name:'Smith Cove',on:['Sag Harbor',6,7],from:[-72.3103,41.0505],gates:[[-72.3118,41.0468]]}];
 const W=120,RAD=180/Math.PI;
 export function makeCourse(bay,way=WAY,ports=PORTS){
  const N=[],put=q=>{const[x,z]=bay.xz(q[0],q[1]);N.push({i:N.length,x,z,w:q[2]||W,adj:[],port:null});return N.length-1},link=(a,b)=>{N[a].adj.push(b);N[b].adj.push(a)};
@@ -26,13 +28,13 @@ export function makeCourse(bay,way=WAY,ports=PORTS){
  // how far a place is from the leg between two gates, and how far along
  const off=(x,z,a,b)=>{const X=b.x-a.x,Z=b.z-a.z,t=Math.max(0,Math.min(1,((x-a.x)*X+(z-a.z)*Z)/(X*X+Z*Z)));return Math.hypot(x-a.x-X*t,z-a.z-Z*t)};
  const leg=(x,z)=>{let b=null,d=1e9;for(let i=1;i<L.length;i++){const e=off(x,z,N[L[i-1]],N[L[i]]);if(e<d){d=e;b=[L[i-1],L[i]]}}return b};
- for(const p of ports){const k=p.gates.map(put);for(let i=1;i<k.length;i++)link(k[i-1],k[i]);N[k[0]].port=p.name;N[k[0]].from=bay.xz(...p.from);p.first=k[0];const o=k[k.length-1];N[o].turn=p.at===undefined;if(p.at===undefined)for(const j of leg(N[o].x,N[o].z))link(o,j);else link(o,L[p.at<0?L.length-1:p.at])}
+ for(const p of ports){const k=p.gates.map(put);for(let i=1;i<k.length;i++)link(k[i-1],k[i]);N[k[0]].port=p.name;N[k[0]].from=bay.xz(...p.from);p.first=k[0];const o=k[k.length-1];N[o].turn=p.at===undefined;p.k=k;if(p.on)for(const i of p.on.slice(1))link(o,ports.find(q=>q.name===p.on[0]).k[i]);else if(p.at===undefined)for(const j of leg(N[o].x,N[o].z))link(o,j);else link(o,L[p.at<0?L.length-1:p.at])}
  // a gate stands square to the middle of the turn between the first two gates it is joined to, whichever way she sails. Where she can turn off, it stands between the two ways out
  for(const g of N){const u=j=>{const x=N[j].x-g.x,z=N[j].z-g.z,l=Math.hypot(x,z);return[x/l,z/l]},T_=g.turn?g.adj.slice(-2).map(u):null,a=T_?[-T_[0][0]-T_[1][0],-T_[0][1]-T_[1][1]]:u(g.adj[0]),b=T_?[0,0]:g.from?((x,z,l=Math.hypot(x,z))=>[x/l,z/l])(g.from[0]-g.x,g.from[1]-g.z):u(g.adj[1]);let x=b[0]-a[0],z=b[1]-a[1];const l=Math.hypot(x,z);g.n=[x/l,z/l];const h=g.w/2;g.buoys=[[g.x-g.n[1]*h,g.z+g.n[0]*h],[g.x+g.n[1]*h,g.z-g.n[0]*h]]}
  let px=null,pz=0;
  const o={nodes:N,best:{},on:true,from:'',
   // number the gates from a port, by its name, or from any other place: then both ends of the nearest leg are gate 1
-  start(x,z,name=''){const p=ports.find(p=>name.startsWith(p.name)&&name.includes('dock')||['Shelter Island','Orient','New Suffolk'].includes(p.name)&&name.startsWith(p.name)),k=p?[p.first]:leg(x,z);o.from=p?p.name:name;o.root=p?N[p.first].from:[x,z];for(const g of N){g.num=0;g.prev=-1}
+  start(x,z,name=''){const p=ports.find(p=>name.startsWith(p.name)&&name.includes('dock')||['Shelter Island','Orient','New Suffolk','Smith Cove'].includes(p.name)&&name.startsWith(p.name)),k=p?[p.first]:leg(x,z);o.from=p?p.name:name;o.root=p?N[p.first].from:[x,z];for(const g of N){g.num=0;g.prev=-1}
    let Q=k;Q.forEach(i=>N[i].num=1);while(Q.length){const R=[];for(const i of Q)for(const j of N[i].adj)if(!N[j].num){N[j].num=N[i].num+1;N[j].prev=i;R.push(j)}Q=R}
    o.first=k;o.reset()},
   reset(){o.at=-1;o.passed=[];o.t0=o.done=null;o.time=0;o.clean=true;o.next=o.first.slice();o.sig=(o.sig||0)+1},
