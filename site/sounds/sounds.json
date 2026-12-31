@@ -50,5 +50,22 @@
  ],
  "marina": [
   "marina1.mp3"
+ ],
+ "lap": [
+  "lap1.mp3",
+  "lap2.mp3"
+ ],
+ "wash": [
+  "wash1.mp3"
+ ],
+ "gurgle": [
+  "gurgle1.mp3",
+  "gurgle2.mp3",
+  "gurgle3.mp3",
+  "gurgle4.mp3",
+  "gurgle5.mp3",
+  "gurgle6.mp3",
+  "gurgle7.mp3",
+  "gurgle8.mp3"
  ]
 }
