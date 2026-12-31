@@ -1,50 +1,35 @@
-// The way off her stern (Justine, 28 and 30 December 2026). While she lies tied up with the throttle at zero, a gangplank stands between her stern and the nearest dock, and the two ropes across the stern are
-// unhooked for it. As soon as the throttle is moved or the last dockline is off, it is gone and the ropes are hooked again. Nobody handles it. Where no dock is within reach there is none.
-// The ropes are the boat's own. They are part of her static model, so they are found here by their shape and taken out of it; boat-vr.bin is not changed. The plank belongs to the simulator, and all of it is in
-// this file, so that one designed into the boat can take its place. Its measures are guesses at a folding aluminum one: .6 m wide, 2.25 to 5.6 m long, and a
-// hinged flap of .9 m at the dock end, which brings it down behind the timber along a wharf's edge.
-const LONG=5.6,SHORT=2.25,HALF=.3,STEEP=.5,REST=.05,FLAP=.9,RAIL=.65;
-// long, thin and level across the stern: [triangles left, triangles of the ropes]
-export function splitRopes(P,I){const cut=[],own=new Map(),root=a=>{while(own.get(a)!==a)a=own.get(a);return a},key=i=>`${Math.round(P[i*3]*2e3)},${Math.round(P[i*3+1]*2e3)},${Math.round(P[i*3+2]*2e3)}`,near=i=>P[i*3+2]<-7.6&&P[i*3+2]>-8.7&&P[i*3+1]>2.5&&P[i*3+1]<3.3;
- for(let t=0;t<I.length;t+=3){if(!near(I[t])||!near(I[t+1])||!near(I[t+2]))continue;const k=[key(I[t]),key(I[t+1]),key(I[t+2])];for(const q of k)if(!own.has(q))own.set(q,q);const a=root(k[0]);own.set(root(k[1]),a);own.set(root(k[2]),root(a));cut.push([t,k[0]])}
- const size=new Map();for(const[t,k]of cut){const r=root(k);let b=size.get(r);if(!b)size.set(r,b=[9,9,9,-9,-9,-9]);for(let j=0;j<3;j++)for(let c=0;c<3;c++){const v=P[I[t+j]*3+c];b[c]=Math.min(b[c],v);b[c+3]=Math.max(b[c+3],v)}}
- const rope=new Set(cut.filter(([,k])=>{const b=size.get(root(k));return b[3]-b[0]>2.5&&b[4]-b[1]<.12&&b[5]-b[2]<.12}).map(q=>q[0]));if(!rope.size)return null;
- const a=[],b=[];for(let t=0;t<I.length;t+=3)(rope.has(t)?b:a).push(I[t],I[t+1],I[t+2]);const box=[9,9,9,-9,-9,-9];for(const i of b)for(let c=0;c<3;c++){box[c]=Math.min(box[c],P[i*3+c]);box[c+3]=Math.max(box[c+3],P[i*3+c])}return{rest:a,rope:b,box}}
-export function makeGangway({T,MeshBVH,scene,shadow,fuse,mat,ropes,box,doors,cast,toW,toB,sim,ash,feet,aboard}){
- const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),DN=V(0,-1,0),entry=(name,g,geo)=>{const bvh=new MeshBVH(geo),box0=new T.Box3();bvh.getBoundingBox(box0);const d={name,g,bvh,fixed:true,box0,box:box0.clone(),t:0,to:0,inv:new T.Matrix4()};g.matrixAutoUpdate=false;scene.add(g);doors.push(d);return d},
-  laid=d=>{d.g.matrixWorldNeedsUpdate=true;d.inv.copy(d.g.matrix).invert();d.box.copy(d.box0).applyMatrix4(d.g.matrix)},plate=(w,h,l,x,y,z,c)=>[new T.BoxGeometry(w,h,l),x,y,z,c];
- // ---- the ropes: two rails for the feet and for pointing while they are hooked. Unhooked they hang in a coil on the port post
- const rails=(()=>{const a=new T.Group(),[x0,,z0,x1,,z1]=box,P=[],I=[];for(const y of[box[1]+.02,box[4]-.02]){const q=new T.BoxGeometry(x1-x0,.08,.03),o=P.length/3,p=q.attributes.position;for(let i=0;i<p.count;i++)P.push(p.getX(i)+(x0+x1)/2,p.getY(i)+y,p.getZ(i)+(z0+z1)/2);for(const i of q.index.array)I.push(i+o)}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setIndex(I);for(const m of ropes)a.add(m);return entry('Stern ropes',a,g)})();
- const hemp=[.80,.76,.66],coil=new T.Mesh(fuse([0,1,2,3].map(i=>[new T.TorusGeometry(.11+i*.006,.007,6,20),0,0,i*.011-.016,hemp]).concat([[new T.CylinderGeometry(.012,.012,.12,6),0,.11,0,hemp]])),mat);coil.position.set(box[3]-.13,box[4]-.16,(box[2]+box[5])/2+.03);coil.visible=false;scene.add(coil);
- rails.set=()=>{const k=1-.97*rails.t,x=box[3]-.06;rails.g.matrix.makeScale(k,1,1).setPosition(x*(1-k),0,0);rails.g.matrixWorldNeedsUpdate=true;rails.g.visible=rails.t<1;coil.visible=rails.t>.6;if(rails.to)rails.box.makeEmpty();else rails.box.copy(rails.box0)};
- // ---- the plank: three parts that slide in each other, as long as the way to the dock is
- const alu=[.72,.74,.76],teak=[.50,.36,.22],half=(w,y,end)=>{const L=[plate(w,.025,SHORT,0,y,SHORT/2,alu)];for(let i=0;i<11;i++)L.push(plate(w-.08,.012,.15,0,y+.017,.12+i*.2,teak));for(const s of[-1,1])L.push(plate(.03,.07,SHORT,s*(w/2-.015),y+.015,SHORT/2,alu));if(end)for(const s of[-1,1])L.push([new T.CylinderGeometry(.05,.05,.04,12).rotateZ(Math.PI/2),s*(w/2-.1),y-.02,SHORT-.06,[.12,.12,.13]]);return new T.Mesh(fuse(L),mat)};
- const G=new T.Group(),one=half(2*HALF,-.012),two=half(2*HALF-.08,-.042),tri=half(2*HALF-.16,-.072,1),flap=new T.Mesh(fuse([plate(2*HALF-.08,.025,FLAP,0,-.02,FLAP/2,alu),...[0,1,2,3].map(i=>plate(2*HALF-.16,.012,.14,0,0,.13+i*.21,teak))]),mat);G.add(one,two,tri,flap);flap.matrixAutoUpdate=tri.matrixAutoUpdate=two.matrixAutoUpdate=one.matrixAutoUpdate=false;
- const flapAt=(l,a)=>new T.Matrix4().makeRotationX(a).setPosition(0,a>2?-.07:0,l);
- const solid=(l,a)=>{const P=[],I=[];for(const[g,m]of[[new T.BoxGeometry(2*HALF,.05,l).translate(0,-.025,l/2),null],[new T.BoxGeometry(2*HALF,.05,FLAP).translate(0,-.025,FLAP/2),flapAt(l,a)]]){if(m)g.applyMatrix4(m);const o=P.length/3;P.push(...g.attributes.position.array);for(const i of g.index.array)I.push(i+o)}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setIndex(I);return g},p=entry('Gangplank',G,solid(SHORT,Math.PI));for(const o of[one,two,tri,flap])shadow.add(o.geometry,o);
- const q1=new T.Quaternion(),m=new T.Matrix4();let out=null,wait=0,pause=2,going=null,len=SHORT,bent=Math.PI;
- const turn=(q,x,y,z)=>q.setFromRotationMatrix(m.makeBasis(x,y,z)),floor=(x,z)=>3.4-cast(V(x,3.4,z),DN,3),dir=o=>V(Math.sin(o.a),0,-Math.cos(o.a)),
-  // the dock under a point of the plank's line, in her axes, or null. What she lies over does not count, and neither does the water
-  dock=(o,d,t,s=0)=>{const w=toW(V(o.x+d.x*t+d.z*s,o.y,o.z+d.z*t-d.x*s)),x=w.x,z=w.z,q=ash()?.top(x,z,w.y);return q&&(q.k==='dock'||q.k==='land'&&q.y>.8)?{y:toB(x,q.y,z).y,x,z,h:q.y,rail:q.rail}:null},
-  // how steep it lies on whatever holds it up, and where the dock begins
-  rest=(o,far=LONG+FLAP)=>{const d=dir(o);let edge=0,k=-9,pad=.2;for(let t=.5;t<=far;t+=.1){const q=dock(o,d,t);if(!q){if(edge)break;continue}if(!edge)edge=t;if(q.rail)pad=RAIL;if(t>edge+pad+.01)break;k=Math.max(k,(q.y+REST+(q.rail?.32:0)-o.y)/t)}if(!edge)return null;let l=Math.max(SHORT,edge+pad),e=dock(o,d,l+FLAP-.05);
-   // down to a low float it goes out farther, as long as there is float to lie on
-   while(e&&k<-.25&&l<LONG-.3){const a=dock(o,d,l+.1),b=dock(o,d,l+.05+FLAP);if(!a||!b)break;l+=.1;e=b;k=(a.y+REST-o.y)/l}return e?{edge,l,k,f:(e.y+REST-o.y-k*l)/FLAP}:null},
-  clear=(o,l,k)=>{const d=dir(o),n=Math.hypot(1,k),v=V(d.x/n,k/n,d.z/n);for(const h of[.14,.35,.6,.9,1.2,1.7])for(const s of[-.3,-.2,-.1,0,.1,.2,.3])if(cast(V(o.x+d.z*s,o.y+h,o.z-d.x*s),v,l)<l-.01)return false;return true};
- // where it would go now: the shortest, straightest and most level way that nothing is in
- // Down to a low float it may lie on a block, .11 m high, to clear the rim of her hull. It takes some milliseconds, so once a frame does one of the six places along the stern
- const find=()=>{let k;const g=search();do k=look(g);while(!k.done);return k.value},look=g=>{rails.box.makeEmpty();const k=g.next();rails.set();return k};
- function*search(){let best=null,bs=99,steep=false;const z=box[2]+.1;for(const x of[-1.15,-.85,-.55,.55,.85,1.15]){const y=floor(x,z)+.045;for(let i=-7;i<=7;i++)for(const lift of[0,.11]){const o={x,y:y+lift,z,a:i*Math.PI/18},r=rest(o);if(!r||r.l>LONG-.2)continue;const d=dir(o),n=r.l+FLAP;let bad=false;for(let t=r.edge;t<n&&!bad;t+=.2)for(const s of[-.28,.28]){const e=dock(o,d,Math.max(t,r.edge+.5),s);if(!e||ash().block([e.x,e.z],e.h,.05)){bad=true;break}}if(bad)continue;
-   if(Math.abs(r.k)>STEEP||Math.abs(r.f)>.7){steep=true;continue}const s=r.l+Math.abs(i)*.06+Math.abs(r.k)*3;if(s+lift<bs&&clear(o,r.l,r.k)){bs=s+lift;best={...o,...r};break}}yield}return best||(steep?'steep':null)}
- const on=v=>{if(!out)return null;const d=dir(out),x=v.x-out.x,z=v.z-out.z,t=x*d.x+z*d.z,s=x*d.z-z*d.x;return t>=0&&t<=out.l+FLAP&&Math.abs(s)<=HALF-.04?{t,s,d,y:out.y+out.k*Math.min(t,out.l)+out.f*Math.max(0,t-out.l),end:t>out.edge}:null};
- p.set=()=>{G.visible=!!out;if(!out){p.box.makeEmpty();return}const n=Math.hypot(1,out.k),d=dir(out),z=V(d.x/n,out.k/n,d.z/n),x=V(0,1,0).cross(z).normalize(),l=Math.hypot(out.l,out.l*out.k),fold=Math.atan(out.k)-Math.atan(out.f);
-  G.matrix.compose(V(out.x,out.y,out.z),turn(q1,x,z.clone().cross(x),z),V(1,1,1));two.matrix.makeTranslation(0,0,Math.max(0,l-SHORT)/2);tri.matrix.makeTranslation(0,0,Math.max(0,l-SHORT));two.matrixWorldNeedsUpdate=tri.matrixWorldNeedsUpdate=true;flap.matrix.copy(flapAt(l,fold));flap.matrixWorldNeedsUpdate=true;if(Math.abs(l-len)>.02||Math.abs(fold-bent)>.03){len=l;bent=fold;p.bvh=new MeshBVH(solid(l,fold));p.bvh.getBoundingBox(p.box0)}laid(p)};
- const put=o=>{out=o;rails.t=rails.to=p.t=p.to=o?1:0;rails.set();p.set()},gone=()=>{const f=on(feet());if(f&&Math.abs(f.y-feet().y)<.5)aboard();put(null);going=null;wait=1;pause=2};
- put(null);
- return{rails,plank:p,on,rest,clear,dock,get out(){return out},find,
-  // once a frame. The dock end follows the dock as she rises and falls, and the outer parts slide to stay on it
-  step(dt,tick){const tied=sim.lines.length>0&&Math.abs(sim.throttle)<.01,v=Math.hypot(sim.ug,sim.vg);if(!out){if(!tied||v>.3){going=null;pause=2;return}if(going){const k=look(going);if(k.done){going=null;if(k.value&&k.value!=='steep')put(k.value);else{wait=pause;pause=Math.min(30,pause*2)}}}else if((wait-=dt)<0)going=search();return}
-   if(!tied){gone();return}if(tick%2)return;const r=rest(out);if(!r||r.l>LONG||Math.abs(r.k)>STEEP*1.3||v>.7){gone();return}
-   const w=Math.min(1,dt*12);for(const n of['edge','l','k','f'])out[n]+=(r[n]-out[n])*w;p.set()},
+// The way off her. In the aftmost stretch of the rail on each side stands a gangplank folded in three, from the boat's design (docs/BOAT_UPDATES.md, 31 December 2026). While she lies tied up with the throttle at
+// zero, the one on the dock's side swings out and lies down on it; when the throttle is moved or the last dockline is off it folds up again and is rail (Justine, 28, 30 and 31 December 2026). Nobody handles it.
+// Its three sections are movers of the boat file. The order they turn in is the design's: any other sends one of them through the deck.
+// Its measures are the boat file's: 2.27 m long, .50 m clear, 17.6 degrees aft of straight out. LOW, HIGH: the lowest and the highest it can lie. How fast it turns is a guess.
+const LONG=2.30,HALF=.25,WAY=17.6*Math.PI/180,D=Math.PI/180,LEVEL=88*D,LOW=-Math.tan(35*D),HIGH=Math.tan(30*D),UNDER=.055,TURNS=[1,1.6,1,1.8];
+export function makeGangway({T,MeshBVH,scene,mv,spin,doors,cast,toW,toB,sim,ash,feet,aboard,open}){
+ const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),ease=u=>u<=0?0:u>=1?1:u*u*(3-2*u),SUM=TURNS.reduce((a,b)=>a+b,0),
+  entry=(name,geo)=>{const g=new T.Group(),bvh=new MeshBVH(geo),box0=new T.Box3();bvh.getBoundingBox(box0);const d={name,g,bvh,fixed:true,box0,box:new T.Box3(),t:0,to:0,inv:new T.Matrix4()};g.matrixAutoUpdate=false;scene.add(g);doors.push(d);return d},
+  laid=d=>{d.g.matrixWorldNeedsUpdate=true;d.inv.copy(d.g.matrix).invert();d.box.copy(d.box0).applyMatrix4(d.g.matrix)},X=V(),Y=V(),Z=V(),m4=new T.Matrix4();
+ const S=[['port',1],['starboard',-1]].filter(([n])=>[1,2,3].every(i=>mv[`gangplank ${n} ${i}`])).map(([n,g])=>{const L=[1,2,3].map(i=>mv[`gangplank ${n} ${i}`]),o=L[0].o,q={n,L,o,d:V(g*Math.cos(WAY),0,-Math.sin(WAY)),a:g*(Math.PI/2-WAY),u:0,want:0,k:0,at:null};
+  // folded it closes the rail: a wall for the feet. Out, there is the plank to stand on
+  q.wall=entry('Gangplank, folded, '+n,new T.BoxGeometry(.66,.72,.09).translate(0,.34,0));X.set(-q.d.z,0,q.d.x);q.wall.g.matrix.makeBasis(X,V(0,1,0),q.d).setPosition(o.x,o.y,o.z);q.plank=entry('Gangplank, '+n,new T.BoxGeometry(2*HALF+.1,.05,LONG).translate(0,-.03,LONG/2));
+  q.wall.set=()=>{laid(q.wall);if(q.u>=1)q.wall.box.makeEmpty()};q.plank.set=()=>{if(q.u<1){q.plank.box.makeEmpty();return}const n=Math.hypot(1,q.k);Z.set(q.d.x/n,q.k/n,q.d.z/n);X.set(0,1,0).cross(Z).normalize();q.plank.g.matrix.makeBasis(X,Y.copy(Z).cross(X),Z).setPosition(o.x,o.y+.01,o.z);laid(q.plank)};
+  // u from 0, folded, to 1, out: section 2 a quarter turn, 3 half a turn, 2 the rest, then 1 outward
+  q.set=()=>{let t=q.u*SUM;const e=TURNS.map(l=>{const v=ease(t/l);t-=l;return v});spin(L[0],e[3]*(LEVEL-Math.atan(q.k)));spin(L[1],(e[0]+e[2])*90*D);spin(L[2],e[1]*180*D);q.wall.set();q.plank.set()};q.set();return q});
+ // the dock under a point of the plank's line, in her axes, or null. What she lies over does not count, and neither does the water
+ const dock=(q,t,s=0)=>{const w=toW(V(q.o.x+q.d.x*t+q.d.z*s,q.o.y,q.o.z+q.d.z*t-q.d.x*s)),x=w.x,z=w.z,r=ash()?.top(x,z,w.y+.8);return r&&(r.k==='dock'||r.k==='land'&&r.y>.8)?{y:toB(x,r.y,z).y,x,z,h:r.y,rail:r.rail}:null},
+  // how steep it lies on whatever holds it up, and where the dock begins; or in a word why it cannot
+  rest=q=>{let edge=0,k=-9;for(let t=.2;t<LONG-.02;t+=.08){const r=dock(q,t);if(!r)continue;edge||=t;k=Math.max(k,(r.y+UNDER-q.o.y)/t)}if(!edge||edge>(LONG-.02)/Math.hypot(1,k)-.08)return'far';if(k<LOW)return'low';if(k>HIGH)return'high';
+   for(let t=Math.max(.3,edge+.1);t<LONG/Math.hypot(1,k);t+=.2)for(const s of[-.26,0,.26]){const r=dock(q,t,s);if(r&&ash().block([r.x,r.z],r.h,.03))return'full'}
+   q.plank.box.makeEmpty();const n=Math.hypot(1,k),v=V(q.d.x/n,k/n,q.d.z/n);for(const h of[.35,.9,1.5])for(const s of[-.2,0,.2])if(cast(V(q.o.x+q.d.x*.12+q.d.z*s,q.o.y+h,q.o.z+q.d.z*.12-q.d.x*s),v,LONG-.2)<LONG-.21){q.plank.set();return'full'}q.plank.set();return{edge,k}},
+  find=()=>{let b=null,why='';for(const q of S){const r=rest(q);if(typeof r==='string'){why+=(why&&', ')+q.n+' '+r}else if(!b||r.edge+Math.abs(r.k)<b.r.edge+Math.abs(b.r.k))b={q,r}}return b||why},
+  on=v=>{for(const q of S){if(q.u<1)continue;const x=v.x-q.o.x,z=v.z-q.o.z,t=x*q.d.x+z*q.d.z,s=x*q.d.z-z*q.d.x;if(t>=-.14&&t<=LONG/Math.hypot(1,q.k)&&Math.abs(s)<=HALF-.02)return{t,s,d:q.d,y:q.o.y+.015+q.k*Math.max(0,t),end:t>q.edge}}return null},
+  fold=q=>{if(!q.want)return;const f=on(feet());if(f&&f.d===q.d&&f.t>-.05&&Math.abs(f.y-feet().y)<.5)aboard();q.want=0};
+ let wait=1;
+ return{on,rest,dock,find,sides:S,
+  // the one that is out, with where its hinge is and the way it points
+  get out(){const q=S.find(q=>q.u>=1);return q?{n:q.n,x:q.o.x,y:q.o.y,z:q.o.z,a:q.a,k:q.k,edge:q.edge,l:LONG}:null},
+  // once a frame. The dock end follows the dock as she rises and falls
+  step(dt,tick){const tied=sim.lines.length>0&&Math.abs(sim.throttle)<.01,v=Math.hypot(sim.ug,sim.vg);let q=S.find(q=>q.want);
+   if(!tied){if(q)fold(q);wait=.6}else if(!q){if((wait-=dt)<0&&v<.3&&S.every(q=>!q.u)){wait=2;const b=find();if(b.q){q=b.q;q.want=1;q.k=b.r.k;q.edge=b.r.edge;const w=dock(q,q.edge+.3);/* the timber along a wharf's edge has an opening there */if(w?.rail)open?.(w.x,w.z)}}}
+   else if(tick%4===0){const r=rest(q);if(typeof r==='string'&&r!=='full'||v>.7){q.off=(q.off||0)+4;if(q.off>40||v>.7){fold(q);wait=3}}else{q.off=0;if(r.edge){q.to=r.k;q.edge=r.edge}}}
+   for(const q of S){let c=0;if(q.want&&q.to!==undefined&&Math.abs(q.to-q.k)>1e-4){q.k+=(q.to-q.k)*Math.min(1,dt*8);c=1}if(q.u!==q.want){q.u=Math.max(0,Math.min(1,q.u+Math.sign(q.want-q.u)*dt/SUM));if(Math.abs(q.u-q.want)<1e-6)q.u=q.want;c=1}if(c)q.set()}},
   // she has been put somewhere else
-  home(){put(null);going=null;wait=.3;pause=2}}}
+  home(){for(const q of S){q.want=q.u=0;q.to=undefined;q.set()}wait=.3}}}
