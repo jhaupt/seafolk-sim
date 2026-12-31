@@ -16,11 +16,13 @@ class Port:
     OVER: how much brighter than the water around it a boat on a mooring is, where the water is bright too (112 out of 255 if not given),
     NARROW keeps boats in slips clear of narrow fixed docks too,
     DRY: no boat in a slip whose middle the map has as land,
+    FLAT ground under a building that the elevation data has as a hump (polygon, height), only in the finer pieces,
+    HIGH how far the stones of ROCK stand over high water (.6 m if not given),
     BERTH where Seafolk lies: a dock (from, to, width), how far along it, and from which side"""
     def __init__(s,name,box,**t):
         s.name,s.box=name,box; s.W0,s.N0=mx(box[0]),my(box[3]); s.GP=PX*math.cos(math.radians((box[1]+box[3])/2)); s.im=None
-        for k in 'FIXED FLOAT FING ROCK PILES SLIPS LIE WALL BARE AWAY DIG'.split(): setattr(s,k,t.pop(k,[]))
-        s.BOX,s.BERTH,s.MOOR,s.NARROW=t.pop('BOX'),t.pop('BERTH'),t.pop('MOOR',None),t.pop('NARROW',False); s.DRY=t.pop('DRY',False); s.OVER=t.pop('OVER',None); s.BOX=[s.BOX] if s.BOX and not isinstance(s.BOX,list) else s.BOX; assert not t,t
+        for k in 'FIXED FLOAT FING ROCK PILES SLIPS LIE WALL BARE AWAY DIG FLAT'.split(): setattr(s,k,t.pop(k,[]))
+        s.BOX,s.BERTH,s.MOOR,s.NARROW=t.pop('BOX'),t.pop('BERTH'),t.pop('MOOR',None),t.pop('NARROW',False); s.DRY=t.pop('DRY',False); s.OVER=t.pop("OVER",None); s.HIGH=t.pop("HIGH",.6); s.BOX=[s.BOX] if s.BOX and not isinstance(s.BOX,list) else s.BOX; assert not t,t
     def lonlat(s,u,v): return math.degrees((s.W0+u*PX)/R),math.degrees(2*math.atan(math.exp((s.N0-v*PX)/R))-math.pi/2)      # a pixel of the photograph
     def uv(s,lon,lat): return (mx(lon)-s.W0)/PX,(s.N0-my(lat))/PX
     def ring(s,g): return [s.lonlat(*q) for q in g]
@@ -45,7 +47,7 @@ class Port:
         for q in T.FIXED: seg(0,*q,H+1.2)
         for q in T.FLOAT: seg(4,*q,.5)
         for q in T.FING: seg(4,*q,1.1,.5)
-        for q in T.ROCK: seg(1,*q,H+.6)
+        for q in T.ROCK: seg(1,*q,H+T.HIGH)
         for q in T.WALL: seg(2,*q,.5,H+.7)
         pile=lambda x,z,d=.35:SEG.append([5,r1(x),r1(z),r1(x),r1(z),d,r1(H+1.9),r1(H+1.9)])
         for a,b,c,d in T.PILES:

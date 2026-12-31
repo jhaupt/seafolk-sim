@@ -13,6 +13,8 @@ import * as CP from './cedar.js';
 import * as GI from './gardiners.js';
 import * as PL from './plum.js';
 import * as FI from './fishers.js';
+import * as RI from './robins.js';
+import * as GG from './greatgull.js';
 import {LOT} from './cars.js';
 export const W=[.90,.89,.85],BLACK=[.085,.085,.095],RUST=[.20,.14,.11],GRAN=[.56,.47,.37],GREY=[.50,.49,.47],TRIM=[.88,.87,.83],ROOF=[.36,.32,.28],SLATE=[.15,.15,.17],PANE=[.09,.12,.15],LAMP=[.70,.78,.80],IRON=[.16,.16,.17],COPPER=[.30,.42,.37];
 // name, x, z, height of the ground, which way the front looks (world x west, z north)
@@ -55,9 +57,9 @@ export function prepare(bay,town){// before the docks and houses are drawn: rock
  for(const[a,b,x,z,h]of FI.LAMPS)for(const l of bay.lights)if(Math.hypot(l.x-a,l.z-b)<3){l.x=x;l.z=z;l.h=h}
  // the plain round pavilion that stood for the carousel
  town.harbor.tanks=town.harbor.tanks.filter(q=>Math.hypot(q[0]+11678,q[1]-18508.3)>2);
- const h=town.houses,S=town.size,gone=[...GP.GONE,...PJ.GONE,...SI.GONE,...SG.GONE,...MK.GONE,...OR.GONE,...NS.GONE,...CP.GONE,...GI.GONE,...PL.GONE,...FI.GONE,[-24289,26516,7],[-24284,26517,7],[52025,4636,7],[-4569,16667,5]];for(const[a,c,o,m]of town.houseSquares)for(let i=o;i<o+m;i++){const x=a*S+h.x[i]/50,z=c*S+h.z[i]/50;if(gone.some(g=>Math.hypot(x-g[0],z-g[1])<g[2]))h.w[i]=h.d[i]=h.h[i]=0}
+ const h=town.houses,S=town.size,gone=[...GP.GONE,...PJ.GONE,...SI.GONE,...SG.GONE,...MK.GONE,...OR.GONE,...NS.GONE,...CP.GONE,...GI.GONE,...PL.GONE,...FI.GONE,...RI.GONE,...GG.GONE,[-24289,26516,7],[-24284,26517,7],[52025,4636,7],[-4569,16667,5]];for(const[a,c,o,m]of town.houseSquares)for(let i=o;i<o+m;i++){const x=a*S+h.x[i]/50,z=c*S+h.z[i]/50;if(gone.some(g=>Math.hypot(x-g[0],z-g[1])<g[2]))h.w[i]=h.d[i]=h.h[i]=0}
  for(const l of bay.lights)if(Math.hypot(l.x-52026,l.z-4664)<5){l.x=52025;l.z=4640}else if(Math.hypot(l.x+54093,l.z-15061)<5){l.x=-54074.6;l.z=15100.9}}
-const DRAW={...GP.DRAW,...PJ.DRAW,...SI.DRAW,...SG.DRAW,...MK.DRAW,...OR.DRAW,...NS.DRAW,...CP.DRAW,...GI.DRAW,...PL.DRAW,...FI.DRAW},TOWN=()=>[...GP.TOWN,...PJ.TOWN,...SI.TOWN,...SG.TOWN,...MK.TOWN,...OR.TOWN,...NS.TOWN,...CP.TOWN,...GI.TOWN,...PL.TOWN,...FI.TOWN];
+const DRAW={...GP.DRAW,...PJ.DRAW,...SI.DRAW,...SG.DRAW,...MK.DRAW,...OR.DRAW,...NS.DRAW,...CP.DRAW,...GI.DRAW,...PL.DRAW,...FI.DRAW,...RI.DRAW,...GG.DRAW},TOWN=()=>[...GP.TOWN,...PJ.TOWN,...SI.TOWN,...SG.TOWN,...MK.TOWN,...OR.TOWN,...NS.TOWN,...CP.TOWN,...GI.TOWN,...PL.TOWN,...FI.TOWN,...RI.TOWN,...GG.TOWN];
 export function drawLights({PIC,U,bay,shore,out,sun}){
  const words=new T.CanvasTexture(GP.letters(r=>{PJ.words(r);SG.words(r)}));words.anisotropy=4;const SU={...shore.SU,sun:{value:sun},eye:{value:new T.Vector3()},dusk:U.dusk,words:{value:words}},grp=new T.Group();out.add(grp);
  const M=new T.ShaderMaterial({uniforms:SU,side:T.DoubleSide,vertexShader:`attribute vec3 nm,tc;attribute vec4 pt;uniform vec3 eye;varying vec3 v,q,l,cl,N;varying float far,kd;${PLACE}void main(){kd=pt.x;cl=tc;l=position;N=mat3(modelMatrix)*nm;N=nm;v=position-eye;q=position;gl_Position=place(vec4(position,1.));${PULL}}`,
@@ -65,12 +67,13 @@ export function drawLights({PIC,U,bay,shore,out,sun}){
 if(kd>.5&&kd<1.5&&n.y<.35){float r=floor(l.y/.42),s=(abs(n.x)>abs(n.z)?l.z:l.x)/.8+fract(sin(r*7.7)*31.)*3.,t=fract(sin(dot(vec2(floor(s),r),vec2(12.9,78.2)))*4375.5);float e=min(min(fract(s),1.-fract(s))*.8,min(fract(l.y/.42),1.-fract(l.y/.42))*.42);c*=mix(1.,(.84+.30*t)*mix(.80,1.,smoothstep(.0,.045,e)),near);c=mix(c,c*vec3(1.08,.95,.84),.6*near*step(.7,fract(t*7.)));}
 if(kd>1.5&&kd<2.5){float d=vn(vec3(l.x*1.6,l.y*.22,l.z*1.6));c=mix(c,vec3(.34,.20,.12),smoothstep(.52,.80,d)*.75);}
 if(kd>3.5&&kd<4.5)c=texture2D(words,vec2(cl.x,1.-(cl.z+1.-cl.y)/10.)).rgb;
-if(kd>5.5){float r=floor(l.y/.14),s=(abs(n.x)>abs(n.z)?l.z:l.x)/.15+fract(sin(r*7.7)*31.)*3.,t=fract(sin(dot(vec2(floor(s),r),vec2(12.9,78.2)))*4375.5),k=1.-smoothstep(12.,70.,far);c*=.84+.32*vn(l*.9);c*=mix(1.,(.80+.40*t)*mix(.62,1.,smoothstep(.0,.16,fract(l.y/.14)))*mix(.75,1.,smoothstep(.0,.07,fract(s))),k);}
+if(kd>6.5){float a=vn(l*vec3(.35,.5,.35)),b=vn(l*vec3(1.7,.35,1.7));c*=.80+.34*a;c=mix(c,vec3(.50,.40,.17),smoothstep(.56,.86,b)*.40*step(n.y,.5));c*=1.-.22*near*(1.-smoothstep(.0,.05,fract(l.y/.9)))*step(n.y,.5);}
+else if(kd>5.5){float r=floor(l.y/.14),s=(abs(n.x)>abs(n.z)?l.z:l.x)/.15+fract(sin(r*7.7)*31.)*3.,t=fract(sin(dot(vec2(floor(s),r),vec2(12.9,78.2)))*4375.5),k=1.-smoothstep(12.,70.,far);c*=.84+.32*vn(l*.9);c*=mix(1.,(.80+.40*t)*mix(.62,1.,smoothstep(.0,.16,fract(l.y/.14)))*mix(.75,1.,smoothstep(.0,.07,fract(s))),k);}
 else if(kd>4.5){float r=floor(l.y/.085),s=(abs(n.x)>abs(n.z)?l.z:l.x)/.24+mod(r,2.)*.5,t=fract(sin(dot(vec2(floor(s),r),vec2(12.9,78.2)))*4375.5),k=1.-smoothstep(10.,60.,far);c*=.86+.28*vn(l*1.3);c=mix(c,c*(.8+.4*t),k);c=mix(c,vec3(.62,.58,.52),k*(1.-smoothstep(.04,.10,min(min(fract(s),1.-fract(s))*2.4,min(fract(l.y/.085),1.-fract(l.y/.085))))));}
 vec3 L=amb*.56+key*.5*max(0.,dot(n,sun));vec3 o=hazy(c*L,v);if(kd>2.5&&kd<3.5)o+=vec3(1.,.86,.62)*dusk*.75;gl_FragColor=vec4(o,1.);}`});
  // everything in world directions, so that the light of the sun needs no turning
  const cars=[],all=[...LIGHTS,...TOWN()].map(([n,x,z,y,f])=>{const l=bay.lights.reduce((a,b)=>Math.hypot(b.x-x,b.z-z)<Math.hypot(a.x-x,a.z-z)?b:a),L=[],base=y,H=(l.h||18)+bay.high(x,z)-base;(MAKE[n]||DRAW[n])(L,H,bay,x,z);for(const[a,b,c,t,i]of LOT.splice(0)){const s=Math.sin(t),q=Math.cos(t);cars.push({x:x+a*f[1]+c*f[0],y:y+b,z:z-a*f[0]+c*f[1],ux:s*f[1]+q*f[0],uz:q*f[1]-s*f[0],n:i})}
   const g=parts(L.map(([g,k=0,at])=>{const p=g.attributes.position.array,m=g.attributes.nm.array,put=(c,s,dx,dz)=>{for(let i=0;i<p.length;i+=3){for(const[q,e]of[[p,1],[m,0]]){const X=q[i],Z=q[i+2];q[i]=X*c-Z*s*-1+dx*e;q[i+2]=-X*s+Z*c+dz*e}}};
    if(typeof at==='string')for(let i=2;i<p.length;i+=3)p[i]+=+at.slice(1);if(typeof at==='number')for(let i=2;i<p.length;i+=3)p[i]+=at;if(Array.isArray(at)){const a=at[2]/180*Math.PI;put(Math.sin(a),Math.cos(a),at[0],at[1])}else put(f[1],f[0],0,0);return[g,k]}));
-  const o=new T.Mesh(g,M);o.frustumCulled=false;o.renderOrder=1;o.onBeforeRender=()=>{SU.eye.value.copy(shore.eye).sub(o.position);M.uniformsNeedUpdate=true};grp.add(o);return{n,x,z,y:base,o,g,H,far:DRAW[n]&&!MK.FAR.includes(n)&&!CP.FAR.includes(n)&&!GI.FAR.includes(n)&&!PL.FAR.includes(n)&&!FI.FAR.includes(n)?4500:17000}});
+  const o=new T.Mesh(g,M);o.frustumCulled=false;o.renderOrder=1;o.onBeforeRender=()=>{SU.eye.value.copy(shore.eye).sub(o.position);M.uniformsNeedUpdate=true};grp.add(o);return{n,x,z,y:base,o,g,H,far:DRAW[n]&&!MK.FAR.includes(n)&&!CP.FAR.includes(n)&&!GI.FAR.includes(n)&&!PL.FAR.includes(n)&&!FI.FAR.includes(n)&&!RI.FAR.includes(n)&&!GG.FAR.includes(n)?4500:17000}});
  return{all,grp,cars,get tris(){return all.reduce((a,l)=>a+(l.o.visible?l.g.attributes.position.count/3:0),0)},update(s){for(const l of all){const d=Math.hypot(l.x-s.x,l.z-s.z);l.o.visible=d<l.far;l.o.position.set(l.x-s.x,.5+l.y-s.tide,l.z-s.z)}}}}
