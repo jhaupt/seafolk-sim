@@ -16,7 +16,9 @@ export const PORTS=[
  // out of Lake Montauk between the jetties, west along the shore, past the north end of Gardiners Island to Plum Gut. The five inside the inlet were set by hand
  {name:'Montauk',from:[-71.93022,41.07155],gates:[[-71.93329,41.07356,40],[-71.93557,41.07442,40],[-71.93705,41.07535,40],[-71.93779,41.07729,40],[-71.93828,41.08,50],[-71.94316,41.08204],[-71.95505,41.08204],[-71.97336,41.08204],[-71.99595,41.08204],[-72.01854,41.08204],[-72.04065,41.08276],[-72.05658,41.09482],[-72.07204,41.10635],[-72.09439,41.11535],[-72.10652,41.12454],[-72.11555,41.13138],[-72.13125,41.14327],[-72.15479,41.14615],[-72.17238,41.14615],[-72.19497,41.14615],[-72.20496,41.14597]]},
  // down Orient Harbor, past the end of Long Beach
- {name:'Orient',from:[-72.30805,41.1341],gates:[[-72.3112,41.13040],[-72.3122,41.12094]]}];
+ {name:'Orient',from:[-72.30805,41.1341],gates:[[-72.3112,41.13040],[-72.3122,41.12094]]},
+ // across Cutchogue Harbor and out between Nassau Point and Robins Island
+ {name:'New Suffolk',from:[-72.46585,40.9927],gates:[[-72.4605,40.9923,100],[-72.4555,40.9908],[-72.4495,40.9878],[-72.4460,40.9815],[-72.4405,40.9720]]}];
 const W=120,RAD=180/Math.PI;
 export function makeCourse(bay,way=WAY,ports=PORTS){
  const N=[],put=q=>{const[x,z]=bay.xz(q[0],q[1]);N.push({i:N.length,x,z,w:q[2]||W,adj:[],port:null});return N.length-1},link=(a,b)=>{N[a].adj.push(b);N[b].adj.push(a)};
@@ -30,7 +32,7 @@ export function makeCourse(bay,way=WAY,ports=PORTS){
  let px=null,pz=0;
  const o={nodes:N,best:{},on:true,from:'',
   // number the gates from a port, by its name, or from any other place: then both ends of the nearest leg are gate 1
-  start(x,z,name=''){const p=ports.find(p=>name.startsWith(p.name)&&name.includes('dock')||['Shelter Island','Orient'].includes(p.name)&&name.startsWith(p.name)),k=p?[p.first]:leg(x,z);o.from=p?p.name:name;o.root=p?N[p.first].from:[x,z];for(const g of N){g.num=0;g.prev=-1}
+  start(x,z,name=''){const p=ports.find(p=>name.startsWith(p.name)&&name.includes('dock')||['Shelter Island','Orient','New Suffolk'].includes(p.name)&&name.startsWith(p.name)),k=p?[p.first]:leg(x,z);o.from=p?p.name:name;o.root=p?N[p.first].from:[x,z];for(const g of N){g.num=0;g.prev=-1}
    let Q=k;Q.forEach(i=>N[i].num=1);while(Q.length){const R=[];for(const i of Q)for(const j of N[i].adj)if(!N[j].num){N[j].num=N[i].num+1;N[j].prev=i;R.push(j)}Q=R}
    o.first=k;o.reset()},
   reset(){o.at=-1;o.passed=[];o.t0=o.done=null;o.time=0;o.clean=true;o.next=o.first.slice();o.sig=(o.sig||0)+1},
