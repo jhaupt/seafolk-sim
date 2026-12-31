@@ -1,0 +1,7 @@
+// Weather by itself: nothing at all while it is off, and when it is on changes that are at least half an hour apart, with a wind that never jumps
+import{makeDrift}from'../site/drift.js';let x=7;const rnd=()=>(x=(x*16807)%2147483647)/2147483647;let bad=0;const ok=(n,v)=>{console.log(v?'ok  ':'FAIL',n);v||bad++};
+{const d=makeDrift(rnd),s={kn:8,from:225};let n=0;for(let t=0;t<864e3;t+=5)if(d.step(5,s,{sky:'Partly cloudy',kind:'Dry',summer:true,afternoon:true}))n++;ok('off: ten days without a change',!n&&s.kn===8&&s.from===225)}
+{const d=makeDrift(rnd),s={kn:8,from:225},now={sky:'Partly cloudy',kind:'Dry',summer:true};d.set(true);let last=0,least=1e9,jump=0,top=0,low=99,all={};for(let t=0;t<30*86400;t+=5){const h=t/3600%24;now.afternoon=h>12&&h<20;const k=s.kn,f=s.from,c=d.step(5,s,now);jump=Math.max(jump,Math.abs(s.kn-k),Math.abs(((s.from-f+540)%360)-180));top=Math.max(top,s.kn);low=Math.min(low,s.kn);
+  if(now.kind==='Squall'&&t-last>960)now.kind='Dry';if(c){least=Math.min(least,t-last);last=t;all[c]=(all[c]||0)+1;if(/Wet|Fog|Squall/.test(c))now.kind=c;else{now.kind='Dry';now.sky=c}}}
+ console.log('    ',all,'wind',low,'to',top);ok(`on: changes no closer than ${(least/60).toFixed(0)} minutes in thirty days`,least>=1790);ok(`the wind moves by ${jump} at most at a time`,jump<=1);ok('every kind comes, squalls rarely',all.Wet&&all.Fog&&all.Squall<30&&all.Clear)}
+console.log(bad?bad+' problems':'all good');process.exit(bad?1:0)
