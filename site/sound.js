@@ -9,7 +9,7 @@ export function makeSound(A,out=A.destination){
  // a loop of noise with no click where it joins
  const white=buf(5,d=>{for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const n=4000,e=d.length-n;for(let i=0;i<n;i++){const k=i/n;d[e+i]=d[e+i]*Math.sqrt(1-k)+d[i]*Math.sqrt(k)}});
  const master=A.createGain(),deck=A.createBiquadFilter();master.gain.value=.9;deck.type='lowpass';deck.frequency.value=9000;deck.connect(master).connect(out);
- const src=(b=white,loop=true,at=0)=>{const n=A.createBufferSource();n.buffer=b;n.loop=loop;if(loop){n.loopStart=4000/rate;n.start(at,1+Math.random()*3)}return n},filt=(t,f,Q=.7)=>{const n=A.createBiquadFilter();n.type=t;n.frequency.value=f;n.Q.value=Q;return n},gain=v=>{const n=A.createGain();n.gain.value=v;return n},chain=(...n)=>{for(let i=0;i<n.length-1;i++)n[i].connect(n[i+1]);return n[n.length-1]},to=(p,v,k)=>p.setTargetAtTime(v,A.currentTime,k);
+ const src=(b=white,loop=true,at=0)=>{const n=A.createBufferSource();n.buffer=b;n.loop=loop;if(loop){n.loopStart=4000/rate;n.loopEnd=b.duration;n.start(at,1+Math.random()*3)}return n},filt=(t,f,Q=.7)=>{const n=A.createBiquadFilter();n.type=t;n.frequency.value=f;n.Q.value=Q;return n},gain=v=>{const n=A.createGain();n.gain.value=v;return n},chain=(...n)=>{for(let i=0;i<n.length-1;i++)n[i].connect(n[i+1]);return n[n.length-1]},to=(p,v,k)=>p.setTargetAtTime(v,A.currentTime,k);
  const env=(g,t,a,v,d)=>{g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(1e-4,t+a+d)},pan=x=>{const n=A.createStereoPanner?A.createStereoPanner():gain(1);if(n.pan)n.pan.value=x;return n};
  // wind: a low rumble of air past the ears, no hiss
  const wind={lo:filt('lowpass',200,.3),g:gain(0)};chain(src(),filt('highpass',45),wind.lo,filt('lowpass',900,.3),wind.g,deck);
@@ -39,6 +39,8 @@ export function makeSound(A,out=A.destination){
  // rain: a hiss of many drops in the open, a dull drumming on the deck from below
  const wetS={f:filt('lowpass',5200,.3),h:filt('highpass',700,.4),g:gain(0)};chain(src(),wetS.h,wetS.f,wetS.g,master);
  const api={on:true,master,
+  // the branches everything runs through, for the check page to measure
+  bus:{wind:wind.g,ears:air[0].g,lapping:lap,'on deck':deck,motor:mot.g,pump:pumpG,master},
   // v: how much of it reaches you, 1 beside it. hz: what the way there leaves of its upper end. x: left to right
   pump(v,hz=5000,x=0){to(pumpG.gain,LOUD.pump*v,.12);to(pumpF.frequency,hz,.12);to(pumpP.pan||pumpP.gain,pumpP.pan?cl(x,-1,1):1,.1);api.hum=v},
   rain(v,in_){to(wetS.g.gain,LOUD.rain*Math.pow(v,.8)*(in_?.75:1),.5);to(wetS.f.frequency,in_?620:5200,.2);to(wetS.h.frequency,in_?120:700,.2)},
