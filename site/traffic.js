@@ -1,6 +1,6 @@
 // Other boats under way (Justine, 28 December 2026): the Port Jefferson ferry, the North Ferry between Greenport and Shelter Island, the South Ferry between Shelter Island and North Haven, a lobsterman at his pots, boats that sail or motor by, and in summer
 // kids in Optimist dinghies in the harbors. No graphics in here. World axes as in bay.js, headings as unit vectors, seconds.
-// Real: the ferries' routes and slips (OpenStreetMap), their crossing times, hourly boats in summer and every 90 minutes otherwise. Invented: the minutes of each departure, everything about the other boats.
+// Real: the ferries' routes and slips (OpenStreetMap), their crossing times, the Port Jefferson boats' timetable in summer, every 90 minutes otherwise. Invented: the minutes of the other departures, everything about the other boats.
 import {makeShips} from './ships.js';
 const cl=(x,a,b)=>x<a?a:x>b?b:x,ease=u=>{const f=.14;return u<=0?0:u>=1?1:u<f?u*u/(2*f*(1-f)):u>1-f?1-(1-u)**2/(2*f*(1-f)):(u-f/2)/(1-f)},hash=n=>{const s=Math.sin(n*12.9898)*43758.5453;return s-Math.floor(s)};
 // a smooth line through the points, with its length
@@ -14,6 +14,13 @@ const both=(P,m)=>back(back(P,m).reverse(),m).reverse();
 const BIG={len:91.4,beam:15.9,k:5,top:2.2},SMALL={len:39.6,beam:12.2,k:8,top:1.5};
 // Port Jefferson to Bridgeport. The slip is where the aerial photograph shows a ferry lying
 const PJ=route([[47934.8,1448.1],[47949,1471],[47990,1540],[48140,1740],[48390,2080],[48784,2652],[49583,3615],[49712,3744],[49783,3859],[49912,4286],[51600,8730],[57007,22956],[57200,23848],[57053,24823]]);
+// the same way from the second ramp, on the other side of the pier, where a second ferry spends the night. Its first meters are a guess
+const PJ2=route([[47974,1441.3],[47993,1470],[48043,1550],[48165,1750],[48390,2080],[48784,2652],[49583,3615],[49712,3744],[49783,3859],[49912,4286],[51600,8730],[57007,22956],[57200,23848],[57053,24823]]);
+// The company's own timetable (88844ferry.com, read on 31 December 2026 for Friday, 1 January 2027), which takes three boats: the hours at which each of the three leaves, from Port Jefferson and from Bridgeport in turn. The first two begin in Port Jefferson, the third in Bridgeport.
+// Which boat takes which sailing follows from 75 minutes for the crossing. The first ends its day in Bridgeport and is the third the next morning; the other two spend the night in Port Jefferson
+const LINES=[[6,7.5,9,10.5,12.25,13.75,15.25,17,18.75,20.25,22],[7,8.5,10,11.75,13.25,14.75,16.5,18.25,19.75,21.25],[6,8,9.5,11,12.75,14.25,15.75,17.5,19.25,20.75,22.25]].map((L,b)=>L.map((h,j)=>({t:h*3600,out:(j+(b===2))%2===0,two:b===1&&j===0||b===2&&j===L.length-1})));
+// boat i at t: the sailing it is on or has last made, and how long ago it left
+const sailing_=(i,t)=>{for(let d=Math.floor(t/86400),k=0;k<2;k++,d--){const L=LINES[((i-d)%3+3)%3],s=t-d*86400;for(let j=L.length-1;j>=0;j--)if(L[j].t<=s)return{...L[j],u:s-L[j].t}}return null};
 const NF=[both([[-11629,18349],[-11670,18341],[-11728,18330],[-11756,18320],[-11787,18296],[-11818,18257],[-11836,18216],[-11844,18164],[-11896,17598],[-11900,17511],[-11919,17218],[-11927,16966],[-11932,16940],[-11933,16919]],20.6),
  both([[-11630,18331],[-11677,18318],[-11724,18312],[-11758,18292],[-11782,18268],[-11810,18213],[-11823,18160],[-11835,18070],[-11888,17572],[-11899,17223],[-11895,17021],[-11880,16945],[-11874,16912],[-11911,16888]],20.6)].map(route);
 // the South Ferry between Shelter Island and North Haven, traced from the aerial photograph: the slips from where one lay, the way across of one from the wake of the one that was under way, of the other a guess
@@ -22,17 +29,23 @@ const SF=[both([[-15365,12162],[-15370,12123],[-15379,12073],[-15402,11983],[-15
 // where kids sail: name, x, z, how far the marks are from the middle. Which harbors have a class, and where, is invented
 export const CLASS=[['Port Jefferson Harbor',48760,2790,62],['Mt. Sinai Harbor',45600,2760,45],['Greenport',-11980,18030,60],['Dering Harbor',-12190,17010,45],['Great Peconic Bay',6950,560,70],['Sag Harbor',-17110,7860,45]];
 const POTS=[[45300,4700,43700,4950],[-22700,24900,-23900,24200]];
-export function makeTraffic({bay}){
+// rnd: where in their round the Port Jefferson ferries are is left to chance at every visit, up to an hour either way (Justine, 31 December 2026): the hours on the menu always begin at the same minute, and showed the same moment each time
+export function makeTraffic({bay,rnd=Math.random}){
+ let shift=(rnd()*2-1)*3600;
  const ships=makeShips();
  const F=[],pots=[];let T=0,key=null,year=1,seed=1;
  const box=(o,x,z,ux,uz)=>{o.x=x;o.z=z;o.ux=ux;o.uz=uz},ferry=(q,f)=>{const o={...q,l:q.len/2,w:q.beam/2,float:true,tie:false,x:0,z:0,ux:1,uz:0,v:0,late:0,go:1,fresh:true,...f};F.push(o);return o};
  for(let i=0;i<3;i++)ferry(BIG,{name:'PJ',i});for(let i=0;i<2;i++)ferry(SMALL,{name:'NF',i});for(let i=0;i<2;i++)ferry(SMALL,{name:'NF',i,south:1});
  // where a ferry is t seconds after midnight
  const harborT=4300/4.4,crossT=75*60,far=(PJ.L-4300)/(crossT-harborT);
- const place=(o,t)=>{if(o.name==='PJ'){const n=year===1?3:2;if(o.i>=n)return null;const C=180*60,u=((t-o.i*C/n)%C+C)%C,run=u=>u<harborT?4300*(u/harborT)**1.12:4300+(u-harborT)*far;
-   if(u<crossT){const s=run(u),d=PJ.dir(s,30);return[...PJ.at(s),...d,u<8]}if(u<90*60||u>=165*60){const s=u<90*60?PJ.L:0,d=PJ.dir(s,30);return[...PJ.at(s),...d]}
-   // coming in she turns in the harbor and backs into her slip: about 325 m off the slip (Justine, 31 December 2026)
-   const s=run(165*60-u),d=PJ.dir(s,30),a=Math.PI*cl((s-195)/260,0,1),e=a*a*(3-2*a/Math.PI)/Math.PI,c=Math.cos(e),q=Math.sin(e);return[...PJ.at(s),d[0]*c-d[1]*q,d[0]*q+d[1]*c]}
+ const place=(o,t)=>{if(o.name==='PJ'){t+=shift;const run=u=>u<harborT?4300*(u/harborT)**1.12:4300+(u-harborT)*far,
+    // coming in she turns in the harbor and backs into her slip: about 325 m off the slip (Justine, 31 December 2026)
+    // each keeps to the right of the line on the map, so that two that meet pass port to port
+    side=(R,s,d,g)=>{const p=R.at(s),m=g*Math.min(110,45*cl((s-450)/500,0,1)+65*cl((s-4300)/2500,0,1))*cl((R.L-s-200)/1500,0,1);return[p[0]-d[1]*m,p[1]+d[0]*m]},
+    sail=(R,out,u)=>{if(out||u>=crossT){const s=out?u<crossT?run(u):R.L:0,d=R.dir(s,30);return[...side(R,s,d,out?1:0),...d,out&&u<8]}const s=run(crossT-u),d=R.dir(s,30),a=Math.PI*cl((s-195)/260,0,1),e=a*a*(3-2*a/Math.PI)/Math.PI,c=Math.cos(e),q=Math.sin(e);return[...side(R,s,d,-1),d[0]*c-d[1]*q,d[0]*q+d[1]*c]};
+   if(year===1){const q=sailing_(o.i,t);return sail(q.two?PJ2:PJ,q.out,q.u)}
+   // out of season two boats, every 90 minutes; the minutes are invented
+   if(o.i>1)return null;const C=180*60,u=((t-o.i*C/2)%C+C)%C;return u<90*60?sail(PJ,true,u):sail(PJ,false,u-90*60)}
   const R=(o.south?SF:NF)[o.i],C=(o.south?24:30)*60,u=((t+o.i*C/2)%C+C)%C,X=(o.south?5:7.5)*60,s=u<X?R.L*ease(u/X):u<C/2?R.L:u<C/2+X?R.L*(1-ease((u-C/2)/X)):0;const d=R.dir(s);return[...R.at(s),d[0],d[1]]};
  // is she in the way during the next minute
  const ahead=(o,t,h)=>{for(let q=4;q<=(o.k===5?72:44);q+=4){const p=place(o,t+q);if(!p)return false;const dx=h.x-p[0],dz=h.z-p[1],a=dx*p[2]+dz*p[3],b=-dx*p[3]+dz*p[2];if(Math.abs(a)<o.l+22&&Math.abs(b)<o.w+(o.k===5?14:10))return true}return false};
@@ -64,7 +77,7 @@ export function makeTraffic({bay}){
   slips.push({x:47947.9,z:1401.7,ux:.55,uz:.835,len:1,beam:1.12,deck:2.1,bare:1})}
  let had=-1;const docked=()=>{had=bay.boats.length;for(let i=slips.length-1;i>=0;i--)if(slips[i].lies)slips.splice(i,1);for(const o of bay.boats)if(o.k===9||o.k===12){const h=g=>bay.height(o.x+g*o.ux*(o.l+17),o.z+g*o.uz*(o.l+17)),g=h(1)>h(-1)?-1:1;slips.push({x:o.x-g*o.ux*(o.l+1.6),z:o.z-g*o.uz*(o.l+1.6),ux:g*o.ux,uz:g*o.uz,len:1,beam:o.beam/12+.12,deck:1.9,bare:1,lies:1})}
  for(const g of slips)g.land=Math.min(4.2,Math.max(2.3,bay.height(g.x-g.ux*18.5,g.z-g.uz*18.5)+.12))};docked();
- const extra=[],api={F,S,extra,pots,slips,ships,get classes(){return classes},POTS,
+ const extra=[],api={F,S,extra,place,get shift(){return shift},set shift(v){shift=v},pots,slips,ships,get classes(){return classes},POTS,
   // what she can run into, for bay.solids: the ferries and the ships
   near(x,z,r){return[...F.filter(o=>!o.away&&Math.hypot(o.x-x,o.z-z)<r+o.l),...ships.near(x,z,r),...extra.filter(o=>o.solid&&Math.hypot(o.x-x,o.z-z)<r+o.l)]},
   season(n){year=n;key=null},
@@ -74,9 +87,9 @@ export function makeTraffic({bay}){
    const c0=Math.cos(s.psi*Math.PI/180),s0=Math.sin(s.psi*Math.PI/180),h={x:s.x,z:s.z,ux:-s0,uz:c0,v:Math.hypot(s.ug,s.vg)};
    if(key!==k||off>90&&!F.some(o=>!o.away&&Math.hypot(o.x-s.x,o.z-s.z)<2500)&&!ships.L.some(o=>!o.away&&Math.hypot(o.x-s.x,o.z-s.z)<8000)){this.skip=true;if(key!==k)for(const o of F){o.late=0;o.fresh=true}T=sec;if(key!==k)hour=-1;this.set=key!==k;key=k}
    // she has been put somewhere else, or the clock was set: a ferry that would be on top of her or coming at her starts that much later, so that it is well clear
-   const far_=Math.hypot(s.x-(this.hx??1e9),s.z-(this.hz??0))>40;this.hx=s.x;this.hz=s.z;ships.update(T,dt,h,far_||F[0].fresh||this.skip,this.set);this.set=this.skip=false;if(far_||F[0].fresh)for(const o of F){if(!place(o,T-o.late))continue;const close=()=>{const p=place(o,T-o.late);return Math.hypot(p[0]-h.x,p[1]-h.z)<o.l+60||ahead(o,T-o.late,h)};for(let i=0;i<60&&close();i++){o.late+=20;o.fresh=true}}
+   const gone_=Math.hypot(s.x-(this.hx??s.x),s.z-(this.hz??s.z)),far_=this.hx===undefined||gone_>40;if(gone_>1000)shift=(rnd()*2-1)*3600;this.hx=s.x;this.hz=s.z;ships.update(T,dt,h,far_||F[0].fresh||this.skip,this.set);this.set=this.skip=false;if(far_||F[0].fresh)for(const o of F){if(!place(o,T-o.late))continue;const close=()=>{const p=place(o,T-o.late);return Math.hypot(p[0]-h.x,p[1]-h.z)<o.l+60||ahead(o,T-o.late,h)};for(let i=0;i<60&&close();i++){o.late+=20;o.fresh=true}}
    for(const o of F){const p0=place(o,T-o.late);if(!p0){o.away=true;continue}o.away=false;const hold=ahead(o,T-o.late,h);o.go+=cl((hold?0:o.late>1?1.12:1)-o.go,-dt*.10,dt*.07);if(hold&&!o.held&&o.go>.8&&o.v>1)o.horn=5;o.held=hold;o.late+=dt*(1-o.go);if(o.late<0)o.late=0;const p=place(o,T-o.late);
-    const v=dt?Math.hypot(p[0]-o.x,p[1]-o.z)/dt:0;o.back=(p[0]-o.x)*p[2]+(p[1]-o.z)*p[3]<0;if(o.v<.03&&v>=.03&&!o.fresh&&(o.k===8||Math.hypot(p[0]-PJ.at(0)[0],p[1]-PJ.at(0)[1])<20))o.horn=1;o.v=o.fresh||v>25?0:v;o.fresh=false;box(o,p[0],p[1],p[2],p[3])}
+    const v=dt?Math.hypot(p[0]-o.x,p[1]-o.z)/dt:0;o.back=(p[0]-o.x)*p[2]+(p[1]-o.z)*p[3]<0;if(o.v<.03&&v>=.03&&!o.fresh&&(o.k===8||Math.hypot(p[0]-PJ.at(0)[0],p[1]-PJ.at(0)[1])<60))o.horn=1;o.v=o.fresh||v>25?0:v;o.fresh=false;box(o,p[0],p[1],p[2],p[3])}
    const H=Math.floor(T/5400)+day.getUTCDate()*16;if(H!==hour){hour=H;school(H)}
    // the small boats keep clear of the ferries as well. Hers comes first, so that she always has the last word
    const big=[...F,...ships.L].filter(o=>!o.away&&Math.hypot(o.x-s.x,o.z-s.z)<4500).map(o=>({x:o.x,z:o.z,ux:o.ux,uz:o.uz,v:o.v,L:o.l,W:o.w})),near=(o,R)=>{const a=shun(o,h,42*R+h.v*9);for(const f of big){const b=shun(o,f,f.L+30*R);if(b&&(!a||b[2]>a[2]))return b}return a};
