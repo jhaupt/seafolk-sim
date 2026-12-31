@@ -30,7 +30,14 @@ export const PORTS=[
  // from the cove north of Robins Island to New Suffolk's way
  {name:'Robins Island',on:['New Suffolk',2,3],from:[-72.4672,40.9805],gates:[[-72.4650,40.9853],[-72.4585,40.9851],[-72.4545,40.9868]]},
  // from the south side of Great Gull down to the way from Fishers Island
- {name:'Great Gull Island',on:['Fishers Island',11,12],from:[-72.1160,41.1975],gates:[[-72.1140,41.1935],[-72.1130,41.1850]]}];
+ {name:'Great Gull Island',on:['Fishers Island',11,12],from:[-72.1160,41.1975],gates:[[-72.1140,41.1935],[-72.1130,41.1850]]},
+ // north through the canal between the jetties, along the dredged channel and up to the way across Great Peconic Bay
+ {name:'Shinnecock Canal',from:[-72.50193,40.8922],gates:[[-72.50287,40.89598,24],[-72.50320,40.89725,24],[-72.50363,40.89904,50],[-72.50444,40.90189,70],[-72.5040,40.9070,100],[-72.5010,40.9160]]},
+ {name:'North Sea Harbor',from:[-72.4130,40.9575],gates:[[-72.4247,40.9599]]},
+ // north to Gardiners Bay, past the shoals west of Cartwright; found by the tool
+ {name:'Acabonack Harbor',on:['Gardiners Island',0,1],from:[-72.1225,41.0220],gates:[[-72.1258,41.0259],[-72.1284,41.0336],[-72.1274,41.0410],[-72.1272,41.0514],[-72.1285,41.0660],[-72.1325,41.0785]]},
+ // around Goff Point and north to Montauk's way; found by the tool
+ {name:'Napeague Harbor',on:['Montauk',10,11],from:[-72.0680,41.0195],gates:[[-72.0613,41.0248,115],[-72.0602,41.0275],[-72.0585,41.0336],[-72.0585,41.0458],[-72.0585,41.0590],[-72.0585,41.0730]]}];
 const W=120,RAD=180/Math.PI;
 export function makeCourse(bay,way=WAY,ports=PORTS){
  const N=[],put=q=>{const[x,z]=bay.xz(q[0],q[1]);N.push({i:N.length,x,z,w:q[2]||W,adj:[],port:null});return N.length-1},link=(a,b)=>{N[a].adj.push(b);N[b].adj.push(a)};
@@ -44,7 +51,7 @@ export function makeCourse(bay,way=WAY,ports=PORTS){
  let px=null,pz=0;
  const o={nodes:N,best:{},on:true,from:'',
   // number the gates from a port, by its name, or from any other place: then both ends of the nearest leg are gate 1
-  start(x,z,name=''){const p=ports.find(p=>name.startsWith(p.name)&&name.includes('dock')||['Shelter Island','Orient','New Suffolk','Smith Cove','Northwest Harbor','Gardiners Island','Plum Island','Fishers Island','Robins Island','Great Gull Island'].includes(p.name)&&name.startsWith(p.name)),k=p?[p.first]:leg(x,z);o.from=p?p.name:name;o.root=p?N[p.first].from:[x,z];for(const g of N){g.num=0;g.prev=-1}
+  start(x,z,name=''){const p=ports.find(p=>name.startsWith(p.name)&&/dock|bulkhead/.test(name)||['Shelter Island','Orient','New Suffolk','Smith Cove','Northwest Harbor','Gardiners Island','Plum Island','Fishers Island','Robins Island','Great Gull Island','North Sea Harbor','Acabonack Harbor','Napeague Harbor'].includes(p.name)&&name.startsWith(p.name)),k=p?[p.first]:leg(x,z);o.from=p?p.name:name;o.root=p?N[p.first].from:[x,z];for(const g of N){g.num=0;g.prev=-1}
    let Q=k;Q.forEach(i=>N[i].num=1);while(Q.length){const R=[];for(const i of Q)for(const j of N[i].adj)if(!N[j].num){N[j].num=N[i].num+1;N[j].prev=i;R.push(j)}Q=R}
    o.first=k;o.reset()},
   reset(){o.at=-1;o.passed=[];o.t0=o.done=null;o.time=0;o.clean=true;o.next=o.first.slice();o.sig=(o.sig||0)+1},

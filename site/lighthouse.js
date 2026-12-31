@@ -15,6 +15,7 @@ import * as PL from './plum.js';
 import * as FI from './fishers.js';
 import * as RI from './robins.js';
 import * as GG from './greatgull.js';
+import * as CN from './canal.js';
 import {LOT} from './cars.js';
 export const W=[.90,.89,.85],BLACK=[.085,.085,.095],RUST=[.20,.14,.11],GRAN=[.56,.47,.37],GREY=[.50,.49,.47],TRIM=[.88,.87,.83],ROOF=[.36,.32,.28],SLATE=[.15,.15,.17],PANE=[.09,.12,.15],LAMP=[.70,.78,.80],IRON=[.16,.16,.17],COPPER=[.30,.42,.37];
 // name, x, z, height of the ground, which way the front looks (world x west, z north)
@@ -57,9 +58,9 @@ export function prepare(bay,town){// before the docks and houses are drawn: rock
  for(const[a,b,x,z,h]of FI.LAMPS)for(const l of bay.lights)if(Math.hypot(l.x-a,l.z-b)<3){l.x=x;l.z=z;l.h=h}
  // the plain round pavilion that stood for the carousel
  town.harbor.tanks=town.harbor.tanks.filter(q=>Math.hypot(q[0]+11678,q[1]-18508.3)>2);
- const h=town.houses,S=town.size,gone=[...GP.GONE,...PJ.GONE,...SI.GONE,...SG.GONE,...MK.GONE,...OR.GONE,...NS.GONE,...CP.GONE,...GI.GONE,...PL.GONE,...FI.GONE,...RI.GONE,...GG.GONE,[-24289,26516,7],[-24284,26517,7],[52025,4636,7],[-4569,16667,5]];for(const[a,c,o,m]of town.houseSquares)for(let i=o;i<o+m;i++){const x=a*S+h.x[i]/50,z=c*S+h.z[i]/50;if(gone.some(g=>Math.hypot(x-g[0],z-g[1])<g[2]))h.w[i]=h.d[i]=h.h[i]=0}
+ const h=town.houses,S=town.size,gone=[...GP.GONE,...PJ.GONE,...SI.GONE,...SG.GONE,...MK.GONE,...OR.GONE,...NS.GONE,...CP.GONE,...GI.GONE,...PL.GONE,...FI.GONE,...RI.GONE,...GG.GONE,...CN.GONE,[-24289,26516,7],[-24284,26517,7],[52025,4636,7],[-4569,16667,5]];for(const[a,c,o,m]of town.houseSquares)for(let i=o;i<o+m;i++){const x=a*S+h.x[i]/50,z=c*S+h.z[i]/50;if(gone.some(g=>Math.hypot(x-g[0],z-g[1])<g[2]))h.w[i]=h.d[i]=h.h[i]=0}
  for(const l of bay.lights)if(Math.hypot(l.x-52026,l.z-4664)<5){l.x=52025;l.z=4640}else if(Math.hypot(l.x+54093,l.z-15061)<5){l.x=-54074.6;l.z=15100.9}}
-const DRAW={...GP.DRAW,...PJ.DRAW,...SI.DRAW,...SG.DRAW,...MK.DRAW,...OR.DRAW,...NS.DRAW,...CP.DRAW,...GI.DRAW,...PL.DRAW,...FI.DRAW,...RI.DRAW,...GG.DRAW},TOWN=()=>[...GP.TOWN,...PJ.TOWN,...SI.TOWN,...SG.TOWN,...MK.TOWN,...OR.TOWN,...NS.TOWN,...CP.TOWN,...GI.TOWN,...PL.TOWN,...FI.TOWN,...RI.TOWN,...GG.TOWN];
+const DRAW={...GP.DRAW,...PJ.DRAW,...SI.DRAW,...SG.DRAW,...MK.DRAW,...OR.DRAW,...NS.DRAW,...CP.DRAW,...GI.DRAW,...PL.DRAW,...FI.DRAW,...RI.DRAW,...GG.DRAW,...CN.DRAW},TOWN=()=>[...GP.TOWN,...PJ.TOWN,...SI.TOWN,...SG.TOWN,...MK.TOWN,...OR.TOWN,...NS.TOWN,...CP.TOWN,...GI.TOWN,...PL.TOWN,...FI.TOWN,...RI.TOWN,...GG.TOWN,...CN.TOWN];
 export function drawLights({PIC,U,bay,shore,out,sun}){
  const words=new T.CanvasTexture(GP.letters(r=>{PJ.words(r);SG.words(r)}));words.anisotropy=4;const SU={...shore.SU,sun:{value:sun},eye:{value:new T.Vector3()},dusk:U.dusk,words:{value:words}},grp=new T.Group();out.add(grp);
  const M=new T.ShaderMaterial({uniforms:SU,side:T.DoubleSide,vertexShader:`attribute vec3 nm,tc;attribute vec4 pt;uniform vec3 eye;varying vec3 v,q,l,cl,N;varying float far,kd;${PLACE}void main(){kd=pt.x;cl=tc;l=position;N=mat3(modelMatrix)*nm;N=nm;v=position-eye;q=position;gl_Position=place(vec4(position,1.));${PULL}}`,

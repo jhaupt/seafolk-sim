@@ -11,7 +11,7 @@ CA=os.path.join(os.path.dirname(os.path.abspath(__file__)),'.cache'); R=6378137;
 mx=lambda lo:math.radians(lo)*R; my=lambda la:math.log(math.tan(math.pi/4+math.radians(la)/2))*R
 class Port:
     """name of the photograph, its box; FIXED docks, FLOAT and FING floats (from, to, width in meters), ROCK, PILES, SLIPS (a row: from, to, length of the slips in meters, side 1, -1 or 2 for both),
-    LIE boats alongside (from, to, beam, kind: 0 motor yacht, 1 sailboat, 10 and 11 the same on a mooring, 6 dragger, 4 barge), WALL bulkheads, BARE paved ground, AWAY boats under way, BOX what was traced (one box or a list), DIG water the chart does not have (polygon, depth),
+    LIE boats alongside (from, to, beam, kind: 0 motor yacht, 1 sailboat, 10 and 11 the same on a mooring, 6 dragger, 4 barge), WALL bulkheads (CLEAR: they replace the chart's in BOX), BARE paved ground, AWAY boats under way, BOX what was traced (one box or a list), DIG water the chart does not have (polygon, depth),
     MOOR where to look for boats on moorings (everywhere if not given),
     OVER: how much brighter than the water around it a boat on a mooring is, where the water is bright too (112 out of 255 if not given),
     NARROW keeps boats in slips clear of narrow fixed docks too,
@@ -22,7 +22,7 @@ class Port:
     def __init__(s,name,box,**t):
         s.name,s.box=name,box; s.W0,s.N0=mx(box[0]),my(box[3]); s.GP=PX*math.cos(math.radians((box[1]+box[3])/2)); s.im=None
         for k in 'FIXED FLOAT FING ROCK PILES SLIPS LIE WALL BARE AWAY DIG FLAT'.split(): setattr(s,k,t.pop(k,[]))
-        s.BOX,s.BERTH,s.MOOR,s.NARROW=t.pop('BOX'),t.pop('BERTH'),t.pop('MOOR',None),t.pop('NARROW',False); s.DRY=t.pop('DRY',False); s.OVER=t.pop("OVER",None); s.HIGH=t.pop("HIGH",.6); s.BOX=[s.BOX] if s.BOX and not isinstance(s.BOX,list) else s.BOX; assert not t,t
+        s.BOX,s.BERTH,s.MOOR,s.NARROW=t.pop('BOX'),t.pop('BERTH'),t.pop('MOOR',None),t.pop('NARROW',False); s.DRY=t.pop('DRY',False); s.OVER=t.pop("OVER",None); s.HIGH=t.pop("HIGH",.6); s.CLEAR=t.pop('CLEAR',False); s.BOX=[s.BOX] if s.BOX and not isinstance(s.BOX,list) else s.BOX; assert not t,t
     def lonlat(s,u,v): return math.degrees((s.W0+u*PX)/R),math.degrees(2*math.atan(math.exp((s.N0-v*PX)/R))-math.pi/2)      # a pixel of the photograph
     def uv(s,lon,lat): return (mx(lon)-s.W0)/PX,(s.N0-my(lat))/PX
     def ring(s,g): return [s.lonlat(*q) for q in g]
@@ -42,7 +42,7 @@ class Port:
         w=lambda u,v:tuple(float(q) for q in xy(*T.lonlat(u,v)))
         uv=lambda x,z:T.uv(M['lon0']-x/M['kx'],M['lat0']+z/M['kz'])
         def inbox(s): u,v=uv((s[1]+s[3])/2,(s[2]+s[4])/2); return any(b[0]<u<b[2] and b[1]<v<b[3] for b in BOX)
-        n0=len(SEG); SEG[:]=[s for s in SEG if not(s[0] in(0,1,3,4) and inbox(s))]; gone=n0-len(SEG); n0=len(SEG)
+        n0=len(SEG); SEG[:]=[s for s in SEG if not(s[0] in((0,1,2,3,4) if T.CLEAR else (0,1,3,4)) and inbox(s))]; gone=n0-len(SEG); n0=len(SEG)
         def seg(k,a,b,c,d,wd,top): p,q=w(a,b),w(c,d); SEG.append([k,*map(r1,(*p,*q)),wd,r1(top),r1(top)]+([r1(H+1.7)] if k==4 else []))
         for q in T.FIXED: seg(0,*q,H+1.2)
         for q in T.FLOAT: seg(4,*q,.5)
