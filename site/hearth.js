@@ -1,6 +1,6 @@
 // The fire in the saloon's wood stove and the television on the bulkhead beside it (Justine, 30 December 2026). Both go on and off when you point at them and pull, like the doors. Point at the television and a strip on its screen has the volume, down to nothing.
 // Neither is part of the boat's design file: the stove is, its fire is drawn behind the arched pane that its door already has. The television is only here.
-// The film is a file of its own and runs from the moment you come aboard, wherever you are (Justine, 31 December 2026). Its pictures go to the graphics chip only while someone can see them. Where it comes from: docs/TELEVISION.md.
+// The film is a file of its own and runs from the moment you come aboard, wherever you are (Justine, 31 December 2026). Its pictures go to the graphics chip only while someone is near enough to see them, through a window too. Before the first click or pull it runs without sound, as browsers want it. Where it comes from: docs/TELEVISION.md.
 import * as T from 'three';
 import {MeshBVH} from 'three-mesh-bvh';
 // measured in the boat file. The pane: x0,y0 to x1,y1, the arch springs at y1-arch, on the face of the door. The television: middle, size, the bulkhead behind it
@@ -76,8 +76,8 @@ void main(){float asp=${((TV.w-.024)/(TV.h-.03)).toFixed(4)};vec2 u=vec2((q.x-.5
   // below: someone is inside the boat. open: how much of the cabin's sound comes out through the hatch to where they are, 0 with it closed. hatch: where that is. pan: how far to the right of the way they look a place is
   step(dt,{below,open=0,hatch,head,pan,au}){alive=performance.now();wait-=dt;fu.t.value=(fu.t.value+dt)%1000;fu.lit.value=stove.t;if(!A&&au?.A)wire(au);
    const t=fu.t.value,F=.80+.13*Math.sin(t*7.3+Math.sin(t*3.1)*2)+.09*Math.sin(t*13.7+1.3)+.07*Math.sin(t*2.3),here=below,out=!below&&open>.0005;
-   if(tv.to&&A&&!api.broken)start();else if(!film.paused)film.pause();
-   const got=film.readyState>=2,c=Math.floor(film.currentTime*24);if(got&&(here||out)&&c!==shown){shown=c;tex.needsUpdate=true;ready=true}
+   if(api.mute&&wired&&navigator.userActivation?.isActive){film.muted=api.mute=false}if(tv.to&&!api.broken)start();else if(!film.paused)film.pause();
+   const got=film.readyState>=2,c=Math.floor(film.currentTime*24);if(got&&(here||out||q.set(TV.x,TV.y,z0).distanceTo(head)<30)&&c!==shown){shown=c;tex.needsUpdate=true;ready=true}
    const on=tv.t*(ready?1:0);vu.on.value=on;vu.standby.value=tv.to&&!api.broken?0:1;const L=(LEVEL.charCodeAt(Math.floor(film.currentTime*2)%LEVEL.length)-48)/62||0;
    U.glo.value[0].set(0,(P.y0+P.y1)/2+.01,P.z-.02,.62*F*stove.t);U.glo.value[1].set(TV.x,TV.y,z0-.01,.9*L*on);
    {const o=strip.material.opacity,w=now()<until?1:0;strip.material.opacity=o+Math.max(-dt*3,Math.min(dt*9,w-o));strip.visible=strip.material.opacity>.01;if(strip.visible)draw()}
