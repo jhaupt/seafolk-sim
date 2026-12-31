@@ -32,13 +32,14 @@ export function makeBay(buf){
   for(const s of L){const[k,x,z,X,Z,w,top]=s;if(k===3)continue;if(k===1){cells(x,z,X,Z,6,c=>into(W,c,s));continue}if(k===5){const o={x,z,r:w>.5?.85:w/2,top};cells(x,z,x,z,1,c=>into(U,c,o));continue}
   const l=Math.hypot(X-x,Z-z)||.01,o={x:(x+X)/2,z:(z+Z)/2,ux:(X-x)/l,uz:(Z-z)/l,l:l/2,w:w/2,top,top2:s[7]??top,float:k===4,tie:k!==6,k};cells(x,z,X,Z,w/2+1,c=>into(U,c,o))}};
  // boats and barges, as harbor.py lists them: [x, z, length, beam, direction, kind]; kinds: 0 1 on a mooring, 2 3 in a slip, 4 barge, 5 ferry, 6 dragger, 8 the Coast Guard's cutter, 9 Plum Island's ferry, 12 Fishers Island's. The boats closest to WORK become lobster boats, kind 7: which ones is invented
- b.boats=[];b.addBoats=L=>{for(const[x,z,len,beam,a,k]of L){if(k===5)continue; // the ferry comes and goes, see traffic.js
- const o={x,z,len,beam,k:k===2&&len>8&&len<18&&(x*3|0)%3===0?3:k,ux:Math.cos(a),uz:Math.sin(a),l:len/2,w:beam/2,top:2,float:true,tie:false};o.rank=(Math.sin((b.boats.length+1)*12.9898)*43758.5453%1+1)%1;b.boats.push(o);cells(x-len/2,z,x+len/2,z,len/2,c=>into(U,c,o))}
-  for(const[x,z]of WORK){let m=null,d=60;for(const o of b.boats){const e=Math.hypot(o.x-x,o.z-z);if((o.k===2||o.k===3)&&o.len>8.5&&e<d){d=e;m=o}}if(m){m.k=7;m.len=Math.min(m.len,11);m.l=m.len/2;m.beam=m.len*.35;m.w=m.beam/2}}b.crowd(b.time||1);return b.boats};
+ b.boats=[];b.addBoats=L=>{for(const[x,z,len,beam,a,k,up,wrap]of L){if(k===5)continue; // the ferry comes and goes, see traffic.js
+ const o={x,z,len,beam,k:k===2&&!up&&len>8&&len<18&&(x*3|0)%3===0?3:k,ux:Math.cos(a),uz:Math.sin(a),l:len/2,w:beam/2,top:2,float:!up,tie:false};if(up){o.up=up;o.wrap=wrap;o.top=up+1.2}o.rank=(Math.sin((b.boats.length+1)*12.9898)*43758.5453%1+1)%1;b.boats.push(o);cells(x-len/2,z,x+len/2,z,len/2,c=>into(U,c,o))}
+  for(const[x,z]of WORK){let m=null,d=60;for(const o of b.boats){const e=Math.hypot(o.x-x,o.z-z);if((o.k===2||o.k===3)&&!o.up&&o.len>8.5&&e<d){d=e;m=o}}if(m){m.k=7;m.len=Math.min(m.len,11);m.l=m.len/2;m.beam=m.len*.35;m.w=m.beam/2}}b.crowd(b.time||1);return b.boats};
  const WORK=[[-11727,18359],[-11730,18393],[-11808,18424],[-11844,18355],[45462,3120],[45520,3060],[46630,970]];
  // how full the harbors are (Justine, 28 December 2026): full in summer, half in spring and fall, and in winter nothing on a mooring or in a slip but the work boats. n is the season, spring 0 to winter 3.
  // No boat turns up where she lies or right beside her: it stays away until the season changes again
- b.crowd=(n,x=1e9,z=0)=>{b.time=n;for(const o of b.boats)o.gone=o.k<4&&(n===3||o.rank>.82||n===0&&o.rank>.41||n===2&&o.rank<.41||Math.hypot(o.x-x,o.z-z)<o.l+13)};
+ // Those ashore (up: how high) are there in winter, some of them in spring and fall, few in summer; wrap: under white wrap, drawn by waterside.js, only in winter
+ b.crowd=(n,x=1e9,z=0)=>{b.time=n;for(const o of b.boats)o.gone=o.up?o.k<4&&(o.wrap?n!==3:n===1?o.rank>.5:n!==3&&o.rank>.75):o.k<4&&(n===3||o.rank>.82||n===0&&o.rank>.41||n===2&&o.rank<.41||Math.hypot(o.x-x,o.z-z)<o.l+13)};
  // is there stone here: a breakwater, or a charted rock or wreck
  b.stone=(x,z)=>{const k=key(Math.floor(x/Q),Math.floor(z/Q));for(const r of R.get(k)||[])if(Math.hypot(x-r[0],z-r[1])<6)return true;for(const s of W.get(k)||[]){const dx=s[3]-s[1],dz=s[4]-s[2],t=cl(((x-s[1])*dx+(z-s[2])*dz)/(dx*dx+dz*dz||1),0,1);if(Math.hypot(x-s[1]-dx*t,z-s[2]-dz*t)<s[5]/2+3)return true}return false};
  // how far the wind has blown over open water before it gets here

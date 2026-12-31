@@ -26,9 +26,11 @@ BARE=[[(1300,2075),(1500,2005),(1500,1905),(1600,1855),(1682,1855),(1700,1905),(
  [(2090,1600),(2060,1500),(2110,1440),(2250,1440),(2330,1500),(2370,1570),(2310,1600),(2300,1640),(2240,1650),(2150,1660),(2125,1550)],      # behind the wharves
  [(2370,1195),(2500,1170),(2560,1235),(2790,1230),(2790,1330),(2735,1400),(2500,1330),(2500,1440),(2480,1500),(2380,1480),(2350,1350)],      # the shipyard
  [(2420,1110),(2540,1035),(2700,1070),(2690,1130),(2540,1105),(2470,1170)]]
+BARE+=[[(2135,1513),(2205,1513),(2205,1579),(2223,1713),(2170,1713),(2144,1579)],[(2327,1353),(2453,1353),(2453,1480),(2371,1540),(2327,1513)],[(1994,1480),(2089,1480),(2084,1546),(1998,1533)]]      # the lot on the first wharf, the shipyard's ground, the lot behind the park
 AWAY=[(2824,2119),(2133,2091)]                                                           # under way when the photograph was taken
 CAROUSEL=(1826,1561)
-PORT=Port('greenport',(-72.3710,41.0940,-72.3440,41.1080),FIXED=FIXED,FLOAT=FLOAT,FING=FING,ROCK=ROCK,PILES=PILES,SLIPS=SLIPS,LIE=LIE,BARE=BARE,AWAY=AWAY,BOX=(1480,440,2950,2300),
+DIG=[([(1780,1698),(1826,1725),(1944,1666),(1926,1608),(1955,1598),(1975,1656),(2092,1609),(2102,1630),(1974,1686),(1956,1670),(1950,1686),(1826,1750),(1769,1719)],2.6)]      # deep right up to the quay of Mitchell Park, whose face site/waterside.js draws: the depth is a guess
+PORT=Port('greenport',(-72.3710,41.0940,-72.3440,41.1080),FIXED=FIXED,FLOAT=FLOAT,FING=FING,ROCK=ROCK,PILES=PILES,SLIPS=SLIPS,LIE=LIE,BARE=BARE,AWAY=AWAY,DIG=DIG,BOX=(1480,440,2950,2300),
  BERTH=(1690,1999,1912,2117,6.5,.671,-1,1))                                                    # on the north side of the railroad dock
 def red(p,where):      # does the photograph show a red roof there? The shipyard's sheds have them
     im=PORT.photo(); c=p.representative_point(); u,v=PORT.uv(*where(c.x,c.y))

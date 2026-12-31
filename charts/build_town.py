@@ -12,6 +12,7 @@ from scipy import ndimage as ND
 from shapely.geometry import Polygon,LineString,shape,box
 from shapely import affinity
 from shapely.strtree import STRtree
+from shapely import points
 import importlib.util
 H=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,H); CA=os.path.join(H,'.cache'); D=os.path.join(H,'data')
 M=json.loads(gzip.decompress(open(os.path.join(H,'..','site','map.bin'),'rb').read())[8:].split(b'"neck"')[0].rstrip(b',')+b'}')
@@ -44,6 +45,9 @@ def rects(p,deep=0):
         if best[0]<m.area*.92: return [r for q in best[1:] for t in(getattr(q,'geoms',[q])) if t.geom_type=='Polygon' and t.area>8 for r in rects(t,deep+1)]
     o=c.mean(0); w,d,v=(la,lb,a) if la>=lb else (lb,la,b); k=math.sqrt(max(.6,min(1,p.area/m.area))); return [(o[0],o[1],w*k,d*k,math.atan2(v[1],v[0])%math.pi)]
 from greenport import greenport,red
+# heights and roofs measured in the laser survey: charts/laser/heights.py
+LZ=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'laser/heights.json'))); LT=STRtree(points([q[0] for q in LZ],[q[1] for q in LZ]))
+def laser(x,z,k): i=LT.nearest(points(x,z)); q=LZ[i]; return (q[2],q[3]) if k in(0,1,2) and math.hypot(q[0]-x,q[1]-z)<.05 else None
 E_={}
 for p in sorted(glob.glob(CA+'/osm/b*.json')):
     for e in json.load(open(p))['elements']: E_[(e['type'],e['id'])]=e
@@ -71,6 +75,9 @@ for e in E_.values():
         rr=rects(p) if p.geom_type=='Polygon' else [q for u in p.geoms for q in rects(u)]
         big=max((w*d for _,_,w,d,_ in rr),default=0); two=(e['id']*2654435761>>7)%100<55
         for x,z,w,d,a in rr:
+            ms=laser(x,z,k)
+            if ms:      # wall height and roof measured
+                wh,t=ms; y=floor_(x,z); BL.append((x,z,*((w,d,a) if t!=1 else (d,w,(a+math.pi/2)%math.pi)),max(y,1.9),wh,2 if t==2 and k==0 else 0 if t<2 and k==2 else k)); continue
             wh=h or {0:(5.4 if two and big>70 else 3.1) if w*d>.5*big else 3.0,1:2.4,2:4.5 if p.area<900 else 6.5,3:2.6,4:4.2,5:6.,6:7.5 if p.area>900 else 5.}[k]
             y=floor_(x,z); BL.append((x,z,w,d,a,max(y,1.9),wh,k))
         FP.append(p.buffer(2.0))

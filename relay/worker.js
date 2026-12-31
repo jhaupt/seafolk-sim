@@ -1,7 +1,7 @@
 // The relay of the tour guide: it passes messages between one headset and one phone, and that is all. It runs on Justine's own Cloudflare account (Workers and a Durable Object, free plan). Nothing is written to storage or to a log.
 // wss://<relay>/host/<code>: the headset opens a room. wss://<relay>/guide/<code>: a phone joins it. A room lives as long as the headset's connection, takes one phone at a time, and a phone cannot open one.
 // Either side brings a random key of its own (?k=), so that it can come back after its connection dropped and nobody else can take its place.
-const SITES=['https://justine-haupt.com','https://www.justine-haupt.com'],CODE=/^\/(host|guide)\/([A-HJ-NP-Z2-9]{6})$/,MOST=2e4,BURST=40,PER_S=10,HOURS=4;
+const SITES=['https://justine-haupt.com','https://www.justine-haupt.com'],CODE=/^\/(host|guide)\/([A-HJ-NP-Z2-9]{2,6})$/,MOST=2e4,BURST=40,PER_S=10,HOURS=4;
 export default{async fetch(q,env){const u=new URL(q.url),m=CODE.exec(u.pathname);
  if(q.headers.get('Upgrade')!=='websocket')return new Response('This is the relay of a sailing simulator. It only passes messages between a headset and a phone.\n');
  if(!SITES.includes(q.headers.get('Origin'))||!m)return new Response('No',{status:403});

@@ -8,9 +8,9 @@ import {pole} from './greenport.js';
 import {roof,fence} from './portjeff.js';
 const BLUE=[.10,.10,.36],MOSS=[.33,.35,.29],SHING=[.29,.24,.20],BROWN=[.30,.25,.21],DECK=[.45,.41,.35],BLOCK=[.62,.58,.54],TAR=[.37,.37,.37],TAR2=[.31,.30,.31],LINE=[.78,.77,.72],DARK=[.05,.06,.07];
 const inside=(P,x,z)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++)if((P[i][1]>z)!==(P[j][1]>z)&&x<(P[j][0]-P[i][0])*(z-P[i][1])/(P[j][1]-P[i][1])+P[i][0])c=!c;return c};
-const hash=n=>{const s=Math.sin(n*127.1)*43758.5453;return s-Math.floor(s)};export {hash};
+const hash=n=>{const s=Math.sin(n*127.1)*43758.5453;return s-Math.floor(s)};export {hash,inside};
 // paving that follows the ground, and no lower than low, in small squares
-const pave=(o,P,Y,k,d=3)=>{const xs=P.map(p=>p[0]),zs=P.map(p=>p[1]),clip=(Q,f)=>{const R=[];for(let i=0;i<Q.length;i++){const a=Q[i],b=Q[(i+1)%Q.length],u=f(a),v=f(b);if(u>=0)R.push(a);if(u*v<0){const t=u/(u-v);R.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t])}}return R};
+export const pave=(o,P,Y,k,d=3)=>{const xs=P.map(p=>p[0]),zs=P.map(p=>p[1]),clip=(Q,f)=>{const R=[];for(let i=0;i<Q.length;i++){const a=Q[i],b=Q[(i+1)%Q.length],u=f(a),v=f(b);if(u>=0)R.push(a);if(u*v<0){const t=u/(u-v);R.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t])}}return R};
  for(let x=Math.min(...xs);x<Math.max(...xs);x+=d)for(let z=Math.min(...zs);z<Math.max(...zs);z+=d){let Q=P;for(const f of[p=>p[0]-x,p=>x+d-p[0],p=>p[1]-z,p=>z+d-p[1]]){Q=clip(Q,f);if(!Q.length)break}for(let i=1;i<Q.length-1;i++)o.tri([Q[0][0],Y(...Q[0]),Q[0][1]],[Q[i][0],Y(...Q[i]),Q[i][1]],[Q[i+1][0],Y(...Q[i+1]),Q[i+1][1]],k)}};
 export const TOWN=[['Club',-12416,16844,1.9,[.445,-.895]],['Sailhouse',-12377,16857,1.7,[.40,-.917]],['Landing',-11935,16880,0,[0,1]],['Lots',6850,190,0,[0,1]]];
 export const DRAW={
