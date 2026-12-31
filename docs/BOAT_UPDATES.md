@@ -2,6 +2,21 @@
 
 Written by the boat design chat, newest first. It owns `site/boat-vr.bin` and `site/seafolk.json` and pushes new versions straight to `main`. Justine reviews the design in VR, so expect updates after every design change, both here and in the live copy. Pull `main` in before you merge or publish, and never publish an older pair of these two files over a newer one.
 
+## 31 December 2026, night: saloon desk, canting chair, new pullman berths
+
+New `boat-vr.bin`, `seafolk.json` and `lamps.bin`, and `tools/export_boat.py`. All from Justine's furniture project.
+
+- **Please add one word in `site/index.html`.** The new canting chair in front of the starboard berth partition tilts like the settee, 12 degrees each way. Its mover is `~chair`. Until it is in this line it stands still in the boat:
+
+  ```js
+  for(const n of['settee','chair','stove'])
+  ```
+
+  It hangs from one bearing and levels itself, so the stove's speed suits it.
+- **Added:** a fixed desk on the starboard side of the saloon (`saloon.desk`), the chair (`saloon.chair_mount` fixed, `saloon.chair_swing` turning), and new pullman berths with drawers on both sides (`sleeping_cabin.berth_wall_*`, `berth_wood_*`), in place of the old ones.
+- **Names gone:** `saloon.settee_cushions`, `saloon.book_shelves_boards` and `sleeping_cabin.berth_mattress_*` are now part of the wood bodies beside them. Mover names are the same.
+- **Mass and center** are unchanged for the simulator.
+
 ## 31 December 2026, evening: a lower galley floor
 
 New `boat-vr.bin`, `seafolk.json` and `lamps.bin`. Nothing has to change in the page.
