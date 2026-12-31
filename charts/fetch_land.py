@@ -50,6 +50,9 @@ q('structures_e',f'[out:json][timeout:180];(nwr[man_made~"^(pier|breakwater|groy
 q('roads_e',f'[out:json][timeout:180];(way[highway~"^(motorway|trunk|primary|secondary|tertiary|residential|unclassified)$"]({b}););out tags geom;')
 b='41.040,-71.960,41.085,-71.900'
 q('montauk',f'[out:json][timeout:120];(nwr[name]({b});nwr[leisure]({b});way[highway]({b});nwr[amenity=parking]({b});nwr[man_made]({b}););out tags geom;')
+# ---- Orient, 31 December 2026
+b='41.128,-72.320,41.146,-72.290'
+q('orient',f'[out:json][timeout:120];(nwr[name]({b});nwr[leisure]({b});way[highway]({b});nwr[amenity=parking]({b});nwr[man_made]({b}););out tags geom;')
 for o in(72,73): grab(D+f'n42w0{o}/USGS_13_n42w0{o}.tif',f'dem42_{o}e.npz',0,Resampling.nearest)
 grab(D+'n41w073/USGS_13_n41w073.tif','dem41_73e.npz',0,Resampling.nearest)     # there is no land south of 41 N farther east
 grab('https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_N39W072_Map.tif','cover_e.npz',0,Resampling.nearest)
