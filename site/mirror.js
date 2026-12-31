@@ -30,7 +30,7 @@ vec4 p=modelMatrix*vec4(transformed,1.);w=p.xyz;n=mat3(modelMatrix)*objectNormal
 float px;float line(float d,float r){return 1.-smoothstep(r-px,r+px,abs(d));}
 // what is sewn on the clothes, and the lips, by where a point sits when the sailor stands with the arms a little out
 vec3 cloth(vec3 c){px=length(fwidth(at))*.6+1e-5;float x=abs(at.x),y=at.y;vec3 dark=vec3(.030,.038,.055),refl=vec3(.62,.65,.66);if(pt<.5)return c;
-if(pt>2.5){if(at.z<.06)return c;float u=x/.0235,h=y-(1.5392+.0012*u*u),top=.0068*(1.-u*u)*(1.-.22*exp(-u*u*40.)),low=.0082*(1.-u*u*u*u);float m=smoothstep(.0012,-.0008,h>0.?h-top:-h-low)*step(u,1.);c=mix(c,vec3(.43,.185,.150),m*.75);return mix(c,vec3(.13,.045,.04),.8*(1.-smoothstep(.0004,.0012+px,abs(h)))*smoothstep(1.08,.9,u));}
+if(pt>2.5){if(at.z<.06)return c;float u=x/.0205,h=y-(1.5375+.0058*u*u),top=.0060*(1.-u*u)*(1.-.25*exp(-u*u*45.)),low=.0074*(1.-u*u*u*u);float m=smoothstep(.0012,-.0008,h>0.?h-top:-h-low)*step(u,1.);c=mix(c,vec3(.55,.165,.16),m*.85);return mix(c,vec3(.13,.045,.04),.9*(1.-smoothstep(.0007,.0015+px,abs(h)))*smoothstep(1.08,.9,u));}
 if(pt>1.5)return mix(c,refl,line(y-.25,.018));
 if(x>.185+(1.30-y)*.27){float t=dot(vec2(x-.156,y-1.385),vec2(.948,-1.6935));c=mix(c,refl,line(t-.70,.038));c=mix(c,dark,smoothstep(.910-px,.910+px,t));return mix(c,c*.55,line(t-.893,.003));}
 c=mix(c,dark,smoothstep(.913+px,.913-px,y));if(at.z>0.){c=mix(c,c*1.12,line(x,.024));c*=1.-.45*line(x-.024,.0012);c=mix(c,vec3(.02),line(x,.0035));vec2 q=abs(vec2(x-.094,y-1.02))-vec2(.044,.058);float d=max(q.x,q.y);c*=1.-.45*line(d,.0014);c*=1.-.5*line(y-1.052,.0014)*step(q.x,0.);c=mix(c,dark,line(at.x-.090,.026)*line(y-1.270,.0032));}
