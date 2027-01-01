@@ -72,3 +72,14 @@ for o in(72,73,74): grab(D+f'n42w0{o}/USGS_13_n42w0{o}.tif',f'dem42_{o}n.npz',0,
 for o,n in(('075','n'),('072','en')): grab(f'https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_N39W{o}_Map.tif',f'cover_{n}.npz',0,Resampling.nearest)
 for f in json.load(open(p))['features']:
     if shape(f['geometry']).intersects(box(W,Sx,E,N)): t=f['properties']['tile']; print(t); grab(B+f'chm/{t}.tif',f'chm_{t}n.npz',10,Resampling.average)
+# ---- the south shore, added 31 December 2026: Shinnecock and Moriches Bays, their barrier beaches and inlets, and the ocean beach of the South Fork
+W,E,Sx,N=-73.17,-71.83,40.73,40.875
+for i,(a,c) in enumerate(((-73.17,-72.92),(-72.92,-72.72),(-72.72,-72.52),(-72.52,-72.30))):
+    b=f'{Sx},{a},{N},{c}'; q(f'b_s{i}',f'[out:json][timeout:180];(way[building]({b});relation[building]({b}););out tags geom;')
+b=f'{Sx},{W},{N},{E}'
+q('structures_s',f'[out:json][timeout:180];(nwr[man_made~"^(pier|breakwater|groyne|water_tower|windmill|tower|lighthouse|mast|silo|storage_tank|chimney)$"]({b});way[bridge][highway]({b});way[bridge][railway]({b});way[waterway=dam]({b}););out tags geom;')
+q('roads_s',f'[out:json][timeout:180];(way[highway~"^(motorway|trunk|primary|secondary|tertiary|residential|unclassified)$"]({b}););out tags geom;')
+for o in(73,74): grab(D+f'n41w0{o}/USGS_13_n41w0{o}.tif',f'dem41_{o}s.npz',0,Resampling.nearest)
+for o,n in(('075','s'),('072','es')): grab(f'https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_N39W{o}_Map.tif',f'cover_{n}.npz',0,Resampling.nearest)
+for f in json.load(open(p))['features']:
+    if shape(f['geometry']).intersects(box(W,Sx,E,N)): t=f['properties']['tile']; print(t); grab(B+f'chm/{t}.tif',f'chm_{t}s.npz',10,Resampling.average)

@@ -23,12 +23,13 @@ ns=dict(np=np,ND=ND,os=os,H=H); exec(part('NECK=[','def fc(')+'from pyproj impor
 def high(x,z): return float(ns['tidal'](LON0-x/KX,LAT0+z/KZ,1))      # mean high water there
 def xy(lon,lat): return -(np.asarray(lon)-LON0)*KX,(np.asarray(lat)-LAT0)*KZ
 def fine(k): F=np.load(CA+f'/fine{k}.npz'); return dict(F=F,x=float(F['x0']),z=float(F['z0']),c=float(F['cell']),G=np.where(F['land'],F['ground'],3.3).astype('f4'))
-FI=[fine(k) for k in range(33)]; FN=FI[0]['F']; FZ=FI[0]['z']     # Port Jefferson, Greenport with Dering Harbor, Mt. Sinai the Great Peconic Bay Marina, Sag Harbor, Lake Montauk, Orient, New Suffolk with Cutchogue, Smith Cove, Northwest Creek, Cedar Point, Gardiners Island's basin, Plum Gut Harbor, the west of Fishers Island, Robins Island's north, Great Gull Island, the Shinnecock Canal's north end, North Sea, Louse Point, Lazy Point, Three Mile Harbor, the west side of Coecles Harbor Mattituck Creek with James Creek, Southold, West Neck Harbor, Meetinghouse Creek, Sebonac Creek and Cold Spring Pond, the marinas at Mill Creek, Orient Point, Noyack, Deep Hole Creek, Richmond and Corey Creeks, finer
+FI=[fine(k) for k in range(36)]; FN=FI[0]['F']; FZ=FI[0]['z']     # Port Jefferson, Greenport with Dering Harbor, Mt. Sinai the Great Peconic Bay Marina, Sag Harbor, Lake Montauk, Orient, New Suffolk with Cutchogue, Smith Cove, Northwest Creek, Cedar Point, Gardiners Island's basin, Plum Gut Harbor, the west of Fishers Island, Robins Island's north, Great Gull Island, the Shinnecock Canal's north end, North Sea, Louse Point, Lazy Point, Three Mile Harbor, the west side of Coecles Harbor Mattituck Creek with James Creek, Southold, West Neck Harbor, Meetinghouse Creek, Sebonac Creek and Cold Spring Pond, the marinas at Mill Creek, Orient Point, Noyack, Deep Hole Creek, Richmond and Corey Creeks, finer
 def infine(x,z,o=None): return next((f for f in(o or FI) if 0<(f['x']-x)/f['c']<f['G'].shape[1]-1 and 0<(f['z']-z)/f['c']<f['G'].shape[0]-1),None)
 def floor_(x,z): f=infine(x,z); return float(ND.map_coordinates(f['G'],[[(f['z']-z)/f['c']],[(f['x']-x)/f['c']]],order=1)[0]) if f else float(samp(gf,[x],[z])[0])
 def samp(G,x,z,o=1): return ND.map_coordinates(G,[(Z0-np.asarray(z))/CELL,(X0-np.asarray(x))/CELL],order=o,mode='nearest')
 l,n=ND.label(~land); sz=np.bincount(l.ravel()); sea=(l>0)&(sz[l]*CELL*CELL>2.5e5); dsea=ND.distance_transform_edt(~sea).astype('f4')*CELL; dland=ND.distance_transform_edt(~land).astype('f4')*CELL
 gf=np.where(land,ground,1.9).astype('f4'); landf=land.astype('f4')
+south=lambda x,z:LAT0+z/KZ<float(np.interp(LON0-x/KX,*zip(*ns['SPINE'])))      # the suburbs behind the south shore's bays
 SHORE=700; CH=1280                     # meters inland that get buildings; size of the packing squares
 # ---- buildings: every footprint becomes one to four rectangles
 def ring(e): return [(-(p['lon']-LON0)*KX,(p['lat']-LAT0)*KZ) for p in e]
@@ -63,7 +64,7 @@ for e in E_.values():
         p=Polygon(ring(r)).buffer(0); c=p.centroid
         if p.is_empty or p.area<9: continue
         ds=float(samp(dsea,[c.x],[c.y])[0])
-        if ds>(1500 if infine(c.x,c.y,FI[:1]) and c.y<FZ-1500 else SHORE) or (ds==0 and float(samp(dland,[c.x],[c.y])[0])>120): continue
+        if ds>(1500 if infine(c.x,c.y,FI[:1]) and c.y<FZ-1500 else 400 if south(c.x,c.y) else SHORE) or (ds==0 and float(samp(dland,[c.x],[c.y])[0])>120): continue
         k=KN.get(b,0)
         if b in('yes','house','residential') and p.area<38: k=1
         if k==0 and p.area>650: k=2
@@ -108,7 +109,7 @@ for f in json.load(open(D+'/shoreline.geojson'))['features']:
     for ln,w in lines(tr(f['geometry'])):
         if ln.length>3: MHW=high(*ln.centroid.coords[0]); add(k,ln,w or{0:2.0,1:4.,2:.5}[k],{0:MHW+1.2,1:MHW+1.1,2:MHW+.7}[k]); NOAA.append(ln)
 T=STRtree(NOAA); near=lambda ln,r:sum(ln.interpolate(q,True).distance(NOAA[T.nearest(ln.interpolate(q,True))])<r for q in np.linspace(.1,.9,7))>3
-S=json.load(open(CA+'/osm/structures.json'))['elements']+json.load(open(CA+'/osm/structures_e.json'))['elements']+json.load(open(CA+'/osm/structures_n.json'))['elements']; add_=collections.Counter()
+S=json.load(open(CA+'/osm/structures.json'))['elements']+json.load(open(CA+'/osm/structures_e.json'))['elements']+json.load(open(CA+'/osm/structures_n.json'))['elements']+json.load(open(CA+'/osm/structures_s.json'))['elements']; add_=collections.Counter()
 for e in S:
     t=e['tags']; k={'pier':0,'breakwater':1,'groyne':1}.get(t.get('man_made'))
     if k is None or 'geometry' not in e: continue
@@ -118,6 +119,7 @@ for e in S:
         c=ln.centroid
         if float(samp(dsea,[c.x],[c.y])[0])>150: continue
         MHW=high(c.x,c.y); add(k,ln,min(w,12) or{0:1.8,1:4.}[k],{0:MHW+1.2,1:MHW+1.1}[k]); add_[k]+=1
+PQ=[]; PQ_=[(-8,4.8),(90,8.6),(190,12.4),(290,16.2),(340,18.1),(390,19.5),(440,20.0),(490,19.6),(540,18.2),(590,16.3),(690,12.6),(790,8.8),(888,4.9)]
 # bridges that cross water. A charted clearance is above high water
 CL=[(tr(f['geometry']).centroid,float(f['properties']['VERCLR'])) for f in json.load(open(D+'/bridges.geojson'))['features'] if f['properties'].get('VERCLR')]
 CB=[tr(f['geometry']) for f in json.load(open(D+'/bridges.geojson'))['features']]; nb=0
@@ -127,6 +129,11 @@ for e in S:
     ln=LineString(ring([q for q in e['geometry'] if q])); q=[ln.interpolate(v,True) for v in np.linspace(0,1,9)]
     if min(c.distance(ln) for c in CB)>25 and not any(samp(landf,[p.x],[p.y])[0]<.5 for p in q): continue
     c=ln.centroid; MHW=high(c.x,c.y); v=[b for a,b in CL if a.distance(c)<60]; ends=samp(gf,[q[0].x,q[-1].x],[q[0].y,q[-1].y]); hi=(v[0]+MHW+1.2) if v else max(3.0,ends.max()+.4)
+    if math.hypot(c.x-79,c.y+10110)<60:      # the Ponquogue Bridge, once (the map has it twice), rising to its middle: heights of the roadway from the laser survey of 2014
+        if PQ: continue
+        g=lambda d:(272-.4363*d,-9713-.8998*d)
+        for(u,v),(m,n) in zip(PQ_,PQ_[1:]): add(3,LineString([g(u),g(m)]),11.6,v,n)
+        PQ.append(1); nb+=1; continue
     lanes=t.get('lanes','2'); add(3,ln,3.4*(int(lanes) if lanes.isdigit() else 2)+2.4 if 'highway' in t and t['highway'] not in('footway','path','cycleway') else 3.4,hi); nb+=1
 print('lines',collections.Counter(s[0] for s in SEG),'from OpenStreetMap',dict(add_),'bridges',nb)
 # ---- single trees: along the edge of the woods, and wherever trees stand apart
@@ -142,8 +149,8 @@ HB=harbor(SEG,xy,M,FN,high)
 # ---- Greenport: wharves, floats and boats
 for k,v in zip(('boats','tanks'),greenport(SEG,xy,M,FI[1]['F'],high)): HB[k]+=v
 # ---- Mt. Sinai Harbor and the Great Peconic Bay Marina, Sag Harbor
-import sinai,jamesport,sagharbor,montauk,orient,newsuffolk,smithcove,northwest,gardiners,plum,fishers,robins,greatgull,canal,northsea,acabonack,napeague,threemile,coecles,coeclesyard,mattituck,southold,cutchogue,jamescreek,westneck,flanders,sebonac,stirling,dering,millcreek,budds,orientpoint,noyack,sagcove,halls,richmond,inlet
-for k,p in((2,sinai),(3,jamesport),(4,sagharbor),(5,montauk),(6,orient),(7,newsuffolk),(8,smithcove),(9,northwest),(11,gardiners),(12,plum),(13,fishers),(14,robins),(15,greatgull),(16,canal),(17,northsea),(18,acabonack),(19,napeague),(20,threemile),(21,coecles),(21,coeclesyard),(22,mattituck),(22,jamescreek),(23,southold),(7,cutchogue),(24,westneck),(25,flanders),(26,sebonac),(1,stirling),(1,dering),(28,millcreek),(28,budds),(29,orientpoint),(30,noyack),(4,sagcove),(22,halls),(32,richmond)): HB['boats']+=p.PORT.trace(SEG,xy,M,FI[k]['F'],high)
+import sinai,jamesport,sagharbor,montauk,orient,newsuffolk,smithcove,northwest,gardiners,plum,fishers,robins,greatgull,canal,northsea,acabonack,napeague,threemile,coecles,coeclesyard,mattituck,southold,cutchogue,jamescreek,westneck,flanders,sebonac,stirling,dering,millcreek,budds,orientpoint,noyack,sagcove,halls,richmond,shinnecock,moriches,inlet
+for k,p in((2,sinai),(3,jamesport),(4,sagharbor),(5,montauk),(6,orient),(7,newsuffolk),(8,smithcove),(9,northwest),(11,gardiners),(12,plum),(13,fishers),(14,robins),(15,greatgull),(16,canal),(17,northsea),(18,acabonack),(19,napeague),(20,threemile),(21,coecles),(21,coeclesyard),(22,mattituck),(22,jamescreek),(23,southold),(7,cutchogue),(24,westneck),(25,flanders),(26,sebonac),(1,stirling),(1,dering),(28,millcreek),(28,budds),(29,orientpoint),(30,noyack),(4,sagcove),(22,halls),(32,richmond),(33,shinnecock),(34,moriches)): HB['boats']+=p.PORT.trace(SEG,xy,M,FI[k]['F'],high)
 inlet.lines(SEG,high)
 if '-v' in sys.argv: import pickle; pickle.dump((SEG,M,HB),open(CA+'/seg.pkl','wb'))
 # ---- pack in squares: sizes in the header, then columns, each split into bytes

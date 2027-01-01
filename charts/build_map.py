@@ -14,7 +14,7 @@ from scipy.spatial import cKDTree
 from shapely.geometry import shape,Polygon
 H=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,H); D=os.path.join(H,'data'); OUT=os.path.join(H,'..','site','map.bin')
 CELL=20; SUB=4                       # grid spacing in meters; the shoreline is measured on a mask this many times finer
-W_,S_,E_,N_=-73.17,40.87,-71.83,41.3067847  # the box of extract.py. The north edge was 41.18 until 31 December 2026 and moved by 11 whole tiles of 64 cells, so that the finer pieces stay as they were
+W_,S_,E_,N_=-73.17,40.7317,-71.83,41.3067847  # the south edge was 40.87 until the south shore came, 12 whole tiles more. the box of extract.py. The north edge was 41.18 until 31 December 2026 and moved by 11 whole tiles of 64 cells, so that the finer pieces stay as they were
 LON0,LAT0=-72.500,40.935             # the origin of the world: the middle of Great Peconic Bay
 KZ=111132.95-559.85*np.cos(2*np.radians(41.02))+1.17*np.cos(4*np.radians(41.02))        # meters per degree at the middle of the map
 KX=111412.88*np.cos(np.radians(41.02))-93.5*np.cos(3*np.radians(41.02))+.12*np.cos(5*np.radians(41.02))
@@ -22,10 +22,13 @@ KX=111412.88*np.cos(np.radians(41.02))-93.5*np.cos(3*np.radians(41.02))+.12*np.c
 # line NECK, follows NOAA's tide stations at Port Jefferson, Mattituck Inlet and Plum Gut; the Peconics get one value (estimate)
 NECK=[(-73.3,40.905),(-72.67,40.935),(-72.60,40.960),(-72.52,41.000),(-72.45,41.030),(-72.40,41.060),(-72.36,41.113),(-72.30,41.145),(-72.235,41.162),(-72.15,41.180),(-71.9,41.200)]
 TIDE=[(-73.077,2.08,1.13),(-72.562,1.61,.87),(-72.205,.85,.59)]; BAY=(.85,.5)
+# the south shore, south of the line SPINE along the middle of the South Fork: NOAA's stations at Smith Point Bridge, Moriches Inlet, Shinnecock Bay and the two inlets. In between are estimates
+SPINE=[(-73.3,40.850),(-72.75,40.865),(-72.60,40.880),(-72.50,40.886),(-72.44,40.888),(-72.35,40.910),(-72.20,40.962),(-72.10,40.986),(-72.05,41.000),(-71.95,41.035),(-71.82,41.060)]
+SOUTH=[(-73.05,.38,.3),(-72.868,.40,.3),(-72.755,.70,.45),(-72.68,.60,.4),(-72.562,.75,.47),(-72.500,.89,.53),(-72.40,.98,.55)]
 WHARVES=[[(-73.0840,40.9535),(-73.0665,40.9455)],[(-72.3690,41.1075),(-72.3440,41.0940)],[(-73.0410,40.9628),(-73.0230,40.9560)],[(-72.2965,41.0050),(-72.2945,41.0030),15.5],[(-71.9410,41.0752),(-71.9250,41.0668),8.],[(-71.93175,41.06995),(-71.9300,41.0695)],[(-72.3076,41.1371),(-72.3044,41.1360)],[(-72.1088,41.0900),(-72.1064,41.0880),32]]   # north-west and south-east corners: Port Jefferson, Greenport, Mt. Sinai, Sag Harbor's Long Wharf, Lake Montauk (two), Orient's wharf
-PORTS=[__import__(n).PORT for n in('greenport','sinai','jamesport','sagharbor','montauk','orient','newsuffolk','smithcove','northwest','gardiners','plum','fishers','robins','greatgull','canal','northsea','acabonack','napeague','threemile','coecles','coeclesyard','mattituck','southold','cutchogue','jamescreek','westneck','flanders','sebonac','stirling','dering','millcreek','budds','orientpoint','noyack','sagcove','halls','richmond')]
+PORTS=[__import__(n).PORT for n in('greenport','sinai','jamesport','sagharbor','montauk','orient','newsuffolk','smithcove','northwest','gardiners','plum','fishers','robins','greatgull','canal','northsea','acabonack','napeague','threemile','coecles','coeclesyard','mattituck','southold','cutchogue','jamescreek','westneck','flanders','sebonac','stirling','dering','millcreek','budds','orientpoint','noyack','sagcove','halls','richmond','shinnecock','moriches')]
 import inlet      # the inlet of Mt. Sinai Harbor, newer than the chart
-def tidal(lon,lat,k): lon=np.asarray(lon); t=np.array(TIDE).T; return np.where(np.asarray(lat)>np.interp(lon,*zip(*NECK)),np.interp(lon,t[0],t[k]),BAY[k-1]).astype('f4')
+def tidal(lon,lat,k): lon=np.asarray(lon); t=np.array(TIDE).T; u=np.array(SOUTH).T; lat=np.asarray(lat); return np.where(lat>np.interp(lon,*zip(*NECK)),np.interp(lon,t[0],t[k]),np.where(lat<np.interp(lon,*zip(*SPINE)),np.interp(lon,u[0],u[k]),BAY[k-1])).astype('f4')
 def fc(n): return json.load(open(os.path.join(D,n+'.geojson')))['features']
 def xy(lon,lat): return -(np.asarray(lon)-LON0)*KX,(np.asarray(lat)-LAT0)*KZ   # world: x west, z north
 nx=int((E_-W_)*KX/CELL); nz=int((N_-S_)*KZ/CELL); X0,Z0=[float(v) for v in xy(W_,N_)]; X0-=CELL/2; Z0-=CELL/2   # centre of the north-west cell
@@ -105,7 +108,7 @@ def surface(x0,z0,nx,nz,cell,sub,blur=2):
     Y=np.zeros((nz,nx),'f4'); Y[w]=-d
     m=inlet.inbox(gx,gz); g0=np.zeros(gx.shape)
     if m.any(): a=gx[m],gz[m]; l,up,deep,on=inlet.look(*a); f=inlet.fade(*a); y=Y[m]; g0[m]=np.where(l,np.minimum(up,mh[m]+1),0); Y[m]=np.where(land[m],y,y*(1-f)+f*np.where(on,np.minimum(up,mh[m]),np.clip(y,np.minimum(deep,up),up)))
-    ground=np.maximum(np.maximum(dem(lon,lat,blur)+tidal(lon,lat,2),mh+.1),g0); chm=trees(lon,lat,blur); wc=np.nan_to_num(np.fmax.reduce([grid(f'cover{n}.npz',lon,lat,order=0) for n in('','_e','_n','_en')])).astype(int)
+    ground=np.maximum(np.maximum(dem(lon,lat,blur)+tidal(lon,lat,2),mh+.1),g0); chm=trees(lon,lat,blur); wc=np.nan_to_num(np.fmax.reduce([grid(f'cover{n}.npz',lon,lat,order=0) for n in('','_e','_n','_en','_s','_es')])).astype(int)
     wood=land&(chm>=5.5)&(ND.minimum_filter(chm,footprint=ND.generate_binary_structure(2,1))>=3)
     K=np.select([~land,wood,land&(chm>=3),wc==40,wc==50,wc==60,(wc==90)|(wc==95),wc==20,(sd<30)&(ground<mh+1.8)&(wc!=30)&(wc!=10)],[0,1,8,3,4,5,6,7,5],2).astype('u1')   # 1 woods 2 grass 3 crops 4 built up 5 sand 6 marsh 7 scrub 8 scattered trees 9 paved
     return Y,K,ground,land,wood,sd,chm
@@ -116,7 +119,7 @@ FINE=[]
 def paved(x0,z0,nx,nz,cell):
     im=Image.new('1',(nx,nz)); d=ImageDraw.Draw(im); px=lambda g:[tuple(float(v) for v in((x0-x)/cell,(z0-z)/cell)) for e in g if e for x,z in[xy(e['lon'],e['lat'])]]
     W=dict(motorway=14,trunk=14,primary=12,secondary=11,tertiary=9,residential=7,unclassified=7,service=5)
-    for e in json.load(open(CA+'/osm/port.json'))['elements']+json.load(open(CA+'/osm/roads.json'))['elements']+json.load(open(CA+'/osm/roads_e.json'))['elements']+json.load(open(CA+'/osm/roads_n.json'))['elements']+json.load(open(CA+'/osm/sag.json'))['elements']+json.load(open(CA+'/osm/montauk.json'))['elements']+json.load(open(CA+'/osm/orient.json'))['elements']+json.load(open(CA+'/osm/newsuffolk.json'))['elements']:
+    for e in json.load(open(CA+'/osm/port.json'))['elements']+json.load(open(CA+'/osm/roads.json'))['elements']+json.load(open(CA+'/osm/roads_e.json'))['elements']+json.load(open(CA+'/osm/roads_n.json'))['elements']+json.load(open(CA+'/osm/roads_s.json'))['elements']+json.load(open(CA+'/osm/sag.json'))['elements']+json.load(open(CA+'/osm/montauk.json'))['elements']+json.load(open(CA+'/osm/orient.json'))['elements']+json.load(open(CA+'/osm/newsuffolk.json'))['elements']:
         t=e['tags']
         if 'geometry' not in e or t.get('parking')=='underground': continue
         q=px(e['geometry'])
@@ -125,7 +128,7 @@ def paved(x0,z0,nx,nz,cell):
     for p in PORTS:
         for g in p.BARE: d.polygon(px([dict(zip(('lon','lat'),v)) for v in p.ring(g)]),fill=1)      # yards and parking around the harbors, traced from the photographs
     return np.asarray(im)
-for w,s_,e,n,cell in[(-73.102,40.945,-73.063,40.975,5),(-72.3710,41.0800,-72.3420,41.1180,5),(-73.046,40.9575,-73.0225,40.9668,5),(-72.5875,40.931,-72.580,40.9375,5),(-72.3015,40.9995,-72.2880,41.0095,5),(-71.9455,41.0655,-71.9240,41.0800,5),(-72.3090,41.1330,-72.2990,41.1425,5),(-72.4800,40.9880,-72.4540,41.0180,5),(-72.3200,41.0385,-72.3085,41.0545,5),(-72.2560,41.0070,-72.2425,41.0140,5),(-72.2650,41.0385,-72.2540,41.0435,5),(-72.1140,41.0870,-72.1020,41.0935,5),(-72.2125,41.1680,-72.2005,41.1755,5),(-72.0345,41.2535,-72.0035,41.2690,5),(-72.4735,40.9690,-72.4590,40.9790,5),(-72.1240,41.1995,-72.1145,41.2045,5),(-72.5050,40.8895,-72.4985,40.8990,5),(-72.4190,40.9349,-72.3950,40.9580,5),(-72.1395,41.0188,-72.1320,41.0248,5),(-72.0635,41.0025,-72.0557,41.0144,5),(-72.1900,40.9985,-72.1770,41.0375,5),(-72.3235,41.0660,-72.3130,41.0810,5),(-72.5625,40.9795,-72.5270,41.0185,5),(-72.4320,41.0440,-72.4080,41.0620,5),(-72.3560,41.0440,-72.3370,41.0640,5),(-72.6245,40.9285,-72.6080,40.9385,5),(-72.4480,40.9110,-72.4370,40.9200,5),(-72.4760,40.8955,-72.4660,40.9020,5),(-72.4115,41.0660,-72.3830,41.0830,5),(-72.2453,41.1500,-72.2400,41.1555,5),(-72.3620,40.9900,-72.3400,41.0050,5),(-72.5150,40.9860,-72.5030,40.9940,5),(-72.4540,41.0200,-72.4100,41.0410,5)]:
+for w,s_,e,n,cell in[(-73.102,40.945,-73.063,40.975,5),(-72.3710,41.0800,-72.3420,41.1180,5),(-73.046,40.9575,-73.0225,40.9668,5),(-72.5875,40.931,-72.580,40.9375,5),(-72.3015,40.9995,-72.2880,41.0095,5),(-71.9455,41.0655,-71.9240,41.0800,5),(-72.3090,41.1330,-72.2990,41.1425,5),(-72.4800,40.9880,-72.4540,41.0180,5),(-72.3200,41.0385,-72.3085,41.0545,5),(-72.2560,41.0070,-72.2425,41.0140,5),(-72.2650,41.0385,-72.2540,41.0435,5),(-72.1140,41.0870,-72.1020,41.0935,5),(-72.2125,41.1680,-72.2005,41.1755,5),(-72.0345,41.2535,-72.0035,41.2690,5),(-72.4735,40.9690,-72.4590,40.9790,5),(-72.1240,41.1995,-72.1145,41.2045,5),(-72.5050,40.8895,-72.4985,40.8990,5),(-72.4190,40.9349,-72.3950,40.9580,5),(-72.1395,41.0188,-72.1320,41.0248,5),(-72.0635,41.0025,-72.0557,41.0144,5),(-72.1900,40.9985,-72.1770,41.0375,5),(-72.3235,41.0660,-72.3130,41.0810,5),(-72.5625,40.9795,-72.5270,41.0185,5),(-72.4320,41.0440,-72.4080,41.0620,5),(-72.3560,41.0440,-72.3370,41.0640,5),(-72.6245,40.9285,-72.6080,40.9385,5),(-72.4480,40.9110,-72.4370,40.9200,5),(-72.4760,40.8955,-72.4660,40.9020,5),(-72.4115,41.0660,-72.3830,41.0830,5),(-72.2453,41.1500,-72.2400,41.1555,5),(-72.3620,40.9900,-72.3400,41.0050,5),(-72.5150,40.9860,-72.5030,40.9940,5),(-72.4540,41.0200,-72.4100,41.0410,5),(-72.5050,40.8385,-72.4700,40.8510,5),(-72.7625,40.7800,-72.7455,40.7940,5),(-72.7600,40.7600,-72.7490,40.7690,5)]:
     (xa,za),(xb,zb)=xy(w,n),xy(e,s_); f=CELL//cell; i0,j0=[int(max(0,v)//64)*64 for v in((X0-xa)/CELL,(Z0-za)/CELL)]; ni,nj=[int(-(-(v-o)//64))*64 for v,o in(((X0-xb)/CELL,i0),((Z0-zb)/CELL,j0))]
     fx,fz=X0+(CELL-cell)/2-i0*CELL,Z0+(CELL-cell)/2-j0*CELL; a=ni*f,nj*f
     y,k,g_,l_,wd,sd_,c_=surface(fx,fz,*a,cell,2,0); k=np.where((k==5)&(sd_>12)&(len(FINE)==1),2,k)      # Greenport's beaches are narrow
@@ -165,7 +168,7 @@ def mark(kind,lon,lat,h,name=''):
     x,z=[float(v) for v in xy(lon,lat)]
     if any(k==kind and abs(x-a)+abs(z-c)<80 for k,a,c in SEEN) or not(abs((X0-x)/CELL-nx/2)<nx/2-2 and abs((Z0-z)/CELL-nz/2)<nz/2-2): return
     SEEN.append((kind,x,z)); MK.append([kind,r1(x),r1(z),r1(at(np.array([x]),np.array([z]),ground.astype('f4'))[0]),h,name])
-for e in json.load(open(CA+'/osm/structures.json'))['elements']+json.load(open(CA+'/osm/structures_e.json'))['elements']+json.load(open(CA+'/osm/structures_n.json'))['elements']:
+for e in json.load(open(CA+'/osm/structures.json'))['elements']+json.load(open(CA+'/osm/structures_e.json'))['elements']+json.load(open(CA+'/osm/structures_n.json'))['elements']+json.load(open(CA+'/osm/structures_s.json'))['elements']:
     t=e['tags']; k=t.get('man_made'); b=e.get('bounds'); lon,lat=(e['lon'],e['lat']) if 'lon' in e else ((b['minlon']+b['maxlon'])/2,(b['minlat']+b['maxlat'])/2)
     try: hh=float(t.get('height',0))
     except ValueError: hh=0
@@ -186,7 +189,7 @@ for f in fc('place_names'):
 NM=sorted(NM.values(),key=lambda q:-q[3])
 # ---- pack: tenths of a meter, each row as differences, high bytes then low bytes
 def planes(Y,K): q=np.round(Y*10).astype('i2'); q=np.diff(q,axis=1,prepend=np.zeros((len(q),1),'i2')).astype('<i2').tobytes(); raw=np.frombuffer(q,'u1').reshape(-1,2); return raw[:,1].tobytes()+raw[:,0].tobytes()+K.tobytes()
-h=json.dumps(dict(nx=nx,nz=nz,cell=CELL,x0=X0,z0=Z0,lon0=LON0,lat0=LAT0,kx=KX,kz=KZ,neck=[[int(v) for v in xy(*q)] for q in NECK],tide=[[int(xy(q[0],41)[0]),q[1]] for q in TIDE],bay=BAY[0],fine=[f[0] for f in FINE],buoys=B,lights=LI,rocks=RK,names=NM,marks=MK),separators=(',',':')).encode(); h+=b' '*(-len(h)%4)
+h=json.dumps(dict(nx=nx,nz=nz,cell=CELL,x0=X0,z0=Z0,lon0=LON0,lat0=LAT0,kx=KX,kz=KZ,neck=[[int(v) for v in xy(*q)] for q in NECK],tide=[[int(xy(q[0],41)[0]),q[1]] for q in TIDE],bay=BAY[0],spine=[[int(v) for v in xy(*q)] for q in SPINE],south=[[int(xy(q[0],41)[0]),q[1]] for q in SOUTH],fine=[f[0] for f in FINE],buoys=B,lights=LI,rocks=RK,names=NM,marks=MK),separators=(',',':')).encode(); h+=b' '*(-len(h)%4)
 o=gzip.compress(b'SEAM'+struct.pack('<I',len(h))+h+planes(Y,KIND)+b''.join(planes(y,k) for _,y,k in FINE),9,mtime=0); open(OUT,'wb').write(o)
 print(len(B),'buoys and beacons',len(LI),'lights',len(RK),'rocks and wrecks',len(NM),'names;',round(len(o)/1e6,2),'MB, header',len(h))
 np.savez_compressed(CA+'/grids.npz',ground=ground.astype('f4'),land=land,wood=wood,Y=Y.astype('f4'))   # for build_town.py
