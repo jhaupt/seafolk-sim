@@ -10,8 +10,8 @@ srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Q,director
 with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path=os.environ.get('CHROME','/usr/bin/google-chrome'),args=['--use-gl=angle','--use-angle=swiftshader','--no-sandbox']); p=b.new_page(); p.goto(f'http://127.0.0.1:{srv.server_port}/')
     p.wait_for_function('!!window.vr?.shore',timeout=120000)
-    u=p.evaluate("""()=>{const B=vr.bay,w=2400,h=Math.round(w*B.nz/B.nx),c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),im=x.createImageData(w,h),d=im.data;
-      for(let j=0,k=0;j<h;j++)for(let i=0;i<w;i++,k+=4){const e=B.y[Math.floor(j*B.nz/h)*B.nx+Math.floor(i*B.nx/w)],q=e>0?[238,218,160]:e>-21?[126,178,214]:e>-40?[168,206,230]:e>-90?[208,229,242]:[246,250,252];d[k]=q[0];d[k+1]=q[1];d[k+2]=q[2];d[k+3]=255}
+    u=p.evaluate("""()=>{const B=vr.bay,Y=B.base.raw().y,w=2400,h=Math.round(w*B.nz/B.nx),c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),im=x.createImageData(w,h),d=im.data;
+      for(let j=0,k=0;j<h;j++)for(let i=0;i<w;i++,k+=4){const e=Y[Math.floor(j*B.nz/h)*B.nx+Math.floor(i*B.nx/w)],q=e>0?[238,218,160]:e>-21?[126,178,214]:e>-40?[168,206,230]:e>-90?[208,229,242]:[246,250,252];d[k]=q[0];d[k+1]=q[1];d[k+2]=q[2];d[k+3]=255}
       x.putImageData(im,0,0);return c.toDataURL('image/webp',.7)}""")
     open(R+'/site/chart.webp','wb').write(base64.b64decode(u.split(',')[1]))
     print(os.path.getsize(R+'/site/chart.webp')//1024,'KB')

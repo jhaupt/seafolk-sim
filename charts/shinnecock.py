@@ -1,7 +1,7 @@
 """Shinnecock Inlet in detail: the commercial dock and the county marina inside the inlet's west side, the Coast Guard's basin by the Ponquogue Bridge. Traced, see traced.py.
 
 Everything here: the photograph, by eye to about 2 m. The Coast Guard's docks were checked against OpenStreetMap contributors' (ODbL).
-Guesses: which docks float (none here), which boats fish and which are for pleasure.
+Guesses: the depth right at the outer dock (DIG), which docks float (none here), which boats fish and which are for pleasure.
 """
 from traced import Port
 FACE=(4590,3238,4700,3188,3.4)                                                             # the outer dock, open to the channel
@@ -18,5 +18,6 @@ LIE=[(4618,3335,4634,3362,5.5,6),(4634,3412,4642,3435,5,6),(4662,3402,4670,3430,
  (530,1401,575,1399,5,0),(534,1429,568,1428,4.2,0),(530,1469,560,1467,4.2,0)]
 BARE=[[(4180,3530),(4225,3495),(4390,3460),(4400,3600),(4260,3660)],[(4440,3470),(4620,3455),(4750,3420),(4770,3520),(4440,3620)],[(4740,3330),(4980,3260),(5010,3200),(5070,3200),(5130,3400),(4990,3430),(4800,3470)],
  [(440,1340),(520,1362),(506,1480),(545,1700),(430,1620),(400,1420)]]
-PORT=Port('shinnecock',(-72.5060,40.8340,-72.4640,40.8560),FIXED=FIXED,WALL=WALL,ROCK=ROCK,SLIPS=SLIPS,LIE=LIE,BARE=BARE,HIGH=1.4,NARROW=True,CLEAR=True,DRY=True,BOX=[(4080,3050,4920,3560),(480,1320,820,1760)],MOOR=(0,0,1,1),
- BERTH=(*FACE,.5,1,1))                                                                     # outside the outer dock, in the channel's edge
+DIG=[([(4568,3261),(4732,3187),(4694,3103),(4530,3177)],4.)]                              # along the outer dock. The chart has 5 m from 30 m off and nothing closer, and the grid sloped from there to the land behind, 1.4 m at the dock. Draggers land their fish there, so it is deep to the face: 4 m is an estimate
+PORT=Port('shinnecock',(-72.5060,40.8340,-72.4640,40.8560),FIXED=FIXED,WALL=WALL,ROCK=ROCK,SLIPS=SLIPS,LIE=LIE,BARE=BARE,DIG=DIG,HIGH=1.4,NARROW=True,CLEAR=True,DRY=True,BOX=[(4080,3050,4920,3560),(480,1320,820,1760)],MOOR=(0,0,1,1),
+ BERTH=(*FACE,.5,-1,1))                                                                     # outside the outer dock, in the channel's edge
