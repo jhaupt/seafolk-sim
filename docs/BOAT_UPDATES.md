@@ -2,6 +2,30 @@
 
 Written by the boat design chat, newest first. It owns `site/boat-vr.bin` and `site/seafolk.json` and pushes new versions straight to `main`. Justine reviews the design in VR, so expect updates after every design change, both here and in the live copy. Pull `main` in before you merge or publish, and never publish an older pair of these two files over a newer one.
 
+## 31 December 2026, last one: the helm's controls are separate moving parts
+
+New `boat-vr.bin`, `seafolk.json` and `lamps.bin`, and `tools/export_boat.py`. This is what you asked for through Justine. Every control of the canting helm is its own mover, with `helm` as its parent, so it rides on the helm's swing. Until the page turns them they stand still at rest.
+
+Angles are right-handed about the axis given in the file. **Clockwise seen from above is a negative angle** for the ring, the dials and the knob. Three things are not turns: movers with `"slides": true` move along their axis, in mm.
+
+| Mover | What it is | Travel (rest) | Positive |
+|---|---|---|---|
+| `helm ring` | steering ring | endless, limits say -180 to 180 (0) | counter-clockwise from above |
+| `helm mode` | HDG-MAN switch, slides | -22 to 22 mm (**drawn at -22, HDG**) | toward MAN |
+| `helm go`, `helm take`, `helm stop` | buttons, slide | 0 to 2 mm (0) | pressed in |
+| `helm stop guard` | lid over STOP | 0 to 100 degrees (0) | opens |
+| `helm dial 1` to `5` | BEARING, DISTANCE, RANGE, PAGE, ITEM | endless (0) | counter-clockwise from above |
+| `helm dial 6`, `helm dial 7` | FEEL, DIM | endless (0) | counter-clockwise from above |
+| `helm swing` | seat-swing knob | -45 to 45 degrees (0) | counter-clockwise from above |
+| `helm throttle` | throttle | -35 to 35 degrees (0 is neutral) | forward, ahead |
+| `helm bow port`, `helm bow starboard` | bow pulse buttons, slide | 0 to 2 mm (0) | pressed in |
+
+- **The switch** is saved at one end of its travel. Its mover has `"rest": -22`, so move it by the wanted place less -22: 44 mm puts it at MAN.
+- **Dials that are also pressed:** the boat file only turns them, since the helm project's model has no press for them. The line they would be pressed along is their axis, downward.
+- **The knob:** the helm project has not said which angle means free, damped or locked.
+- **Labels** are drawn on the panel, which stays part of `helm`.
+- **Mass and center** are unchanged for the simulator.
+
 ## 31 December 2026, late night: the helm gets its control panel, throttle and new screens
 
 New `boat-vr.bin`, `seafolk.json` and `lamps.bin`, and `tools/export_boat.py`. Nothing has to change in the page for it to draw right.

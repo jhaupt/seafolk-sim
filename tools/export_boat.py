@@ -38,7 +38,7 @@ def recolor(bodies):
                     only&=~w; print('on',k_,w.sum())
                     if w.any(): yield dict(b,id='x#'+k_),w
             else: only=~((mid&(lo[:,1]>5170)&(hi[:,2]<-6000))|((np.abs(t[:,:,0]).max(1)<110)&(lo[:,1]>5110)&(lo[:,2]>-2400)&(hi[:,2]<-2080))|(np.abs(t[:,:,0]).max(1)<6)&(lo[:,1]>4300)); print('left to the page',(~only).sum())
-        if not s or not b['id'].split('#')[-1].startswith((OUT,'deck.dodger.','deck.fittings_','electrical.','aft_head.dryer_duct','aft_head.shower_liner','saloon.wood_stove','rig.deck_gear','rig.ratlines','winch_','galley.galley_','deck.vents.','deck.gangplank_','interior.sole_galley_step','saloon.desk','saloon.chair_','saloon.settee_wood','saloon.book_shelves','sleeping_cabin.berth_wood','windlass_gear.','steering.canting_helm.helm_chart','steering.canting_helm.controls','steering.canting_helm.desk','steering.canting_helm.display_','steering.canting_helm.usb_')): yield b,only; continue
+        if not s or not b['id'].split('#')[-1].startswith((OUT,'deck.dodger.','deck.fittings_','electrical.','aft_head.dryer_duct','aft_head.shower_liner','saloon.wood_stove','rig.deck_gear','rig.ratlines','winch_','galley.galley_','deck.vents.','deck.gangplank_','interior.sole_galley_step','saloon.desk','saloon.chair_','saloon.settee_wood','saloon.book_shelves','sleeping_cabin.berth_wood','windlass_gear.','steering.canting_helm.helm_chart','steering.canting_helm.control','steering.canting_helm.desk','steering.canting_helm.display_','steering.canting_helm.usb_')): yield b,only; continue
         F=len(base64.b64decode(s['indices']))//12; cs=np.full(F,b['color'],object)
         for f in s['faces']:
             if f.get('color'): cs[f['first']:f['first']+f['count']]=f['color']
@@ -51,10 +51,14 @@ def recolor(bodies):
             if up.any(): yield dict(b,id='x#rig.main_boom'),up
         for c in sorted(set(cs)):
             if (keep&(cs==c)).any(): yield dict(b,color=c,**({'material':''} if (b['id'].endswith('rig.deck_gear') and sum(int(c[k:k+2],16) for k in(1,3,5))<300) or ('deck.vents.' in b['id'] and int(c[1:3],16)-int(c[5:7],16)>8) else {})),keep&(cs==c)
+# the helm's own controls, each on its joint, all riding on the helm: body name -> mover name
+CONTROL={'steering.canting_helm.control_'+k:'~helm '+v for k,v in dict(ring='ring',mode='mode',go='go',take='take',stop='stop',stop_guard='stop guard',swing='swing',throttle='throttle',bow_port='bow port',bow_stbd='bow starboard',**{f'dial_{i}':f'dial {i}' for i in range(1,8)}).items()}
+HJ={j['name'].rsplit('_',1)[0]:j for j in d['joints'] if '.control_' in j['name']}
 def mover(n):
     k=n.split('.')[-1]
     if outside(n): return outside(n)[0]
     if ANCHOR.match(n): return '~anchor'
+    if n in CONTROL: return CONTROL[n]
     if n.startswith('steering.canting_helm.'): return '~wheel' if 'wheel' in k else '~helm'
     if n.startswith('steering.') and n.count('.')==1:
         if k=='tab': return '~tab'
@@ -356,6 +360,10 @@ for m,bs in MB.items():
         else: rr=np.linalg.norm(q,axis=1); a=rr>rr.max()-(22 if 'throttle' in m else 6); e['grip']=((v[a].min(0)+v[a].max(0))/2).tolist()
     if m=='~anchor': v=np.concatenate([b[1] for b in bs]); e['axis']=[((v.min(0)+v.max(0))/2).tolist(),[1,0,0]]
     if m=='~tab': e['parent']='~rudder'
+    if m.startswith('~helm '):
+        b_=next(k for k,v in CONTROL.items() if v==m); j=HJ[b_]; e['axis'],e['limits'],e['parent']=j['axis'],j['limits'],'~helm'
+        if j['slides']: e['slides']=True
+        if j['value']: e['rest']=j['value']
     if m.startswith('~gangplank '):
         _,w,i=m.split(); j=jt['deck.gangplank_%s.%s'%('port' if w=='port' else 'stbd',('swing','fold_a','fold_b')[int(i)-1])]; e['axis'],e['limits']=j['axis'],j['limits']
         if i!='1': e['parent']=f'~gangplank {w} {int(i)-1}'
