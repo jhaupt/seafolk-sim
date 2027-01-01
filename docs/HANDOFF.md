@@ -449,7 +449,7 @@ A small cartoon bottlenose dolphin with a notch in its fin, Justine's idea (28 D
 - The sandy points at these inlets move. The photograph and the chart's shoreline differ by up to 20 m or so at Louse Point and North Sea; the map keeps the chart's.
 - Gates: the canal's and North Sea's join the way across the Peconics, Acabonack's join Gardiners Island's, Napeague's join Montauk's.
 
-**The cushions' cloth** (31 December 2026, Justine's ask in the simulator thread): `site/coral.js` draws corals on cream linen once at the start, our own pattern in the style of a fabric that Justine picked, not a copy. It goes on everything in the boat file with one of the colors in `CLOTH`: settee, saloon chair, berths and the canting helm's seat. If the boat design changes those colors, change them there, or the cushions come up plain. One piece is 0.82 m, a guess.
+**The cushions' cloth** (31 December 2026, Justine's ask in the simulator thread): `site/coral.js` draws corals on cream linen once at the start, our own pattern in the style of a fabric that Justine picked, not a copy. It goes on everything in the boat file with one of the colors in `CLOTH`: settee, saloon chair and berths. The canting helm's seat is plain dark gray (Justine, the same evening). If the boat design changes those colors, change them there, or the cushions come up plain. One piece is 0.82 m, a guess.
 
 **The aft deck's cushions** (31 December 2026, Justine's ask): `site/lounge.js`, the page's own. A flat cushion on each bench and two giant loose pillows against each coaming, same cloth. Sizes other than the benches' are guesses. Nobody can stand on the benches, as before. A fender that is brought aboard looks for a place clear of them.
 

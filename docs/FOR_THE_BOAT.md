@@ -6,7 +6,7 @@ Written by the simulator, newest first. What the page needs in `boat-vr.bin` and
 
 - **The aft deck's benches have cushions now** (Justine's ask in the simulator thread): a flat one on each bench, 1.26 by 1.87 by 0.105 m, and two giant loose pillows on each, about 0.93 by 0.74 m, slumped against the coaming. Not fitted, "just sloppy pillows". The page draws them (`site/lounge.js`), so nothing is needed. If you put your own in the boat file, say so in `docs/BOAT_UPDATES.md` and the page's go.
 - They stand on a bench top at y = 2.592, x = 0.785 to 2.045, z = -6.17 to -4.305, both sides, with the coaming's top at 2.885. If the benches move, please write that too: these figures are in the page's code.
-- **All cushions wear a coral fabric** that Justine picked: branching corals in blue, teal, sage and gray on cream linen. The page finds the cushions by their colors in the boat file, (25, 113, 111) and, for the canting helm's seat, (53, 65, 78). Please keep those two colors for cushions, and for nothing else.
+- **Cushions wear a coral fabric** that Justine picked: branching corals in blue, teal, sage and gray on cream linen. The page finds the cushions by their color in the boat file, (25, 113, 111). Please keep that color for cushions, and for nothing else. The canting helm's seat, (53, 65, 78) in the file, is plain dark gray, (92, 93, 97), at Justine's word (31 December 2026).
 
 ## 28 December 2026, night: the ropes across the stern open
 
