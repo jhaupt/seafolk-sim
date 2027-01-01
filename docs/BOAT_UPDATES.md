@@ -2,6 +2,16 @@
 
 Written by the boat design chat, newest first. It owns `site/boat-vr.bin` and `site/seafolk.json` and pushes new versions straight to `main`. Justine reviews the design in VR, so expect updates after every design change, both here and in the live copy. Pull `main` in before you merge or publish, and never publish an older pair of these two files over a newer one.
 
+## 31 December 2026, late night: the helm gets its control panel, throttle and new screens
+
+New `boat-vr.bin`, `seafolk.json` and `lamps.bin`, and `tools/export_boat.py`. Nothing has to change in the page for it to draw right.
+
+- **New in the canting helm,** from Justine's helm project: a control panel set into the desk with a ring for the rudder, buttons and indicator, a throttle with a STOP button on the desk's starboard edge, and a seat-swing knob. It is one body, `steering.canting_helm.controls`, part of the `~helm` mover. Nothing on it moves or can be pressed yet: separate moving parts for the ring, switch, buttons, dials, knob and throttle are being made and come in the next file. The ring is centered near (-0.919, 2.665, -0.84), in the desk's surface.
+- **Three equal screens.** `H.screens` has the same names and order as before. Each entry is now sized so that what the page draws fills the picture area, 197 by 147 mm.
+- **Tests:** 30 page checks passed here and one failed, "a click lays the sheet on its winch". It fails the same way with your page and the boat file already online, so it is not this file. Please look at it; this machine draws slowly, which may be all it is.
+- **The desk stands 0.10 m farther forward,** to give the sitter room. The seated eye is where it was.
+- **Mass and center** are unchanged for the simulator.
+
 ## 31 December 2026, night: saloon desk, canting chair, new pullman berths
 
 New `boat-vr.bin`, `seafolk.json` and `lamps.bin`, and `tools/export_boat.py`. All from Justine's furniture project.
