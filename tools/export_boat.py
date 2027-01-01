@@ -38,7 +38,7 @@ def recolor(bodies):
                     only&=~w; print('on',k_,w.sum())
                     if w.any(): yield dict(b,id='x#'+k_),w
             else: only=~((mid&(lo[:,1]>5170)&(hi[:,2]<-6000))|((np.abs(t[:,:,0]).max(1)<110)&(lo[:,1]>5110)&(lo[:,2]>-2400)&(hi[:,2]<-2080))|(np.abs(t[:,:,0]).max(1)<6)&(lo[:,1]>4300)); print('left to the page',(~only).sum())
-        if not s or not b['id'].split('#')[-1].startswith((OUT,'deck.dodger.','deck.fittings_','electrical.','aft_head.dryer_duct','aft_head.shower_liner','saloon.wood_stove','rig.deck_gear','rig.ratlines','winch_','galley.galley_','deck.vents.','deck.gangplank_','interior.sole_galley_step','saloon.desk','saloon.chair_','saloon.settee_wood','saloon.book_shelves','sleeping_cabin.berth_wood','windlass_gear.','steering.canting_helm.helm_chart','steering.canting_helm.control','steering.canting_helm.desk','steering.canting_helm.display_','steering.canting_helm.usb_')): yield b,only; continue
+        if not s or not b['id'].split('#')[-1].startswith((OUT,'deck.dodger.','deck.fittings_','electrical.','aft_head.dryer_duct','aft_head.shower_liner','saloon.wood_stove','rig.deck_gear','rig.ratlines','winch_','galley.galley_','deck.vents.','deck.gangplank_','deck.machinery_hatch','workshop.machine_piping','interior.sole_galley_step','saloon.desk','saloon.chair_','saloon.settee_wood','saloon.book_shelves','sleeping_cabin.berth_wood','windlass_gear.','steering.canting_helm.helm_chart','steering.canting_helm.control','steering.canting_helm.desk','steering.canting_helm.display_','steering.canting_helm.usb_')): yield b,only; continue
         F=len(base64.b64decode(s['indices']))//12; cs=np.full(F,b['color'],object)
         for f in s['faces']:
             if f.get('color'): cs[f['first']:f['first']+f['count']]=f['color']
@@ -165,7 +165,7 @@ for b,pick in recolor(d['bodies']):
     inside=top in INSIDE; mx=300 if inside else 420 if top in('pilothouse','deck','framing','ring_frames') and hi[1]<4500 else 900
     hidden=hi[1]<330 and top.startswith('keel')
     if glass: mx=1e9
-    if TEAK.match(n): kind=8; mx=200; P,Q=kings(P,Q); c=lin('#a68a69')
+    if TEAK.match(n) or n=='deck.machinery_hatch' and b['color'].lower()=='#b08d62': kind=8; mx=200; P,Q=kings(P,Q); c=lin('#a68a69')
     P2,Q2=split(P,Q,mx)
     parts.append(dict(n=n,P=P2,N=Q2,c=c,kind=kind,door=D))
     if not glass and (not D or MV in('~helm','~love_seat','~recliner','~settee','~chair','~stove')): occ.append((P,c))
