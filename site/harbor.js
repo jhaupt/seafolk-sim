@@ -3,16 +3,16 @@ import * as T from 'three';
 import {PLACE,PULL,NOISE} from './shore.js';
 import {makeCraft,makeBall} from './craft.js';
 import {makeIslanders} from './ferries.js';
-import {PAINT,CLOTHS,triangles} from './boats.js';
+import {PAINT,CLOTHS,ROCK,triangles} from './boats.js';
 // meters to the farthest boat that is drawn; how near a boat of eleven meters is for full and for middling detail, and how many of each at most
 export const REACH=2600,NEAR=[42,170],MOST=[4,26];
 const hash=n=>{const s=Math.sin(n*12.9898)*43758.5453;return s-Math.floor(s)};
 const WHITE=[.90,.90,.87];
 export function drawHarbor({PIC,U,harbor,shore,out,sun,models}){
- const SU={...shore.SU,sun:{value:sun},eye:{value:new T.Vector3()},t:{value:0}},grp=new T.Group();out.add(grp);
- const VS=body=>`attribute vec3 tc,nm;attribute vec2 oc;attribute vec4 at,sz;attribute vec3 hue;varying vec2 vx;uniform vec3 eye;uniform float t,tide;varying vec3 v,q,cl,l,N;varying float far,st;${PLACE}${CLOTHS}void main(){vx=oc;${body}q=b;v=b-eye;gl_Position=place(vec4(b,1.));${PULL}}`;
+ const SU={...shore.SU,sun:{value:sun},eye:{value:new T.Vector3()},t:{value:0},chop:{value:.1}},grp=new T.Group();out.add(grp);
+ const VS=body=>`attribute vec3 tc,nm;attribute vec2 oc;attribute vec4 at,sz;attribute vec3 hue;varying vec2 vx;uniform vec3 eye;uniform float t,tide,chop;varying vec3 v,q,cl,l,N;varying float far,st;${PLACE}${CLOTHS}${ROCK}void main(){vx=oc;${body}q=b;v=b-eye;gl_Position=place(vec4(b,1.));${PULL}}`;
  const FS=PIC+`uniform vec3 sun;varying vec3 v,q,cl,l,N;varying float far,st;varying vec2 vx;${NOISE}${shore.haze}${PAINT}void main(){vec3 n=dot(N,N)>.01?normalize(N):normalize(cross(dFdx(q),dFdy(q)));if(dot(n,v)>0.)n=-n;vec3 L=amb*.55+key*.52*max(0.,dot(n,sun));vec3 c=cl;if(st>.5&&st<1.5)c=mix(vec3(.88,.86,.82),vec3(.72,.13,.09),step(.5,fract(l.y*3.5+.5)));if(st<-.5)c*=.94+.1*vn(q*.4);if(st>1.5&&st<2.5){float m=smoothstep(.08,.1,abs(fract(atan(l.z,l.x)*3.8197)-.5)*2.*-1.+1.);c=mix(vec3(.85),vec3(.24,.30,.33),m*step(.32,l.y)*step(l.y,.93));}if(st>2.5)c=vec3(.40,.41,.43)*(.9+.2*step(.5,fract(atan(l.z,l.x)*1.9)));gl_FragColor=vec4(hazy(st==0.?paint(c,n,v,vx):c*L,v),1.);}`;
- const BM=new T.ShaderMaterial({uniforms:SU,side:T.DoubleSide,vertexShader:VS('float W=max(0.,sz.w),r=sin(t*.9+at.x*.7+at.y*.3)*.018*W,c=cos(at.z),s=sin(at.z);vec3 a=position*vec3(sz.y,sz.x*.1*sz.z,sz.x);a.x+=-r*a.y;cl=tc;if(tc.x<0.)cl=hue;if(tc.x<-3.5)cl=cover(at.w);l=a;st=0.;vec3 m=nm/vec3(sz.y,sz.x*.1*sz.z,sz.x);N=vec3(m.z*c-m.x*s,m.y,m.z*s+m.x*c);vec3 b=vec3(at.x+a.z*c-a.x*s,.5+a.y+.03*W*sin(t*1.3+at.y)+step(sz.w,-.01)*(-sz.w-tide),at.y+a.z*s+a.x*c);'),fragmentShader:FS});
+ const BM=new T.ShaderMaterial({uniforms:SU,side:T.DoubleSide,vertexShader:VS('float W=max(0.,sz.w);vec3 R=rock(W*.8,sz.y,sz.x,at.w,t,chop);float g=at.z+step(.9,W)*(.05*sin(t*.13+at.w*31.)+.025*sin(t*.31+at.w*53.)),c=cos(g),s=sin(g);vec3 a=position*vec3(sz.y,sz.x*.1*sz.z,sz.x);a.xy+=R.x*vec2(-a.y,a.x);a.y+=a.z*R.y+R.z;cl=tc;if(tc.x<0.)cl=hue;if(tc.x<-3.5)cl=cover(at.w);l=a;st=0.;vec3 m=nm/vec3(sz.y,sz.x*.1*sz.z,sz.x);N=vec3(m.z*c-m.x*s,m.y,m.z*s+m.x*c);vec3 b=vec3(at.x+a.z*c-a.x*s,.5+a.y+step(sz.w,-.01)*(-sz.w-tide),at.y+a.z*s+a.x*c);'),fragmentShader:FS});
  const TM=new T.ShaderMaterial({uniforms:SU,side:T.DoubleSide,vertexShader:VS('N=vec3(0.);cl=hue;st=sz.w;l=position;float f=mix(1.,sz.w>2.5?.12:.62,position.y*step(.5,sz.w)*(1.-step(1.5,sz.w)*step(sz.w,2.5)));vec3 b=vec3(at.x+position.x*sz.x*f,.5-tide+at.w-1.5+position.y*(sz.y+1.5),at.y+position.z*sz.x*f);'),fragmentShader:FS});
  const set=(g,m,n)=>{const q=new T.InstancedBufferGeometry();for(const k in g.attributes)q.setAttribute(k,g.attributes[k]);if(g.index)q.setIndex(g.index);for(const[k,w]of[['at',4],['sz',4],['hue',3]])q.setAttribute(k,new T.InstancedBufferAttribute(new Float32Array(n*w),w).setUsage(T.DynamicDrawUsage));q.instanceCount=0;const o=new T.Mesh(q,m);o.frustumCulled=false;o.renderOrder=1;grp.add(o);return o};
  // which shape a boat has: by what it is, how long it is, and a number of its own
@@ -38,4 +38,4 @@ export function drawHarbor({PIC,U,harbor,shore,out,sun,models}){
   // moored boats lie to the wind and the current together; they are set again when either has changed
   const w=s.from*Math.PI/180,c=s.curTo*Math.PI/180,a=-Math.sin(w)*s.kn*.05+Math.sin(c)*s.cur/.5144,b=Math.cos(w)*s.kn*.05-Math.cos(c)*s.cur/.5144,d=Math.atan2(b,a);
   if(dir===null||!(Math.abs(d-dir)<=.02)){dir=d;for(const q of L)if(q.k<2){q.ux=Math.cos(d);q.uz=Math.sin(d)}ox=1e9}
-  if(!(Math.hypot(at.x-ox,at.z-oz)<=16))gather(at.x,at.z);SU.t.value=s.t%1e4;grp.position.set(ox-s.x,0,oz-s.z);SU.eye.value.copy(shore.eye).sub(grp.position)}}}
+  if(!(Math.hypot(at.x-ox,at.z-oz)<=16))gather(at.x,at.z);SU.t.value=s.t%1e4;SU.chop.value=Math.min(1,s.Hs*.6);grp.position.set(ox-s.x,0,oz-s.z);SU.eye.value.copy(shore.eye).sub(grp.position)}}}

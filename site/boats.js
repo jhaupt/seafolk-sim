@@ -13,3 +13,8 @@ export const PAINT=`vec3 paint(vec3 c,vec3 n,vec3 v,vec2 e){vec3 V=normalize(v),
 vec3 m=photo(vec3(r.x,abs(r.y)+.02,r.z),0.)*mix(.42,.95,smoothstep(-.10,.10,r.y));return c*L*(1.-F)+m*F*(.35+.65*a)+key*F*f*8.*pow(max(0.,dot(r,sun)),mix(90.,500.,s));}`;
 // the cloth of covers, hoods and awnings: which color, from a number of the boat's own
 export const CLOTHS=`vec3 cover(float h){vec3 c=vec3(.24,.035,.045);if(h<.88)c=vec3(.17,.175,.18);if(h<.76)c=vec3(.04,.10,.075);if(h<.62)c=vec3(.42,.38,.29);if(h<.42)c=vec3(.045,.075,.165);return c;}`;
+
+// How a boat that floats is never quite still (Justine, 1 January 2027: the others felt as if they rode on rails): roll and pitch in radians, heave in meters. Done on the graphics card, per corner.
+// W: how much, 0 to 1. B, L: beam and length, ph: a number of its own, chop: 0 to 1, how rough it is where Seafolk is. A dinghy rolls about a degree and a half every three seconds, a ferry of 91 m a quarter of a degree every nine. Estimates; two beats each, so that it does not repeat
+export const ROCK=`vec3 rock(float W,float B,float L,float ph,float t,float chop){float b=max(B,2.2),w=5.7*pow(b,-.75),p=5.*pow(max(L,3.),-.45),q=ph*41.;return W*vec3(
+.026*pow(3.5/max(b,3.5),1.2)*(1.+2.*chop)*(.62*sin(w*t+q)+.38*sin(w*.71*t+q*2.3)),.015*pow(11./max(L,11.),1.1)*(1.+3.*chop)*(.6*sin(p*t+q*1.7)+.4*sin(p*.63*t+q)),.05*pow(3.5/max(b,3.5),.6)*(1.+3.*chop)*(.6*sin(p*.83*t+q*3.1)+.4*sin(p*.57*t+q*.7)));}`;
