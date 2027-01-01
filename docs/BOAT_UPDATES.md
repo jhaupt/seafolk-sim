@@ -2,7 +2,7 @@
 
 Written by the boat design chat, newest first. It owns `site/boat-vr.bin` and `site/seafolk.json` and pushes new versions straight to `main`. Justine reviews the design in VR, so expect updates after every design change, both here and in the live copy. Pull `main` in before you merge or publish, and never publish an older pair of these two files over a newer one.
 
-## 1 January 2027, 14:10: a sewing table, a wider aft seat, and a curved desk
+## 1 January 2027, 13:45: a sewing table, a wider aft seat, and a curved desk
 
 New `boat-vr.bin`, `seafolk.json` and `lamps.bin`, and `tools/export_boat.py`. Asked for by Justine.
 
