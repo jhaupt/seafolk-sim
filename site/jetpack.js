@@ -2,9 +2,9 @@
 // It is worked as the real ones are (JetPack Aviation's JB-9 and JB-10, and the Bell belt before them): two arms come forward from the pack, tied to the engines. Push the handles down and the jets lean, and she goes
 // forward; pull them up and she slows or backs; lean them to a side and she slides that way. The left one's twist turns the vanes under the jets, which turn the pilot. On the real ones the right handle twists for thrust;
 // here that is the right stick, which stays where it is left (Justine, 31 December 2026, after flying it). The heading wanders by itself, and only the left hand puts it right (Justine, same day).
-// Real figures, as published or told by its pilots: about 40 kg empty, 10 gallons of fuel of which a hover burns a little under 4 liters a minute, some 180 kg of thrust from two turbines that are slow to answer.
-// Estimates: the pilot's weight, how slow the turbines are, the drag (set so that it tops out near 60 knots, between what is said of the two models), how the pilot swings under it, how hard the vanes turn, how far the heading wanders.
-export const PACK={pilot:75,empty:38,tank:30,max:1780,idle:.06,burn:4.0e-5,up:.55,down:.42,lean:27*Math.PI/180,swing:4.6,damp:.42,drag:.62,vane:1.7,still:1.3,veer:.09,stray:.05},G=9.81;
+// Real figures, as published or told by its pilots: about 40 kg empty, 10 gallons of fuel of which a hover burns a little under 4 liters a minute, some 180 kg of thrust from two turbines. The real ones are slow to answer, half a second or so; here they answer at once (Justine, 1 January 2027: 'less realistic. An almost instantaneous response for the throttle').
+// Estimates: the pilot's weight, the drag (set so that it tops out near 60 knots, between what is said of the two models), how the pilot swings under it, how hard the vanes turn, how far the heading wanders.
+export const PACK={pilot:75,empty:38,tank:30,max:1780,idle:.06,burn:4.0e-5,up:.06,down:.06,lean:27*Math.PI/180,swing:4.6,damp:.42,drag:.62,vane:1.7,still:1.3,veer:.09,stray:.05},G=9.81;
 const cl=(x,a,b)=>x<a?a:x>b?b:x;
 // What the body takes without a broken bone (Justine, 31 December 2026: "game over if you crash in the jetpack, using real world impact speed that wouldn't result in any broken bones"). All closing speeds, m/s.
 // feet: 19 ft/s, what the US Army's T-11 parachute sets a soldier down at, for a jumper of about her weight with the pack; about 5 in 1000 such landings hurt anybody at all (Knapik 2014). Untrained legs held stiff may break from 5 or less, so it asks for bent knees
