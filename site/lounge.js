@@ -3,8 +3,9 @@
 const TOP=2.592,IN=.785,OUT=2.045,AFT=-6.17,FORE=-4.305,THICK=.105,RIM=2.885,cl=(x,a,b)=>x<a?a:x>b?b:x; // bench: its top, its edges, and the top of the coaming
 export const SEAT=TOP+THICK;
 // They are half as thick as at first, and low, so that the coamings and the winches on them stay clear (Justine, later the same day): they lie on the cushion with their upper edge propped on the coaming, and nothing of them goes past its inner edge.
+// And two thirds as deep across the bench as they were then (Justine, 1 January 2027), which leaves more of the bench to sit on.
 // each pillow: side, middle fore and aft, width, height, how fat, how far it is turned and tipped, where its foot is, how steep it starts and how steep it ends up against the coaming
-const PILE=[[1,-5.70,.94,.70,.21,.10,.03,1.35,12,38],[1,-4.79,.90,.69,.22,-.14,-.05,1.365,9,42],[-1,-5.68,.92,.70,.22,-.12,.04,1.355,10,40],[-1,-4.76,.95,.68,.21,.14,-.03,1.375,13,36]];
+const PILE=[[1,-5.70,.94,.47,.20,.10,.03,1.60,16,42],[1,-4.79,.90,.46,.21,-.14,-.05,1.615,13,46],[-1,-5.68,.92,.47,.21,-.12,.04,1.605,14,44],[-1,-4.76,.95,.455,.20,.14,-.03,1.62,17,40]];
 const noise=(x,y,s)=>Math.sin(x*5.1+s)*Math.sin(y*4.3+s*1.7)+.5*Math.sin(x*11.3+y*6.1+s*2.9)+.3*Math.sin(x*7.7-y*13.1+s*.7);
 export function makeLounge({T,scene,mat,shadow}){const out=[];
  // two skins on a grid, sewn together along the rim. f(u, v, 1 or -1) => where it is now, and where it lies in the flat cloth
