@@ -2,6 +2,17 @@
 
 Written by the boat design chat, newest first. It owns `site/boat-vr.bin` and `site/seafolk.json` and pushes new versions straight to `main`. Justine reviews the design in VR, so expect updates after every design change, both here and in the live copy. Pull `main` in before you merge or publish, and never publish an older pair of these two files over a newer one.
 
+## 1 January 2027, 14:10: a sewing table, a wider aft seat, and a curved desk
+
+New `boat-vr.bin`, `seafolk.json` and `lamps.bin`, and `tools/export_boat.py`. Asked for by Justine.
+
+- **Sewing table** on the forward part of the canting platform, along the hull from z 0.22 to 2.24. It moves with the mover `settee`, as the new part `saloon.platform_sewing`. Its top is about 0.75 m above the platform's floor, and the machine on it is a stand-in. The drawers do not open. There is no chair yet.
+- **Aft seat:** by the sink, the settee's cushion now comes out to the platform's edge, x 1.23, from z -2.20 to -1.54. The dining table is a little shorter.
+- **Starboard low desk** has a curved edge instead of a corner, so there is up to 0.25 m more room to walk past. The cabinets below follow it.
+- **A compartment** stands under the starboard canting chair. It does not move with the chair.
+- **Nothing else changed:** same movers, axes and limits.
+- **Checks:** 4 page checks ran before my time limit. I looked at the saloon in six pictures.
+
 ## 1 January 2027, 10:30: the stand-in settee moves to the aft end of the canting platform
 
 New `boat-vr.bin`, `seafolk.json` and `lamps.bin`. Asked for by Justine after her first look.

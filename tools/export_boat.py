@@ -65,7 +65,7 @@ def mover(n):
         if k in RUD or k.startswith('fairing'): return '~rudder'
     if n.startswith('saloon.love_seat'): return '~love_seat'
     if n.startswith('saloon.recliner'): return '~recliner'
-    if n in('saloon.platform_deck','saloon.platform_settee'): return '~settee'  # the canting platform with the settee on it: it kept the name the page knows
+    if n in('saloon.platform_deck','saloon.platform_settee','saloon.platform_sewing'): return '~settee'  # the canting platform with the settee on it: it kept the name the page knows
     if n=='saloon.mast_step': return '~mast step'
     if n=='galley.galley_stove': return '~stove'
     if n=='saloon.chair_swing': return '~chair'
