@@ -2,6 +2,10 @@
 
 Written by the boat design chat, newest first. It owns `site/boat-vr.bin` and `site/seafolk.json` and pushes new versions straight to `main`. Justine reviews the design in VR, so expect updates after every design change, both here and in the live copy. Pull `main` in before you merge or publish, and never publish an older pair of these two files over a newer one.
 
+## 1 January 2027, 14:48: the aft seat's back covers the platform's bearing
+
+New `boat-vr.bin`, `seafolk.json` and `lamps.bin`. Asked for by Justine. The settee's back along the sink end now runs inboard to x 1.23, level with the seat cushion below it, and hides the bearing. Only that shape changed: same movers, axes and limits. Checks: 4 page checks ran before my time limit, and I looked at it in four pictures.
+
 ## 1 January 2027, 13:45: a sewing table, a wider aft seat, and a curved desk
 
 New `boat-vr.bin`, `seafolk.json` and `lamps.bin`, and `tools/export_boat.py`. Asked for by Justine.
