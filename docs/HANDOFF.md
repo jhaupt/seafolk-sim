@@ -434,6 +434,7 @@ A small cartoon bottlenose dolphin with a notch in its fin, Justine's idea (28 D
 - *Depths:* the dredged channel through the inlet has the chart's 4.9 m. Dredging toward 17 feet ended about March 2026; the final depth is not confirmed. From the channel to the club's outer dock the map is set to 3.2 m (the chart has 2.1 to 3.6 m, the club gives 12 feet): an estimate.
 - Not drawn yet: Montauk Manor and the tower in the village as landmarks of their own, and the stone revetment below the lighthouse.
 - Memory: the longer map adds about 0.8 MB to the download, so loading by region was not needed yet.
+- Memory, measured 31 December 2026 on a desktop: the page held about 345 MB of arrays, 74 MB of it the unpacked map file, which was kept though only the heights and kinds are read from it. It is let go now: 295 MB. Heights and kinds take 74 MB, of which the 33 finer pieces are 33 MB. Loading those by region is worth doing when the south shore brings many more; `deep()` and the gates read them at the start, so the places would need stored positions first.
 
 **Orient Harbor** (31 December 2026): tables of the docks in `charts/orient.py`, buildings in `site/orient.js`. It was chosen by depth. The Shinnecock Canal was looked at first: the chart gives its three fixed bridges 6.7 to 7.6 m of clearance, so she cannot pass; its north end can still be reached from Great Peconic Bay. Coecles Harbor's entrance has about 2.0 m by the chart, less than her 2.05 m.
 

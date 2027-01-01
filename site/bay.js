@@ -4,9 +4,9 @@ const cl=(x,a,b)=>x<a?a:x>b?b:x;
 export async function unpack(blob){return new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()}
 export function makeBay(buf){
  const hl=new DataView(buf).getUint32(4,true),b=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,8,hl))),{nx,nz,cell,x0,z0}=b,n=nx*nz;let at=8+hl;
- const plane=(nx,nz)=>{const n=nx*nz,hi=new Uint8Array(buf,at,n),lo=new Uint8Array(buf,at+n,n),kind=new Uint8Array(buf,at+2*n,n),y=new Int16Array(n);at+=3*n;for(let j=0,k=0;j<nz;j++){let v=0;for(let i=0;i<nx;i++,k++){v+=(hi[k]<<24>>16)|lo[k];y[k]=v}}return{y,kind}},{y,kind}=plane(nx,nz);
+ const plane=(nx,nz)=>{const n=nx*nz,hi=new Uint8Array(buf,at,n),lo=new Uint8Array(buf,at+n,n),kind=new Uint8Array(buf,at+2*n,n).slice(),y=new Int16Array(n);at+=3*n;for(let j=0,k=0;j<nz;j++){let v=0;for(let i=0;i<nx;i++,k++){v+=(hi[k]<<24>>16)|lo[k];y[k]=v}}return{y,kind}},{y,kind}=plane(nx,nz);
  // finer grids over some whole tiles, for harbors
- b.fine=(b.fine||[]).map(f=>({...f,x0:x0+(cell-f.cell)/2-f.i*cell,z0:z0+(cell-f.cell)/2-f.j*cell,...plane(f.nx,f.nz)}));
+ b.fine=(b.fine||[]).map(f=>({...f,x0:x0+(cell-f.cell)/2-f.i*cell,z0:z0+(cell-f.cell)/2-f.j*cell,...plane(f.nx,f.nz)}));buf=null; // the file as it came, 74 MB, is not needed again: that is why kind is a copy
  b.y=y;b.kind=kind; // kind of ground: 0 water 1 woods (heights are the tree tops) 2 grass 3 crops 4 built up 5 sand 6 marsh 7 scrub 8 scattered trees 9 paved
  // height of the ground, between grid points
  const fine=(f,x,z)=>{const u=(f.x0-x)/f.cell,v=(f.z0-z)/f.cell;if(!(u>=0&&v>=0&&u<f.nx-1&&v<f.nz-1))return null;const i=u|0,j=v|0,p=u-i,q=v-j,k=j*f.nx+i,y=f.y,n=f.nx;return((y[k]*(1-p)+y[k+1]*p)*(1-q)+(y[k+n]*(1-p)+y[k+n+1]*p)*q)/10};
