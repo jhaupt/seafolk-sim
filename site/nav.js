@@ -9,7 +9,7 @@ export function makeNav({scene,U,cam,plan}){
  const n=L.length,g=new T.BufferGeometry(),e=new T.Vector3(),v=new T.Vector3(),api={run:false,steam:false,anchor:false,mast:false,seen:[],lights:L};
  g.setAttribute('position',new T.Float32BufferAttribute(L.flatMap(q=>q[0]),3));g.setAttribute('col',new T.Float32BufferAttribute(new Float32Array(n*4),4));
  const P=new T.Points(g,new T.ShaderMaterial({uniforms:{day:U.day},transparent:true,depthWrite:false,blending:T.AdditiveBlending,
-  vertexShader:'attribute vec4 col;varying vec4 k;void main(){k=col;vec4 p=viewMatrix*modelMatrix*vec4(position,1.);p.xyz-=normalize(p.xyz)*.12;gl_Position=projectionMatrix*p;gl_PointSize=col.a>0.?clamp(420./-p.z,5.,64.):0.;}',
+  vertexShader:'attribute vec4 col;varying vec4 k;void main(){k=col;vec4 p=viewMatrix*modelMatrix*vec4(position,1.);p.xyz-=normalize(p.xyz)*.12;gl_Position=projectionMatrix*p;gl_PointSize=col.a>0.?clamp(420./-p.z,3.,64.):0.;}',
   fragmentShader:'uniform float day;varying vec4 k;void main(){float r=length(gl_PointCoord-.5)*2.;if(r>1.)discard;gl_FragColor=vec4((k.rgb*exp(-r*r*6.)*mix(1.,.35,day)+mix(k.rgb,vec3(1.),.45)*step(r,.2)*.9)*(1.-r)*k.a,1.);}'}));P.frustumCulled=false;P.renderOrder=8;scene.add(P);
  // which of them the eye is in the arc of. B takes the boat's axes to the world's
  api.update=B=>{cam.getWorldPosition(e);const a=g.attributes.col.array;api.seen.length=0;let any=false;L.forEach(([p,c,mid,wide,sw],i)=>{let s=(sw==='deck'?U.flood.value>0:api[sw])?1:0;if(s&&wide<360){let d=Math.atan2(e.x-p[0],e.z-p[2])*180/Math.PI-mid;d=Math.abs(((d+540)%360+360)%360-180);s=Math.min(1,Math.max(0,(wide/2+5-d)/4))}

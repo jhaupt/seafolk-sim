@@ -1,7 +1,7 @@
 // The sky at any hour: sun, moon, stars and the same clouds lit from wherever the light comes. Everything else takes its light from here.
 // The full sky is drawn only where you see it. The water and the haze read a small picture of it, made again when the time has moved on.
 import * as T from 'three';
-import {LAMP} from './night.js';
+import {LAMP} from './shore.js';
 import {sunAt,moonAt,skyTurn,planets,stars} from './almanac.js';
 const V3=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),R=Math.PI/180,cl=(x,a,b)=>x<a?a:x>b?b:x,step=(a,b,x)=>{const t=cl((x-a)/(b-a),0,1);return t*t*(3-2*t)};
 // bearing and height to the world's axes: x west, y up, z north

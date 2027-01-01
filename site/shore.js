@@ -5,6 +5,10 @@ const V3=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),clamp=T.MathUtils.clamp;
 const RGB={1:[.90,.90,.86],2:[.05,.05,.05],3:[.90,.13,.08],4:[.05,.52,.24],5:[.08,.2,.6],6:[.93,.72,.05],11:[.95,.42,.05]};
 // world position, dropped by the curve of the earth, and pulled a little nearer in depth so that far shores do not flicker against the sea
 export const PLACE=`vec4 place(vec4 p){vec4 q=modelMatrix*p;float d=distance(q.xyz,cameraPosition);p.y-=d*d*6.75e-8;far=d;return projectionMatrix*viewMatrix*modelMatrix*p;}`,PULL='gl_Position.z+=projectionMatrix[3][2]*.031;';
+// how a lamp looks: a faint soft spot with a hard bright core of half a pixel when it is far off. The core falls on the middle of a pixel or misses it, so a far lamp flashes and fades as the view moves (Justine likes that). r: 0 in the middle to 1 at the edge. Every light after dark is drawn with it, and the stars in the headset
+export const LAMP='vec3 lamp(vec3 c,vec3 core,float r){return(c*exp(-r*r*7.)*.75+core*step(r,.16)*.8)*(1.-r);}';
+// where a light stands after the curve of the earth, as place() has it
+export const LIGHT='vec4 light(){vec4 q=modelMatrix*vec4(position,1.);float d=distance(q.xyz,cameraPosition);q.y-=d*d*6.75e-8;return viewMatrix*q;}';
 export const NOISE=`float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
 `;
@@ -65,7 +69,8 @@ if(snow>0.){float s=snow*smoothstep(1.35,2.3,w.y+n*.7)*smoothstep(1.-lies-.18,1.
  const M=new T.Matrix4(),Q=new T.Quaternion(),E=new T.Euler(),pv=V3(),sv=V3();
  // ---- lights, shown at dusk and at night
  const NL=bay.lights.length,lampsOn=new Uint8Array(NL),LP=new Float32Array(NL*3),LC=new Float32Array(NL*4),lg=new T.BufferGeometry();lg.setAttribute('position',new T.BufferAttribute(LP,3));lg.setAttribute('col',new T.BufferAttribute(LC,4));
- const lamps=new T.Points(lg,new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,vertexShader:'attribute vec4 col;varying vec4 k;void main(){k=col;vec4 p=viewMatrix*modelMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=col.a>0.?clamp(1600./-p.z,8.,28.):0.;}',fragmentShader:'varying vec4 k;void main(){float r=length(gl_PointCoord-.5)*2.;if(r>1.||k.a<=0.)discard;gl_FragColor=vec4(k.rgb*(exp(-r*r*5.)+step(r,.25))*k.a,1.);}'}));lamps.frustumCulled=false;lamps.renderOrder=8;out.add(lamps);
+ // far off they are points, drawn as the anchor lights and the stars are (Justine, 1 January 2027: on the horizon they were disks). They used to be 8 pixels wide at any distance
+ const lamps=new T.Points(lg,new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,vertexShader:'attribute vec4 col;varying vec4 k;'+LIGHT+'void main(){k=col;vec4 p=light();gl_Position=projectionMatrix*p;gl_PointSize=col.a>0.?clamp(900./-p.z,3.,28.):0.;}',fragmentShader:LAMP+'varying vec4 k;void main(){float r=length(gl_PointCoord-.5)*2.;if(r>1.||k.a<=0.)discard;gl_FragColor=vec4(lamp(k.rgb,k.rgb,r)*k.a*3.2,1.);}'}));lamps.frustumCulled=false;lamps.renderOrder=8;out.add(lamps);
  // ---- shoal water shows through, from the same grid
  {const w=bay.nx>>1,h=bay.nz>>1,d=new Uint8Array(w*h),y=mips[1].y;for(let i=0;i<d.length;i++)d[i]=clamp((30-y[i])/110,0,1)*255;const t=new T.DataTexture(d,w,h,T.RedFormat);t.unpackAlignment=1;t.minFilter=t.magFilter=T.LinearFilter;t.needsUpdate=true;sea.uniforms.deep.value=t}
  const kx=1/(bay.nx*bay.cell),kz=1/(bay.nz*bay.cell);
