@@ -15,6 +15,8 @@ export const PORTS=[
  {name:'Sag Harbor',from:[-72.29521,41.00524],gates:[[-72.29586,41.00915,50],[-72.29448,41.01342,40],[-72.29424,41.01558,75],[-72.294,41.01774],[-72.29828,41.02819],[-72.294,41.03089],[-72.30423,41.0429],[-72.31755,41.0428],[-72.32658,41.04025],[-72.34013,41.03539],[-72.35844,41.02531],[-72.36803,41.02775]]},
  // out of Lake Montauk between the jetties, west along the shore, past the north end of Gardiners Island to Plum Gut. The five inside the inlet were set by hand
  {name:'Montauk',from:[-71.93022,41.07155],gates:[[-71.93329,41.07356,40],[-71.93557,41.07442,40],[-71.93705,41.07535,40],[-71.93779,41.07729,40],[-71.93828,41.08,50],[-71.94316,41.08204],[-71.95505,41.08204],[-71.97336,41.08204],[-71.99595,41.08204],[-72.01854,41.08204],[-72.04065,41.08276],[-72.05658,41.09482],[-72.07204,41.10635],[-72.09439,41.11535],[-72.10652,41.12454],[-72.11555,41.13138],[-72.13125,41.14327],[-72.15479,41.14615],[-72.17238,41.14615],[-72.19497,41.14615],[-72.20496,41.14597]]},
+ // off the ferry basin. Before Orient, whose name begins the same way
+ {name:'Orient Point',from:[-72.2370,41.1510],gates:[[-72.2345,41.1475]]},
  // down Orient Harbor, past the end of Long Beach
  {name:'Orient',from:[-72.30805,41.1341],gates:[[-72.3112,41.13040],[-72.3122,41.12094]]},
  // across Cutchogue Harbor and out between Nassau Point and Robins Island
@@ -48,6 +50,7 @@ export const PORTS=[
  {name:'Cutchogue',on:['New Suffolk',1],from:[-72.4699,41.0035],gates:[[-72.4653,41.00187,24],[-72.4622,41.0010,28],[-72.4604,40.9975,60],[-72.4588,40.9934,90]]},
  {name:'Southold',from:[-72.4050,41.0590],gates:[[-72.3976,41.0640]]},
  {name:'West Neck Harbor',on:['Sag Harbor',8,9],from:[-72.3372,41.0442],gates:[[-72.3350,41.0398]]},
+ {name:'Noyack',on:['Sag Harbor',9,10],from:[-72.3500,41.0090],gates:[[-72.3500,41.0135]]},
  {name:'James Creek',from:[-72.5245,40.9695],gates:[[-72.5220,40.9650],[-72.5143,40.9592],[-72.5117,40.9430],[-72.5100,40.9345]]},
  {name:'Sebonac Creek',from:[-72.4589,40.92157],gates:[[-72.4640,40.9258],[-72.4690,40.9320]]}];
 const W=120,RAD=180/Math.PI;
@@ -63,7 +66,7 @@ export function makeCourse(bay,way=WAY,ports=PORTS){
  let px=null,pz=0;
  const o={nodes:N,best:{},on:true,from:'',
   // number the gates from a port, by its name, or from any other place: then both ends of the nearest leg are gate 1
-  start(x,z,name=''){const p=ports.find(p=>name.startsWith(p.name)&&/dock|bulkhead/.test(name)||['Shelter Island','Orient','New Suffolk','Smith Cove','Northwest Harbor','Gardiners Island','Plum Island','Fishers Island','Robins Island','Great Gull Island','North Sea Harbor','Acabonack Harbor','Napeague Harbor','Southold','West Neck Harbor','James Creek','Sebonac Creek'].includes(p.name)&&name.startsWith(p.name)),k=p?[p.first]:leg(x,z);o.from=p?p.name:name;o.root=p?N[p.first].from:[x,z];for(const g of N){g.num=0;g.prev=-1}
+  start(x,z,name=''){const p=ports.find(p=>name.startsWith(p.name)&&/dock|bulkhead/.test(name)||['Shelter Island','Orient Point','Noyack','Orient','New Suffolk','Smith Cove','Northwest Harbor','Gardiners Island','Plum Island','Fishers Island','Robins Island','Great Gull Island','North Sea Harbor','Acabonack Harbor','Napeague Harbor','Southold','West Neck Harbor','James Creek','Sebonac Creek'].includes(p.name)&&name.startsWith(p.name)),k=p?[p.first]:leg(x,z);o.from=p?p.name:name;o.root=p?N[p.first].from:[x,z];for(const g of N){g.num=0;g.prev=-1}
    let Q=k;Q.forEach(i=>N[i].num=1);while(Q.length){const R=[];for(const i of Q)for(const j of N[i].adj)if(!N[j].num){N[j].num=N[i].num+1;N[j].prev=i;R.push(j)}Q=R}
    o.first=k;o.reset()},
   reset(){o.at=-1;o.passed=[];o.t0=o.done=null;o.time=0;o.clean=true;o.next=o.first.slice();o.sig=(o.sig||0)+1},

@@ -16,12 +16,12 @@ class Port:
     OVER: how much brighter than the water around it a boat on a mooring is, where the water is bright too (112 out of 255 if not given),
     NARROW keeps boats in slips clear of narrow fixed docks too,
     DRY: no boat in a slip whose middle the map has as land,
-    FLAT ground under a building that the elevation data has as a hump (polygon, height), only in the finer pieces,
+    FLAT ground under a building that the elevation data has as a hump (polygon, height), only in the finer pieces, FILL the same where the chart has water and the photograph shows paved ground,
     HIGH how far the stones of ROCK stand over high water (.6 m if not given),
     BERTH where Seafolk lies: a dock (from, to, width), how far along it, and from which side"""
     def __init__(s,name,box,**t):
         s.name,s.box=name,box; s.W0,s.N0=mx(box[0]),my(box[3]); s.GP=PX*math.cos(math.radians((box[1]+box[3])/2)); s.im=None
-        for k in 'FIXED FLOAT FING ROCK PILES SLIPS LIE WALL BARE AWAY DIG FLAT'.split(): setattr(s,k,t.pop(k,[]))
+        for k in 'FIXED FLOAT FING ROCK PILES SLIPS LIE WALL BARE AWAY DIG FLAT FILL'.split(): setattr(s,k,t.pop(k,[]))
         s.BOX,s.BERTH,s.MOOR,s.NARROW=t.pop('BOX'),t.pop('BERTH'),t.pop('MOOR',None),t.pop('NARROW',False); s.DRY=t.pop('DRY',False); s.OVER=t.pop("OVER",None); s.HIGH=t.pop("HIGH",.6); s.CLEAR=t.pop('CLEAR',False); s.BOX=[s.BOX] if s.BOX and not isinstance(s.BOX,list) else s.BOX; assert not t,t
     def lonlat(s,u,v): return math.degrees((s.W0+u*PX)/R),math.degrees(2*math.atan(math.exp((s.N0-v*PX)/R))-math.pi/2)      # a pixel of the photograph
     def uv(s,lon,lat): return (mx(lon)-s.W0)/PX,(s.N0-my(lat))/PX
