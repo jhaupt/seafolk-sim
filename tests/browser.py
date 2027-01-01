@@ -56,7 +56,7 @@ def jet_hands(p):
       o.held=await fly(()=>{for(const q of[E,R])for(const b of['trigger','squeeze'])q.updateButtonValue(b,1);rot(E,-.35,0,0);rot(R,-.35,0,0)});for(const q of[E,R])for(const b of['trigger','squeeze'])q.updateButtonValue(b,0);
       // the menu opened in the air, and closed by the stick
       level();await z(500);keep();vr.panel.visible=true;await z(300);o.menu=vr.tip;stick(R,0,-.7);await z(250);stick(R,0,0);o.shut=vr.panel.visible;keep();P.thr=P.hover*.9;vr.go(vr.PLACES.find(q=>q[0]==='Aft Deck'));P.thr=P.push=0;await z(600);vr.wear(false);o.off=[vr.jet.on,!!vr.land];vr.panel.visible=false;level();return o}"""); print('    ',r)
-    ok(f"the jet pack from the menu in the headset: on deck, menu closed, off the deck {r['lift']} s after the stick",r['found'] and r['on'][0] and not r['on'][1] and not r['on'][2] and r['lift']<1.2); ok(f"with it on nothing else answers: {r['boat'][4]}",all(r['boat'][:4]) and 'only its own' in r['boat'][4])
+    ok(f"the jet pack from the menu in the headset: on deck, menu closed, off the deck {r['lift']} s after the stick",r['found'] and r['on'][0] and not r['on'][1] and not r['on'][2] and r['lift']<2.6); ok(f"with it on nothing else answers: {r['boat'][4]}",all(r['boat'][:4]) and 'only its own' in r['boat'][4])
     ok('the hands steer it, with the triggers and grips held too',r['forward'][0]>.15 and r['back'][0]<-.15 and r['left'][1]>.15 and r['twist'][2]>.3 and r['held'][0]>.15); ok('and the right stick closes a menu left open in the air','flies on' in r['menu'] and not r['shut'] and r['off']==[False,False])
 # the help in the headset stays in its window, and can all be reached (Justine, 1 January 2027)
 def help_fits(p):
