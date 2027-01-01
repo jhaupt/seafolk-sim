@@ -1,7 +1,7 @@
 // What shines after dark besides the chart's own lights: lamps on the wharves, anchor lights, red lights on the stacks, and what all of them leave on the water.
 // The chart's lights (shore.js) have NOAA's colors and rhythms. The ones made here are invented: no list of the real ones was used.
 import * as T from 'three';
-import {PULL,LAMP,LIGHT} from './shore.js';
+import {PULL,LAMP,LIGHT,FAR,ONE} from './shore.js';
 const V3=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),hash=n=>{const s=Math.sin(n*12.9898)*43758.5453;return s-Math.floor(s)};
 const WARM=[1,.74,.42],RED=[1,.10,.05],WHITE=[1,.95,.82];
 // porch lights: warm, a few whiter. Street lights: white, some still the old orange sodium ones. Just under .9 in red, or the core would be white (the shader)
@@ -10,8 +10,8 @@ export function makeNight({U,bay,shore,out}){
  const N=2400,K=64,grp=new T.Group();out.add(grp);
  const pts=(n,frag)=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(n*3),3));g.setAttribute('col',new T.BufferAttribute(new Float32Array(n*4),4));return g};
  const pg=pts(N),P=new T.Points(pg,new T.ShaderMaterial({uniforms:{dusk:U.dusk,mist:U.mist},transparent:true,depthWrite:false,blending:T.AdditiveBlending,
-  vertexShader:`attribute vec4 col;uniform float dusk;uniform vec4 mist;varying vec4 k;${LIGHT}void main(){vec4 p=light();k=vec4(col.rgb,dusk*exp(-length(p.xyz)*mist.w*.6));p.xyz-=normalize(p.xyz)*.45;gl_Position=projectionMatrix*p;${PULL}gl_PointSize=col.a>0.?clamp(col.a*900./-p.z,3.,60.):0.;}`,
-  fragmentShader:LAMP+'varying vec4 k;void main(){float r=length(gl_PointCoord-.5)*2.;if(r>1.)discard;float w=step(.9,k.r)*step(.5,k.g);gl_FragColor=vec4(lamp(k.rgb,mix(k.rgb,vec3(1.,.95,.85),w),r)*k.a*mix(3.2,1.,w),1.);}'}));P.frustumCulled=false;P.renderOrder=8;grp.add(P);
+  vertexShader:`attribute vec4 col;uniform float dusk;uniform vec4 mist;varying vec4 k;varying vec2 h;${FAR}${LIGHT}void main(){vec4 p=light();k=vec4(col.rgb,dusk*exp(-length(p.xyz)*mist.w*.6));p.xyz-=normalize(p.xyz)*.45;gl_Position=projectionMatrix*p;${PULL}gl_PointSize=col.a>0.?clamp(col.a*900./-p.z,3.,60.):0.;h=vec2(closing(length(p.xyz)),gl_PointSize);}`,
+  fragmentShader:LAMP+ONE+'varying vec4 k;varying vec2 h;void main(){float r=length(gl_PointCoord-.5)*2.;if(r>1.||!one(h))discard;float w=step(.9,k.r)*step(.5,k.g);gl_FragColor=vec4(lamp(k.rgb,mix(k.rgb,vec3(1.,.95,.85),w),r)*k.a*mix(3.2,1.,w),1.);}'}));P.frustumCulled=false;P.renderOrder=8;grp.add(P);
  // a light's path on the water: a strip from under the light toward the eye, brightest where a flat mirror would show it, broken by the waves
  const strip=n=>{const p=new T.PlaneGeometry(1,1,1,10),g=new T.InstancedBufferGeometry();g.setIndex(p.index);g.setAttribute('position',p.attributes.position);for(const k of['at','hue'])g.setAttribute(k,new T.InstancedBufferAttribute(new Float32Array(n*4),4).setUsage(T.DynamicDrawUsage));g.instanceCount=0;return g};
  const RM=new T.ShaderMaterial({uniforms:{dusk:U.dusk,mist:U.mist,eye:{value:V3()},t:{value:0},chop:{value:0},off:{value:V3()}},transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,
