@@ -51,7 +51,7 @@
 {"name": "pilothouse_strip2_port", "room": "pilothouse", "kind": "strip", "at": [[1.93, 2.36, -1.78], [1.93, 2.38, -1.1]], "toward": [0.5, -0.87, 0.0], "kelvin": 2700, "watts": 5.6, "circuit": "L8", "red": true, "dim": 0.1},
 {"name": "pilothouse_strip1_stbd", "room": "pilothouse", "kind": "strip", "at": [[-1.93, 2.41, -0.15], [-1.93, 2.39, -0.83]], "toward": [-0.5, -0.87, 0.0], "kelvin": 2700, "watts": 5.6, "circuit": "L8", "red": true, "dim": 0.1},
 {"name": "pilothouse_strip2_stbd", "room": "pilothouse", "kind": "strip", "at": [[-1.93, 2.38, -1.1], [-1.93, 2.36, -1.78]], "toward": [-0.5, -0.87, 0.0], "kelvin": 2700, "watts": 5.6, "circuit": "L8", "red": true, "dim": 0.1},
-{"name": "machine_light1", "room": "machine room", "kind": "point", "at": [0.7, 2.1, -6.75], "toward": [0.0, -1.0, 0.0], "kelvin": 4000, "watts": 18.0, "circuit": "L9"},
+{"name": "machine_light1", "room": "machine room", "kind": "point", "at": [1.56, 2.1, -6.9], "toward": [0.0, -1.0, 0.0], "kelvin": 4000, "watts": 18.0, "circuit": "L9"},
 {"name": "machine_light2", "room": "machine room", "kind": "point", "at": [-0.82, 2.1, -6.96], "toward": [0.0, -1.0, -0.0], "kelvin": 4000, "watts": 18.0, "circuit": "L9"},
 {"name": "workshop_bench_light", "room": "workshop", "kind": "point", "at": [-1.65, 2.45, -5.92], "toward": [0.0, -1.0, 0.0], "kelvin": 4000, "watts": 18.0, "circuit": "L9"},
 {"name": "workshop_mill_light", "room": "workshop", "kind": "point", "at": [-1.33, 2.1, -6.56], "toward": [0.0, -1.0, 0.0], "kelvin": 4000, "watts": 18.0, "circuit": "L9"},

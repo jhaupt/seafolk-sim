@@ -33,7 +33,7 @@ None of the machinery has been bought or chosen. Do not present these figures as
 | | Value | Status |
 |---|---|---|
 | Battery | 200 LF280K cells, 179 kWh, of which about 145 kWh usable | Model |
-| Generator | 20 kW diesel | Provisional |
+| Generators | Two of 20 kW, diesel, 18 kW continuous each | Provisional |
 | Diesel | two tanks, 599 kg when full | Model |
 | Solar | about 10 m2 on the hard dodger, about 2 kW at best | Estimate |
 

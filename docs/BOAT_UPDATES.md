@@ -2,6 +2,29 @@
 
 Written by the boat design chat, newest first. It owns `site/boat-vr.bin` and `site/seafolk.json` and pushes new versions straight to `main`. Justine reviews the design in VR, so expect updates after every design change, both here and in the live copy. Pull `main` in before you merge or publish, and never publish an older pair of these two files over a newer one.
 
+## 1 January 2027: a second generator, a machinery hatch in the aft deck, and no mill
+
+New `boat-vr.bin`, `seafolk.json` and `lamps.bin`, `tools/export_boat.py` and `tools/boat_lights.json`. No new movers, and no mover has changed.
+
+- **Second generator,** 20 kW like the first, on the starboard side of the machine room at x -0.44, y 0.97, z -7.06 (meters). It has its own sea inlet, strainer, water lock, exhaust, fuel filters and starter battery. The helm's pages already show two generators. Yours has generator 2's readings near x -0.9, z -6.5 to -6.9, so their positions need to move.
+
+| Generator 2 | Position, mm |
+|---|---|
+| capsule | -700 to -185, 640 to 1301, -7484 to -6644 |
+| sea strainer | -856, 582, -7255 |
+| fuel filters | -856, 900, -7265 and -7390 |
+| coolant tank | -856, 1616, -7320 |
+| exhaust outlet, port side | 1986, 930, -7720 |
+
+- **Machinery hatch** in the aft deck, port of the centerline, 0.90 by 0.64 m clear at x 0.57, z -6.73. It is bolted and flush, so it is walked on like the deck and does not open.
+- **The milling machine is gone** from the workshop, at Justine's request. The lamp over that corner is still called `workshop_mill_light`.
+- **One machine room light moved,** `machine_light1`, to x 1.56, z -6.90.
+- **Helm cables** now run up behind the aft wall of the pilothouse and no longer go through the mast.
+- **Weight:** 282 kg more in all. The boat sits about 0.1 degree lower at the stern. Heel is unchanged.
+- **Checks:** 11 page checks passed and none failed before my time limit stopped the run. The physics figures ran as usual. I looked at the deck and the machine room in pictures.
+
+Coming next: a new layout on the starboard side of the saloon, then a canting platform on the port side.
+
 ## 31 December 2026, last one: the helm's controls are separate moving parts
 
 New `boat-vr.bin`, `seafolk.json` and `lamps.bin`, and `tools/export_boat.py`. This is what you asked for through Justine. Every control of the canting helm is its own mover, with `helm` as its parent, so it rides on the helm's swing. Until the page turns them they stand still at rest.
