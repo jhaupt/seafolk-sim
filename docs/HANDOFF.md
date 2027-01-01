@@ -478,6 +478,12 @@ A small cartoon bottlenose dolphin with a notch in its fin, Justine's idea (28 D
   - **Settings that Justine has not settled:** touching the ring takes control (the mock-up needs TAKE). The figures in `RULE` are the handoff's guesses.
   - **Our own choices:** a mark whose next leg goes through the wind waits for GO before the turn. The route is steered mark by mark, without allowing for the current. The swing knob has no place for the usual leveling by the motor, so it stands at damped until it is turned; clockwise is locked, as in the mock-up. The ring does not go slack when a wet helm steers, it stands still, and turning it takes control back. The laptop rule is not built. The STOP of the wet helms does not latch.
 
+**The canal's south end and Hampton Bays** (1 January 2027): docks, basins and boats in `charts/canalsouth.py` and `charts/smithcreek.py` (one photograph, two finer pieces of the map), buildings in `site/hamptonbays.js`.
+- *From public photographs, only looked at:* the boathouses of Canoe Place north of the highway bridge (the blue one by the water, the white ones around the lawn), the bar of Cowfish on its lawn and the color of its house, the awning and the tall windows at the inn.
+- *Guesses:* all heights there (the boathouses are newer than the laser survey), the rest of the inn and of Cowfish, the sheds' walls and doors, 3 m of water in the canal, 2.2 m in the basins, 1.5 m in Smith Creek.
+- Seafolk has no start there: the canal's bridges are too low for her and the bay is too shallow. It is for the jet pack.
+- `BANK` with `bank()` in `charts/traced.py` raises the ground behind bulkheads, so that no strip of water shows between a wall and the yard. It starts 3 m behind the wall: nearer, the 5 m grid buries the wall in sand.
+
 **The south shore: Shinnecock and Moriches Bays** (31 December 2026): the map's south edge went from 40.87 N to 40.73 N. Docks and boats are in `charts/shinnecock.py` and `charts/moriches.py`, buildings in `site/southshore.js`. Three starts: Shinnecock Inlet at the fishing dock, Shinnecock Inlet on the ocean, and inside Moriches Inlet.
 
 - Detailed: the commercial dock and marina west of Shinnecock Inlet with the packing house, the county's wharf, Oakland's and Sundays; the Coast Guard's stations at Shinnecock and East Moriches with their basins; the boatyard and the small yard in East Moriches; both inlets' jetties; the Ponquogue Bridge. The rest of both bays has the chart, the real ground and the plain houses and docks of the map data, as everywhere else.

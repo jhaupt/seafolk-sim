@@ -17,11 +17,12 @@ class Port:
     NARROW keeps boats in slips clear of narrow fixed docks too,
     DRY: no boat in a slip whose middle the map has as land,
     FLAT ground under a building that the elevation data has as a hump (polygon, height), only in the finer pieces, FILL the same where the chart has water and the photograph shows paved ground,
+    BANK the same, but ground that is higher already stays: the strip behind a bulkhead (see bank),
     HIGH how far the stones of ROCK stand over high water (.6 m if not given),
     BERTH where Seafolk lies: a dock (from, to, width), how far along it, and from which side"""
     def __init__(s,name,box,**t):
         s.name,s.box=name,box; s.W0,s.N0=mx(box[0]),my(box[3]); s.GP=PX*math.cos(math.radians((box[1]+box[3])/2)); s.im=None
-        for k in 'FIXED FLOAT FING ROCK PILES SLIPS LIE WALL BARE AWAY DIG FLAT FILL'.split(): setattr(s,k,t.pop(k,[]))
+        for k in 'FIXED FLOAT FING ROCK PILES SLIPS LIE WALL BARE AWAY DIG FLAT FILL BANK'.split(): setattr(s,k,t.pop(k,[]))
         s.BOX,s.BERTH,s.MOOR,s.NARROW=t.pop('BOX'),t.pop('BERTH'),t.pop('MOOR',None),t.pop('NARROW',False); s.DRY=t.pop('DRY',False); s.OVER=t.pop("OVER",None); s.HIGH=t.pop("HIGH",.6); s.CLEAR=t.pop('CLEAR',False); s.BOX=[s.BOX] if s.BOX and not isinstance(s.BOX,list) else s.BOX; assert not t,t
     def lonlat(s,u,v): return math.degrees((s.W0+u*PX)/R),math.degrees(2*math.atan(math.exp((s.N0-v*PX)/R))-math.pi/2)      # a pixel of the photograph
     def uv(s,lon,lat): return (mx(lon)-s.W0)/PX,(s.N0-my(lat))/PX
@@ -98,4 +99,9 @@ def wide(P,w):
     """a dredged channel: the strip w pixels wide along the line P"""
     from shapely.geometry import LineString
     return [tuple(q) for q in LineString(P).buffer(w/2,join_style=1).simplify(1.5).exterior.coords][:-1]
+def bank(WALL,DIG,w=26,h=2.1,o=6.5):
+    """the ground right behind the bulkheads: a strip from o to w pixels behind them (nearer, the 5 m grid would bury the wall), without what is dug: (polygon, height)"""
+    from shapely.geometry import LineString,Polygon
+    from shapely.ops import unary_union
+    L=[LineString([q[:2],q[2:4]]) for q in WALL]; g=unary_union([l.buffer(w,cap_style=2) for l in L]).difference(unary_union([l.buffer(o) for l in L]+[Polygon(d).buffer(o) for d,_ in DIG])); return [([tuple(q) for q in p.simplify(.8).exterior.coords][:-1],h) for p in getattr(g,'geoms',[g]) if p.area>60]
 near=lambda a,b,L=6.5:(a-L/.9,b-4,a+L/.9,b+4)      # a boat on a mooring that was found by eye, L meters long
