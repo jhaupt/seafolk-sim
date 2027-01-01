@@ -1,18 +1,22 @@
 // The map: heights, buoys, lights, rocks and names, unpacked from map.bin (made by charts/build_map.py). No graphics in here.
 // World axes as in sim.js: x west, z north, meters from the middle of Great Peconic Bay. Heights are meters above the chart's zero, mean lower low water.
+import{grid,squeezer}from'./tiles.js';
 const cl=(x,a,b)=>x<a?a:x>b?b:x;
 export async function unpack(blob){return new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()}
 export function makeBay(buf){
  const hl=new DataView(buf).getUint32(4,true),b=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,8,hl))),{nx,nz,cell,x0,z0}=b,n=nx*nz;let at=8+hl;
- const plane=(nx,nz)=>{const n=nx*nz,hi=new Uint8Array(buf,at,n),lo=new Uint8Array(buf,at+n,n),kind=new Uint8Array(buf,at+2*n,n).slice(),y=new Int16Array(n);at+=3*n;for(let j=0,k=0;j<nz;j++){let v=0;for(let i=0;i<nx;i++,k++){v+=(hi[k]<<24>>16)|lo[k];y[k]=v}}return{y,kind}},{y,kind}=plane(nx,nz);
+ const plane=(nx,nz)=>{const n=nx*nz,hi=new Uint8Array(buf,at,n),lo=new Uint8Array(buf,at+n,n),kind=new Uint8Array(buf,at+2*n,n).slice(),y=new Int16Array(n);at+=3*n;for(let j=0,k=0;j<nz;j++){let v=0;for(let i=0;i<nx;i++,k++){v+=(hi[k]<<24>>16)|lo[k];y[k]=v}}return grid(nx,nz,y,kind)},base=plane(nx,nz);
  // finer grids over some whole tiles, for harbors
- b.fine=(b.fine||[]).map(f=>({...f,x0:x0+(cell-f.cell)/2-f.i*cell,z0:z0+(cell-f.cell)/2-f.j*cell,...plane(f.nx,f.nz)}));buf=null; // the file as it came, 74 MB, is not needed again: that is why kind is a copy
- b.y=y;b.kind=kind; // kind of ground: 0 water 1 woods (heights are the tree tops) 2 grass 3 crops 4 built up 5 sand 6 marsh 7 scrub 8 scattered trees 9 paved
+ b.fine=(b.fine||[]).map(f=>({...f,x0:x0+(cell-f.cell)/2-f.i*cell,z0:z0+(cell-f.cell)/2-f.j*cell,g:plane(f.nx,f.nz)}));buf=null; // the file as it came, over 90 MB, is not needed again: that is why kind is a copy
+ b.base=base;
+ // once everything that reads the whole map has done so, it is kept compressed, and only the parts near her are open
+ b.pack=async(squeeze=squeezer())=>{if(!squeeze)return false;for(const g of[base,...b.fine.map(f=>f.g)])await g.pack(squeeze);return true};
+ // kind of ground: 0 water 1 woods (heights are the tree tops) 2 grass 3 crops 4 built up 5 sand 6 marsh 7 scrub 8 scattered trees 9 paved
  // height of the ground, between grid points
- const fine=(f,x,z)=>{const u=(f.x0-x)/f.cell,v=(f.z0-z)/f.cell;if(!(u>=0&&v>=0&&u<f.nx-1&&v<f.nz-1))return null;const i=u|0,j=v|0,p=u-i,q=v-j,k=j*f.nx+i,y=f.y,n=f.nx;return((y[k]*(1-p)+y[k+1]*p)*(1-q)+(y[k+n]*(1-p)+y[k+n+1]*p)*q)/10};
+ const fine=(f,x,z)=>{const u=(f.x0-x)/f.cell,v=(f.z0-z)/f.cell;if(!(u>=0&&v>=0&&u<f.nx-1&&v<f.nz-1))return null;const i=u|0,j=v|0,p=u-i,q=v-j,y=f.g.y;return((y(i,j)*(1-p)+y(i+1,j)*p)*(1-q)+(y(i,j+1)*(1-p)+y(i+1,j+1)*p)*q)/10};
  // the kind of ground at a place
- b.kindAt=(x,z)=>{for(const f of b.fine){const i=Math.round((f.x0-x)/f.cell),j=Math.round((f.z0-z)/f.cell);if(i>=0&&j>=0&&i<f.nx&&j<f.nz)return f.kind[j*f.nx+i]}return kind[cl(Math.round((z0-z)/cell),0,nz-1)*nx+cl(Math.round((x0-x)/cell),0,nx-1)]};
- b.height=(x,z)=>{for(const f of b.fine){const h=fine(f,x,z);if(h!==null)return h}const u=cl((x0-x)/cell,0,nx-1.001),v=cl((z0-z)/cell,0,nz-1.001),i=u|0,j=v|0,f=u-i,g=v-j,k=j*nx+i;return((y[k]*(1-f)+y[k+1]*f)*(1-g)+(y[k+nx]*(1-f)+y[k+nx+1]*f)*g)/10};
+ b.kindAt=(x,z)=>{for(const f of b.fine){const i=Math.round((f.x0-x)/f.cell),j=Math.round((f.z0-z)/f.cell);if(i>=0&&j>=0&&i<f.nx&&j<f.nz)return f.g.kind(i,j)}return base.kind(cl(Math.round((x0-x)/cell),0,nx-1),cl(Math.round((z0-z)/cell),0,nz-1))};
+ b.height=(x,z)=>{for(const f of b.fine){const h=fine(f,x,z);if(h!==null)return h}const u=cl((x0-x)/cell,0,nx-1.001),v=cl((z0-z)/cell,0,nz-1.001),i=u|0,j=v|0,f=u-i,g=v-j,y=base.y;return((y(i,j)*(1-f)+y(i+1,j)*f)*(1-g)+(y(i,j+1)*(1-f)+y(i+1,j+1)*f)*g)/10};
  // mean high water above the chart's zero: Long Island Sound north of the line down the North Fork, one value for the Peconics, and the south shore south of the middle of the South Fork
  const along=(L,x)=>{let i=0;if(x>=L[0][0])return L[0][1];while(i<L.length-2&&x<L[i+1][0])i++;const[a,p]=L[i],[c,q]=L[i+1];return x<=c?q:p+(q-p)*(x-a)/(c-a)};
  b.high=(x,z)=>z>along(b.neck,x)?along(b.tide,x):b.spine&&z<along(b.spine,x)?along(b.south,x):b.bay;
@@ -49,7 +53,7 @@ export function makeBay(buf){
  const SX=-(-72.02+72.5)*b.kx;
  b.swell=(x,z,tide=0)=>{let k=0;for(const from of[80,95,110,125,140]){const a=from*Math.PI/180,ux=-Math.sin(a),uz=Math.cos(a);let d=60;while(d<4e4&&b.inside(x+ux*d,z+uz*d)&&b.height(x+ux*d,z+uz*d)<=.6)d+=d<9000?50:150;if(d>=4e4)continue;const w=Math.max(0,Math.min(d,(x-SX)/-ux)),out=b.inside(x+ux*d,z+uz*d)?Math.min(1,(d-w)/8000)*Math.max(0,Math.min(1,(d-w-2800)/1700)):1;k+=out*Math.exp(-w/12000)/5}
   // and straight from the ocean on the south shore: what of the horizon from southeast to southwest is open water for 5 km, or to the edge of the map
-  let o=0;for(const from of[140,160,180,200,220]){const a=from*Math.PI/180,ux=-Math.sin(a),uz=Math.cos(a);let d=60;while(d<5e3&&b.inside(x+ux*d,z+uz*d)&&b.height(x+ux*d,z+uz*d)<=.6)d+=d<1500?30:100;if(d>=5e3||!b.inside(x+ux*d,z+uz*d))o+=.2}k=Math.max(k,o);
+  let o=0;if(b.spine&&z<along(b.spine,x))for(const from of[140,160,180,200,220]){const a=from*Math.PI/180,ux=-Math.sin(a),uz=Math.cos(a);let d=60;while(d<5e3&&b.inside(x+ux*d,z+uz*d)&&b.height(x+ux*d,z+uz*d)<=.6)d+=d<1500?30:100;if(d>=5e3||!b.inside(x+ux*d,z+uz*d))o+=.2}k=Math.max(k,o);
   return .6*Math.min(1,k*1.6)*Math.max(0,Math.min(1,(tide-b.floor(x,z)-1)/5))};
  b.solids=(x,z,r)=>{const o=new Set(),a=Math.floor((x-r)/Q),A=Math.floor((x+r)/Q),c=Math.floor((z-r)/Q),C=Math.floor((z+r)/Q);for(let i=a;i<=A;i++)for(let j=c;j<=C;j++)for(const q of U.get(key(i,j))||[])if(!q.gone)o.add(q);return[...o]};
  b.lonlat=(x,z)=>[b.lon0-x/b.kx,b.lat0+z/b.kz];b.xz=(lon,lat)=>[-(lon-b.lon0)*b.kx,(lat-b.lat0)*b.kz];
