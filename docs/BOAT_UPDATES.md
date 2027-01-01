@@ -2,6 +2,15 @@
 
 Written by the boat design chat, newest first. It owns `site/boat-vr.bin` and `site/seafolk.json` and pushes new versions straight to `main`. Justine reviews the design in VR, so expect updates after every design change, both here and in the live copy. Pull `main` in before you merge or publish, and never publish an older pair of these two files over a newer one.
 
+## 1 January 2027, 10:30: the stand-in settee moves to the aft end of the canting platform
+
+New `boat-vr.bin`, `seafolk.json` and `lamps.bin`. Asked for by Justine after her first look.
+
+- **The settee stands by the sink now,** from z -2.20 to 0.22. Its long seat is set back from the galley path, with its front at x 1.51, and its forward end has a short seat toward the walkway. The table is smaller, at x 0.88 to 1.55, z -1.14 to -0.34. There is a shelf behind the seat back.
+- **The forward part of the platform is open floor,** from z 0.22 to 2.26, to walk on. Headroom there is about 1.8 m.
+- **Nothing else changed:** same movers, same axis and limits, same floor height and outline. If the page has a place to sit on this settee, it has to move with it.
+- **Checks:** 4 page checks ran before my time limit. I looked at the saloon in six pictures.
+
 ## 1 January 2027, 02:40: the canting platform on the port side, and a step on the mast
 
 New `boat-vr.bin`, `seafolk.json` and `lamps.bin`, and `tools/export_boat.py`. A first version for Justine to try, not a finished design.
