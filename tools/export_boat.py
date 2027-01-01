@@ -38,7 +38,7 @@ def recolor(bodies):
                     only&=~w; print('on',k_,w.sum())
                     if w.any(): yield dict(b,id='x#'+k_),w
             else: only=~((mid&(lo[:,1]>5170)&(hi[:,2]<-6000))|((np.abs(t[:,:,0]).max(1)<110)&(lo[:,1]>5110)&(lo[:,2]>-2400)&(hi[:,2]<-2080))|(np.abs(t[:,:,0]).max(1)<6)&(lo[:,1]>4300)); print('left to the page',(~only).sum())
-        if not s or not b['id'].split('#')[-1].startswith((OUT,'deck.dodger.','deck.fittings_','electrical.','aft_head.dryer_duct','aft_head.shower_liner','saloon.wood_stove','rig.deck_gear','rig.ratlines','winch_','galley.galley_','deck.vents.','deck.gangplank_','interior.sole_galley_step','saloon.desk','saloon.chair_','saloon.settee_wood','saloon.book_shelves','sleeping_cabin.berth_wood','windlass_gear.','steering.canting_helm.helm_chart','steering.canting_helm.usb_')): yield b,only; continue
+        if not s or not b['id'].split('#')[-1].startswith((OUT,'deck.dodger.','deck.fittings_','electrical.','aft_head.dryer_duct','aft_head.shower_liner','saloon.wood_stove','rig.deck_gear','rig.ratlines','winch_','galley.galley_','deck.vents.','deck.gangplank_','interior.sole_galley_step','saloon.desk','saloon.chair_','saloon.settee_wood','saloon.book_shelves','sleeping_cabin.berth_wood','windlass_gear.','steering.canting_helm.helm_chart','steering.canting_helm.controls','steering.canting_helm.desk','steering.canting_helm.display_','steering.canting_helm.usb_')): yield b,only; continue
         F=len(base64.b64decode(s['indices']))//12; cs=np.full(F,b['color'],object)
         for f in s['faces']:
             if f.get('color'): cs[f['first']:f['first']+f['count']]=f['color']
@@ -369,11 +369,16 @@ for m,bs in MB.items():
     if m.startswith(('~sail','~boom')):
         v=np.concatenate([b[1] for b in MB['~sail '+m[6:]]]); topv=v[v[:,1].argmax()]; low=v[v[:,1]<v[:,1].min()+.25*np.ptp(v[:,1])]; tack=low[low[:,2].argmax()]; e['axis']=line(tack,topv)
     H['movers'][m[1:]]=e; print(m,e['axis'],e['limits'],e.get('r'),e.get('grip'),sum(x['i'][1]//3 for x in e['meshes']))
-H['screens']=[]
+H['screens']=[]; SC={}
 for n_,v,f in MB['~helm']:
-    if 'display' not in n_: continue
+    if 'display' in n_: SC.setdefault(n_,[]).append(v[np.unique(f)])
+for n_,L_ in SC.items():
+    # the picture is the piece of its own color, the smallest; an older screen is all one piece. The page fills .94 by .92 of what it is given
+    v=min(L_,key=lambda q:np.linalg.norm(np.ptp(q,0))); pic=len(L_)>1
     c_=(v.min(0)+v.max(0))/2; w_,E_=np.linalg.eigh(np.cov((v-v.mean(0)).T)); nn=E_[:,0]; nn=nn*(-1 if nn[2]>0 else 1); uu=np.array([0,1,0])-nn*nn[1]; uu/=np.linalg.norm(uu); rr=np.cross(uu,nn); q=v-c_
-    H['screens'].append(dict(name=n_.split('.')[-1],c=(c_+nn*(np.abs(q@nn).max()+1.5)).tolist(),n=nn.tolist(),u=uu.tolist(),w=float(np.ptp(q@rr)),h=float(np.ptp(q@uu))))
+    # a side screen can stand turned a little in its own plane: find the turn with the smallest rectangle
+    tn=min(np.radians(np.arange(-15,15.05,.1)),key=lambda t:np.ptp(q@(rr*np.cos(t)-uu*np.sin(t)))*np.ptp(q@(uu*np.cos(t)+rr*np.sin(t)))); rr,uu=rr*np.cos(tn)-uu*np.sin(tn),uu*np.cos(tn)+rr*np.sin(tn)
+    H['screens'].append(dict(name=n_.split('.')[-1],c=(c_+nn*(np.abs(q@nn).max()+(.6 if pic else 1.5))).tolist(),n=nn.tolist(),u=uu.tolist(),w=float(np.ptp(q@rr))/(.94 if pic else 1),h=float(np.ptp(q@uu))/(.92 if pic else 1)))
 print(H['screens'])
 # half breadth of the outside of the hull, so the sea is never drawn inside it
 sc=rs.EmbreeScene(); TriangleMesh(sc,np.concatenate(HULL).astype('f4')); nz,ny=256,48; zz=np.linspace(-10200,10600,nz); yy=np.linspace(-700,2200,ny); g=np.stack(np.meshgrid(yy,zz,indexing='ij'),-1).reshape(-1,2)
