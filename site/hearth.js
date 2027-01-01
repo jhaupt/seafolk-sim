@@ -4,7 +4,7 @@
 import * as T from 'three';
 import {MeshBVH} from 'three-mesh-bvh';
 // measured in the boat file. The pane: x0,y0 to x1,y1, the arch springs at y1-arch, on the face of the door. The television: middle, size, the bulkhead behind it
-export const PANE={x0:-.13,x1:.13,y0:.73,y1:.99,arch:.06,z:2.0865},TV={x:1.30,y:1.86,w:.72,h:.42,z:2.379,deep:.035};
+export const PANE={x0:-.13,x1:.13,y0:.73,y1:.99,arch:.06,z:2.0865},TV={x:1.30,y:1.86,w:.72,h:.42,z:2.376,deep:.085};
 export const LOUD={fire:.16,tv:.5},FILM='tv/teenagers.mp4';
 // how bright the picture is, twice a second, so that the light it throws on the cabin goes with it
 const LEVEL='3>>??>>>>><=GEEFFFFFGHHIHHHHFEEEEFFFFFGHGFFEEEFDDCCCMNONNNOOPPMGGNNNNNNNNNNOPONNOOOOONNKKKKJKKKKKKKKLMMLKKKKKJJJJJJIHGGIJKJIIIJJIHIHHGFFFFFABAAAAAK==?FDOPOOOOPPPPOOOOOOPPQQQHGCHmZCkjHHIJJAADB@?@>=>>>===>><;;;>GGGHGGFEDCDEFFFFHHGIIGGGGFEC?<9C@?>=<;::9:89899::::<<:::::;;:::;:99999:;>CA<>>?>>>>>??????@9999::::;::@>>>BAAA>>==<<<=>?A@>==<;;98899999<<:<<<<<;9;;;<==>>@BA@@>@@@@AAAAAA>>?<<@@@???B<@>=<<>=<====???>===BBB;<;;<==>C:;0==<<==<<;:9::;;>?>@@@@@AABBBAAAA=>>=<==>>>>>?>@????>=>??HHHEC@AA@@@@@@ACCB@???CCBAA<<>>>>>>>>=<=<?>>><=?@>>>>@C===>>>>>>BCCC??????@@@@?????>>>?@@@>>?????>>>>==@@@AAAAA?;:@@@??AA<<???>>>>>>??@@@A@@>>>AAA@@ABB???4';
