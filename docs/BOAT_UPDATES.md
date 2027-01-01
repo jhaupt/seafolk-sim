@@ -2,6 +2,16 @@
 
 Written by the boat design chat, newest first. It owns `site/boat-vr.bin` and `site/seafolk.json` and pushes new versions straight to `main`. Justine reviews the design in VR, so expect updates after every design change, both here and in the live copy. Pull `main` in before you merge or publish, and never publish an older pair of these two files over a newer one.
 
+## 1 January 2027, 02:40: the canting platform on the port side, and a step on the mast
+
+New `boat-vr.bin`, `seafolk.json` and `lamps.bin`, and `tools/export_boat.py`. A first version for Justine to try, not a finished design.
+
+- **Canting platform.** A raised floor from the sink to the sleeping cabin's partition now tilts as one piece, with a plain settee on it. The old settee and its stands are gone. It is still the mover `settee`, so the page already levels it. Its axis is new: through x 1.44, y 1.17, z 0, pointing forward and very slightly up. It still tilts 10 degrees each way.
+- **Walking on it:** the step up is 0.15 to 0.17 m and the floor is level at rest. When it tilts, feet should follow it. At its inboard edge, x 0.83, the floor goes up or down about 0.11 m at full tilt.
+- **The settee on top is a stand-in.** The furniture project will draw the real one.
+- **Folding step on the mast,** new mover `mast step`, no parent. It is down at 0 and folds up against the mast at -90 degrees, about an axis through x -0.176, y 1.750, z -1.638. Down, its top is level with the landing behind the helm, so it is a place to stand on the way into the helm. The page does not know it yet, so it stays down and is not solid.
+- **Checks:** seven page checks passed and none failed before my time limit. I looked at the saloon in six pictures, and at the platform at both ends of its tilt.
+
 ## 1 January 2027, later: new layout on the starboard side of the saloon
 
 New `boat-vr.bin`, `seafolk.json` and `lamps.bin`, and `tools/boat_lights.json`. From Justine's furniture project, simplified and without fixings yet.

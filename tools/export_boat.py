@@ -38,7 +38,7 @@ def recolor(bodies):
                     only&=~w; print('on',k_,w.sum())
                     if w.any(): yield dict(b,id='x#'+k_),w
             else: only=~((mid&(lo[:,1]>5170)&(hi[:,2]<-6000))|((np.abs(t[:,:,0]).max(1)<110)&(lo[:,1]>5110)&(lo[:,2]>-2400)&(hi[:,2]<-2080))|(np.abs(t[:,:,0]).max(1)<6)&(lo[:,1]>4300)); print('left to the page',(~only).sum())
-        if not s or not b['id'].split('#')[-1].startswith((OUT,'deck.dodger.','deck.fittings_','electrical.','aft_head.dryer_duct','aft_head.shower_liner','saloon.wood_stove','rig.deck_gear','rig.ratlines','winch_','galley.galley_','deck.vents.','deck.gangplank_','deck.machinery_hatch','workshop.machine_piping','interior.sole_galley_step','saloon.desk','saloon.chair_','saloon.settee_wood','saloon.book_shelves','sleeping_cabin.berth_wood','windlass_gear.','steering.canting_helm.helm_chart','steering.canting_helm.control','steering.canting_helm.desk','steering.canting_helm.display_','steering.canting_helm.usb_')): yield b,only; continue
+        if not s or not b['id'].split('#')[-1].startswith((OUT,'deck.dodger.','deck.fittings_','electrical.','aft_head.dryer_duct','aft_head.shower_liner','saloon.wood_stove','rig.deck_gear','rig.ratlines','winch_','galley.galley_','deck.vents.','deck.gangplank_','deck.machinery_hatch','workshop.machine_piping','interior.sole_galley_step','saloon.desk','saloon.chair_','saloon.platform_','saloon.mast_step','saloon.book_shelves','sleeping_cabin.berth_wood','windlass_gear.','steering.canting_helm.helm_chart','steering.canting_helm.control','steering.canting_helm.desk','steering.canting_helm.display_','steering.canting_helm.usb_')): yield b,only; continue
         F=len(base64.b64decode(s['indices']))//12; cs=np.full(F,b['color'],object)
         for f in s['faces']:
             if f.get('color'): cs[f['first']:f['first']+f['count']]=f['color']
@@ -65,7 +65,8 @@ def mover(n):
         if k in RUD or k.startswith('fairing'): return '~rudder'
     if n.startswith('saloon.love_seat'): return '~love_seat'
     if n.startswith('saloon.recliner'): return '~recliner'
-    if n in('saloon.settee_wood','saloon.settee_cushions'): return '~settee'
+    if n in('saloon.platform_deck','saloon.platform_settee'): return '~settee'  # the canting platform with the settee on it: it kept the name the page knows
+    if n=='saloon.mast_step': return '~mast step'
     if n=='galley.galley_stove': return '~stove'
     if n=='saloon.chair_swing': return '~chair'
     g=PLANK.match(n)
@@ -158,7 +159,7 @@ for b,pick in recolor(d['bodies']):
     glass=b['color'].lower() in('#9fc6d8','#cfe6e6') or n=='deck.dodger.windows'; D=door(n)
     kind=1 if ('varnish' in mat or b['color'] in('#8a4a22','#8a4b2a','#b98f5e','#a9793f','#a67c4e')) else 2 if ('alum' in mat.lower() or 'steel' in mat.lower() or 'stainless' in mat.lower() or n in('aft_head.aft_head_white','sleeping_cabin.vanity_mirror')) else 0
     if glass: kind=3
-    if n.startswith(('interior.sole_','interior.pump_hatch')): kind=4
+    if n.startswith(('interior.sole_','interior.pump_hatch')) or n=='saloon.platform_deck' and b['color'].lower()=='#b98f5e': kind=4
     if ('lining' in n or 'ceiling' in n) and 'shower' not in n and 'bulkhead' not in n and not glass: kind=5; c=lin('#f8f6f0')
     if n in WALLS or 'bulkhead' in n: kind=7; c=lin('#9a5a2c')
     if n.startswith(OUT): kind=2 if b['color'].lower() not in('#7a3d1c','#22262b','#2b3036') else 0  # one texture per part
@@ -350,7 +351,7 @@ for m,bs in MB.items():
     for t in range(7):
         sel=np.where((dn==m)&(tex==t))[0]
         if len(sel): e['meshes'].append(pack(sel))
-    jn={'~helm':'steering.cant','~rudder':'steering.helm','~tab':'steering.tab_turn','~love_seat':'saloon.love_seat_cant','~recliner':'saloon.recliner_cant','~settee':'saloon.settee_cant','~chair':'saloon.chair_cant','~stove':'galley.galley_stove_gimbal'}.get(m)
+    jn={'~helm':'steering.cant','~rudder':'steering.helm','~tab':'steering.tab_turn','~love_seat':'saloon.love_seat_cant','~recliner':'saloon.recliner_cant','~settee':'saloon.platform_cant','~mast step':'saloon.mast_step_fold','~chair':'saloon.chair_cant','~stove':'galley.galley_stove_gimbal'}.get(m)
     if jn: e['axis']=jt[jn]['axis']; e['limits']=jt[jn]['limits']
     if outside(bs[0][0]):
         j=jt[outside(bs[0][0])[1]]; o,k=np.array(j['axis'][0],float),np.array(j['axis'][1],float); v=np.concatenate([V_[np.unique(F_)] for _,V_,F_ in bs]); q=v-o
