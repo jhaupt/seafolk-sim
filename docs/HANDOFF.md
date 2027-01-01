@@ -34,6 +34,7 @@ The design sends two files, and nothing else is shared:
 | File | Made by | Holds |
 |---|---|---|
 | `site/lounge.js` | by hand | cushions and pillows on the aft deck's benches |
+| `site/drillpress.js` | by hand | the drill press on the workbench in the machine space |
 | `site/coral.js` | by hand | the cloth of the cushions |
 | `site/panels.js` | by hand | the three screens at the canting helm |
 | `site/desk.js` | by hand | the ring, dials, switch, buttons and throttle at the canting helm |
@@ -219,7 +220,7 @@ The shades are the clouds: looking down steeply near the boat, the water between
 
 ### Descriptions of uncommon features
 
-`site/tips.js` (Justine, 31 December 2026: some tips "should have more detail because the features are not common on boats"). `TIPS` holds the canting helm's, the wood stove's and the folding tiller's. **The words are Justine's and stay exactly as given;** facts for new ones have to come from Justine too.
+`site/tips.js` (Justine, 31 December 2026: some tips "should have more detail because the features are not common on boats"). `TIPS` holds the canting helm's, the wood stove's, the folding tiller's and the two gensets'. **The words are Justine's and stay exactly as given;** facts for new ones have to come from Justine too.
 
 **Labels without a description** (Justine, 31 December 2026: "They should be labeled, but I think just a label is OK for now"): Canting Settee, Wet Helm, Hard Dodger, Solar Panels, Stern Scoop. The settee and the saloon's canting chair are movers; the others are boxes in `FIXED`, to be measured again if the boat file moves them. The fixed ones also answer from the view around her, because nobody on deck stands high enough to see the panels. In the headset a bare label waits 1.2 s so that it does not pop up in passing. The clutches keep their line names and have no label as a bank. The bow thruster's opening is under water and nowhere to be pointed at, so its name stands on its buttons at the wet helms.
 
@@ -458,6 +459,10 @@ A small cartoon bottlenose dolphin with a notch in its fin, Justine's idea (28 D
 - Gates: the canal's and North Sea's join the way across the Peconics, Acabonack's join Gardiners Island's, Napeague's join Montauk's.
 
 **The cushions' cloth** (31 December 2026, Justine's ask in the simulator thread): `site/coral.js` draws corals on cream linen once at the start, our own pattern in the style of a fabric that Justine picked, not a copy. It goes on everything in the boat file with one of the colors in `CLOTH`: settee, saloon chair and berths. The canting helm's seat is plain dark gray (Justine, the same evening). If the boat design changes those colors, change them there, or the cushions come up plain. One piece is 0.82 m, a guess.
+
+**The drill press** (1 January 2027, Justine's ask): `site/drillpress.js`, the page's own, in place of the boat file's milling machine, which the design chat took out. A tabletop one on the workbench beside the shower partition, 76 cm high, plugged into the partition's first outlet. An invented machine of an ordinary size; it does nothing. It is drawn only: one walks and reaches through it. If the bench (top at y 1.262), the partition or the outlets move, its place at the top of the file must follow.
+
+**Two generators** (boat file of 1 January 2027): 1 to port, 2 to starboard, as on the helm's screens, each with Justine's words (`site/tips.js`). The rest of the machine space waits for a list of what is what. The sensors of generator 2 in `site/panels.js` were moved to where it stands.
 
 **The aft deck's cushions** (31 December 2026, Justine's ask): `site/lounge.js`, the page's own. A flat cushion on each bench and two giant loose pillows against each coaming, same cloth. The pillows were 42 to 45 cm thick and hid the coamings and winches; since 1 January 2027 they are half that, lie low against the coaming and stay inside its inner edge (Justine), and the same day they were cut to two thirds of their depth across the bench (Justine), 46 to 47 cm. Sizes other than the benches' are guesses. Nobody can stand on the benches, as before. A fender that is brought aboard looks for a place clear of them.
 

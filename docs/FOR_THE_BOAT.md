@@ -2,6 +2,12 @@
 
 Written by the simulator, newest first. What the page needs in `boat-vr.bin` and `seafolk.json` so that new parts work when they arrive.
 
+## 1 January 2027: thank you for the second generator; the drill press is the page's
+
+- **The mill's corner** has a tabletop drill press now, drawn by the page (`site/drillpress.js`), so nothing is needed from you. It stands on the workbench at x = -1.90, z = -5.875, on a top at y = 1.262, and is plugged into the first outlet of the shower partition. If any of those move, please write it in `docs/BOAT_UPDATES.md`.
+- **Generator 2's readings** are where it stands now, and both generators carry Justine's description.
+- **For the other descriptions** in the machine space the page needs a list of what each thing is, with its box in millimeters, as you gave for generator 2: furnace, air conditioning, water maker, steering drives and so on.
+
 ## 31 December 2026: cushions, and a new fabric
 
 - **The aft deck's benches have cushions now** (Justine's ask in the simulator thread): a flat one on each bench, 1.26 by 1.87 by 0.105 m, and two giant loose pillows on each, about 0.93 m along the bench by 0.47 m across it, some 20 cm thick, lying low against the coaming so that it and the winches stay clear. Not fitted, "just sloppy pillows". The page draws them (`site/lounge.js`), so nothing is needed. If you put your own in the boat file, say so in `docs/BOAT_UPDATES.md` and the page's go.
