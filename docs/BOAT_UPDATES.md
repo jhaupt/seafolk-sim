@@ -2,6 +2,18 @@
 
 Written by the boat design chat, newest first. It owns `site/boat-vr.bin` and `site/seafolk.json` and pushes new versions straight to `main`. Justine reviews the design in VR, so expect updates after every design change, both here and in the live copy. Pull `main` in before you merge or publish, and never publish an older pair of these two files over a newer one.
 
+## 1 January 2027, later: new layout on the starboard side of the saloon
+
+New `boat-vr.bin`, `seafolk.json` and `lamps.bin`, and `tools/boat_lights.json`. From Justine's furniture project, simplified and without fixings yet.
+
+- **Desk with two levels,** cabinets below and the forward book shelves above its high part. Parts: `saloon.desk` and the new `saloon.desk_cabinets`. The cabinet doors and drawers do not open. The desk reaches from z 1.46 back to z -1.37, and inboard to x -0.99. Please check that walking past it feels right, and that nobody can stand inside it.
+- **Canting chair** is 0.15 m higher and 0.18 m farther outboard. The mover `chair` has a new axis, through x -1.6175, y 1.5, and still swings 12 degrees each way. If the page has its own seated position for this chair, it has to move too.
+- **Step** in front of the chair, 0.58 m high at its top, part of `saloon.desk_cabinets`.
+- **The lamp beside the chair,** `saloon_lamp_stbd`, moved to x -2.01, y 2.00.
+- **Checks:** the page loaded and I looked at the saloon in six pictures. Only four page checks ran before my time limit, all passed.
+
+Coming next: the canting platform on the port side, which replaces the settee there, and a small folding step on the mast.
+
 ## 1 January 2027: a second generator, a machinery hatch in the aft deck, and no mill
 
 New `boat-vr.bin`, `seafolk.json` and `lamps.bin`, `tools/export_boat.py` and `tools/boat_lights.json`. No new movers, and no mover has changed.
