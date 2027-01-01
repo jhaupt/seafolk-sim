@@ -2,8 +2,9 @@
 // They are the page's own, not in the boat design yet: docs/FOR_THE_BOAT.md. Boat axes, meters. Sizes other than the bench and the coaming, which were measured in the boat file, are estimates.
 const TOP=2.592,IN=.785,OUT=2.045,AFT=-6.17,FORE=-4.305,THICK=.105,RIM=2.885,cl=(x,a,b)=>x<a?a:x>b?b:x; // bench: its top, its edges, and the top of the coaming
 export const SEAT=TOP+THICK;
-// each pillow: side, middle fore and aft, width, height, how fat, how far it is turned and tipped, where its foot is, how steep it starts and how steep it ends up over the coaming
-const PILE=[[1,-5.72,.94,.74,.42,.12,.07,1.56,64,14],[1,-4.79,.90,.76,.45,-.20,-.13,1.50,50,26],[-1,-5.69,.92,.76,.44,-.16,.11,1.52,54,28],[-1,-4.75,.95,.72,.42,.20,-.07,1.58,68,8]];
+// They are half as thick as at first, and low, so that the coamings and the winches on them stay clear (Justine, later the same day): they lie on the cushion with their upper edge propped on the coaming, and nothing of them goes past its inner edge.
+// each pillow: side, middle fore and aft, width, height, how fat, how far it is turned and tipped, where its foot is, how steep it starts and how steep it ends up against the coaming
+const PILE=[[1,-5.70,.94,.70,.21,.10,.03,1.35,12,38],[1,-4.79,.90,.69,.22,-.14,-.05,1.365,9,42],[-1,-5.68,.92,.70,.22,-.12,.04,1.355,10,40],[-1,-4.76,.95,.68,.21,.14,-.03,1.375,13,36]];
 const noise=(x,y,s)=>Math.sin(x*5.1+s)*Math.sin(y*4.3+s*1.7)+.5*Math.sin(x*11.3+y*6.1+s*2.9)+.3*Math.sin(x*7.7-y*13.1+s*.7);
 export function makeLounge({T,scene,mat,shadow}){const out=[];
  // two skins on a grid, sewn together along the rim. f(u, v, 1 or -1) => where it is now, and where it lies in the flat cloth
@@ -21,8 +22,8 @@ export function makeLounge({T,scene,mat,shadow}){const out=[];
   skin(26,24,(u,v,s)=>{const pin=1-.085*(1-v*v)*Math.abs(u)**3,pin2=1-.10*(1-u*u)*Math.abs(v)**3,x=u*W/2*pin,t=v*pin2, // the corners stick out like ears
     fat=Math.pow((1-u**4)*(1-v**4),.62)*(1-.36*v-.14*v*v),fold=.017*noise(u*1.5,v*1.3,n*2.3+s)+.008*noise(u*3.4,v*3.1,n*1.3+s*2)*(1-.5*fat)+.012*Math.sin(u*10+v*4+n)*Math.abs(u*v)-.03*Math.exp(-((u*.9+v*.35-.1+.12*n)**2)*26)*(v>-.6?1:0)*(1+v)*.6,h=s*(D/2*fat)+fold*Math.min(1,fat*3),
     i=cl((t+1)*12,0,23.999),k=i|0,f=i-k,px=way[k][0]+(way[k+1][0]-way[k][0])*f,py=way[k][1]+(way[k+1][1]-way[k][1])*f,dx=way[k+1][0]-way[k][0],dy=way[k+1][1]-way[k][1],l=Math.hypot(dx,dy);
-   let X=px-dy/l*h+tip*x*.5,Y=py+dx/l*h+tip*x*.9-.11*Math.abs(u)**2.4*(v+1)/2,Z=z0+x+turn*(t*H/2);X+=turn*x*.6;
+   let X=px-dy/l*h+tip*x*.5,Y=py+dx/l*h+tip*x*.9-.05*Math.abs(u)**2.4*(v+1)/2,Z=z0+x+turn*(t*H/2);X+=turn*x*.6;
    // it gives way where it lies on something
-   if(X<OUT+.01||Y<RIM-.12)Y=Math.max(Y,SEAT+.002);if(Y<RIM&&X>OUT){const a=X-OUT,b=RIM-Y;if(a<b)X=OUT-.002;else Y=RIM+.002}
+   if(X<OUT+.01||Y<RIM-.12)Y=Math.max(Y,SEAT+.002);if(X>OUT-.02)X=OUT-.02+.018*(1-Math.exp((OUT-.02-X)/.018));
    return[[g*X,Y,Z],[x+n*.37,t*H/2+n*.21,h]]},(p,s)=>{const a=cl((p[1]-SEAT)/.32,0,1);return[s>0?92+58*a:70+40*a,6,110+60*a,0]})});
  return{all:out,shade(s){for(const o of out)s.add(o.geometry,null)}}}
