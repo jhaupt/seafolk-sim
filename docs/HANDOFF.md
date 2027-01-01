@@ -33,6 +33,7 @@ The design sends two files, and nothing else is shared:
 
 | File | Made by | Holds |
 |---|---|---|
+| `site/coral.js` | by hand | the cloth of the cushions |
 | `site/panels.js` | by hand | the three screens at the canting helm |
 | `site/boat-vr.bin` | `tools/export_boat.py model.json` | everything you see of the boat, plus moving parts, displays, collision shape, hull outline |
 | `site/seafolk.json` | `tools/export_sailing_data.py model.json` | hull sections, sails, sheet leads, winches, mass, center of gravity |
@@ -445,6 +446,8 @@ A small cartoon bottlenose dolphin with a notch in its fin, Justine's idea (28 D
 - The other three are too shallow for her by the chart, so she starts outside. North Sea Harbor has the town's docks, Wooley Pond its private docks and moorings; Acabonack and Napeague have almost only small boats on moorings. In North Sea and Napeague the moored boats were found by eye. Houses there are the plain ones from the footprints.
 - The sandy points at these inlets move. The photograph and the chart's shoreline differ by up to 20 m or so at Louse Point and North Sea; the map keeps the chart's.
 - Gates: the canal's and North Sea's join the way across the Peconics, Acabonack's join Gardiners Island's, Napeague's join Montauk's.
+
+**The cushions' cloth** (31 December 2026, Justine's ask in the simulator thread): `site/coral.js` draws corals on cream linen once at the start, our own pattern in the style of a fabric that Justine picked, not a copy. It goes on everything in the boat file with one of the colors in `CLOTH`: settee, saloon chair, berths and the canting helm's seat. If the boat design changes those colors, change them there, or the cushions come up plain. One piece is 0.82 m, a guess.
 
 **The screens at the canting helm** (31 December 2026): `site/panels.js`, after the helm design's handoff and mock-up, which are Justine's. Chart to port, the Primary Panoptic Display (PPD) in the middle, systems to starboard. The mock-up's drawings are SVG text; `slowly()` draws the part of SVG that they use on a canvas, fifty shapes to a frame, so that a headset does not stutter. Ground is made a few rows at a time by `relief()`.
 - The PPD has perfect sight: `contacts()` lists ferries, traffic, ships, moored boats (on the three smallest circles, without labels) from the simulator's own places, with closest approach. Believable sensors are the handoff's second version and not built.
