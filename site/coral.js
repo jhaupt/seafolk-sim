@@ -35,5 +35,6 @@ export function cover(o,mat){const g=o.geometry,c=g.attributes.col?.array,p=g.at
  const X=m[0]/(m[2]||1)-m[3]/(m[5]||1),Z=m[1]/(m[2]||1)-m[4]/(m[5]||1),up=Math.hypot(X,Z)<.05?[0,1]:Math.abs(X)>Math.abs(Z)?[Math.sign(X),0]:[0,Math.sign(Z)]; // toward the back rest
  ix.set(a);ix.set(b,a.length);g.addGroup(0,a.length,0);g.addGroup(a.length,b.length,1);o.material=[o.material,mat(up)];return up}
 // the same light as the rest of her (VS, from index.html), the cloth laid on from three sides
-export const clothVS=VS=>VS.replace(/col\.rgb/g,'vec3(1.)').replace('void main(){','varying vec3 cp,cn;void main(){cp=position;cn=normal;');
+// loose: a pillow, whose corals go with the cloth as it lies flat (attributes rest and restN), not with the place where it lies now
+export const clothVS=(VS,loose)=>VS.replace(/col\.rgb/g,'vec3(1.)').replace('void main(){',(loose?'attribute vec3 rest,restN;':'')+'varying vec3 cp,cn;void main(){'+(loose?'cp=rest;cn=restN;':'cp=position;cn=normal;'));
 export const CLOTH_FS=`varying vec3 cp,cn;uniform vec2 up;vec3 cloth(sampler2D m){vec3 w=pow(abs(normalize(cn)),vec3(8.));w/=w.x+w.y+w.z;vec3 p=cp/${SIZE.toFixed(3)};return texture2D(m,vec2(p.z*sign(cn.x),p.y)).rgb*w.x+texture2D(m,vec2(dot(p.xz,vec2(up.y,-up.x)),dot(p.xz,up))).rgb*w.y+texture2D(m,vec2(-p.x*sign(cn.z),p.y)).rgb*w.z;}`;
